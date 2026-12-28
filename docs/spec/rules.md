@@ -1,8 +1,8 @@
 # Rules and packs
 
-Go resolves Kubernetes and filesystem facts. Embedded [OPA with Rego v1](https://www.openpolicyagent.org/docs/integration) evaluates selected rules over those facts. The first implementation uses one engine and no arbitrary executable plugins.
+Go resolves Kubernetes and filesystem facts. Embedded [OPA with Rego v2](https://www.openpolicyagent.org/docs/policy-reference/keywords/import#importing-regov2) evaluates selected rules over those facts. The first implementation uses one engine and no arbitrary executable plugins.
 
-## When to add a rule
+## Rule selection
 
 ```mermaid
 flowchart TD
@@ -66,7 +66,7 @@ A missing or altered required pack is a tool error. A neighboring unselected dir
 
 | Phase | Host obligation |
 |---|---|
-| Prepare | Compile each approved pack once. Restrict built-ins and data as described in [security](security.md). |
+| Prepare | Parse every module as Rego v2 by setting `ast.RegoV2` in the Go API. This needs OPA 1.22.0 or later. The Go packages remain under `opa/v1`. Compile each approved pack once. Restrict built-ins and data as described in [security](security.md). |
 | Plan | Validate required fields against the versioned fact catalog. Reject undeclared facts. Select only dependencies relevant to the case. |
 | Project | Supply an allowlisted set of typed facts, including confirmed absence. An unresolved mandatory dependency yields unknown before invocation. |
 | Evaluate | Require exactly one decision per applicable invocation. Enable [strict built-in errors](https://pkg.go.dev/github.com/open-policy-agent/opa/v1/rego#StrictBuiltinErrors). |
@@ -83,5 +83,3 @@ When the evidence proves omission, the policy returns this decision fragment.
 ```
 
 Undefined, empty, multiple or malformed responses are tool errors. An empty denial set cannot serve as a pass.
-
-[Inputs](inputs.md) · [Decision rationale](decisions.md) · [Reporting](reporting.md)

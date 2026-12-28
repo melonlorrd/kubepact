@@ -19,7 +19,7 @@ flowchart TD
 | Boundary | Required controls |
 |---|---|
 | Files | Read explicitly provided inputs. Reject absolute paths in bundles, escapes, unsafe links, duplicate fields and malformed archives. Write only requested output. |
-| Images | Verify descriptors. Inspect bounded metadata without running images or unpacking layer paths onto the host. Apply [resource ceilings](performance.md#input-limits). |
+| Images | Verify descriptors. Inspect bounded metadata without running images or unpacking layer paths onto the host. Apply [resource ceilings](../testing/performance.md#input-limits). |
 | Identity | No kubeconfig discovery, credential helpers, cluster clients or ambient registry authentication. |
 | Execution | No shell hooks, application execution, automatic chart rendering, network fallback, telemetry or executable plugins. |
 | Policy | Use operator-approved, pinned packs. Isolate pack data and entrypoints. Expose only deterministic built-ins. Deny network, environment, time, random and print functions. |
@@ -45,7 +45,7 @@ Bind the report to trusted release identity, selected image descriptors and targ
 - Use synthetic data on an isolated runner with no production connectivity.
 - Generate a private kubeconfig. Confirm the expected cluster identity before any mutation. Refuse an existing context.
 - Keep host credentials outside workloads. Bound the runner lifetime and clean up only resources created by that invocation.
-- Enforce the [lab protocol](lab.md) on success, failure and interruption.
+- Enforce the [lab protocol](../testing/lab.md) on success, failure and interruption.
 
 ## Future integrations
 
@@ -55,5 +55,3 @@ Bind the report to trusted release identity, selected image descriptors and targ
 | Server dry-run | Separate authorization because [dry-run requires equivalent write permissions](https://kubernetes.io/docs/reference/using-api/api-concepts/#dry-run-authorization). A Deployment dry-run cannot observe future Pod creation. |
 | Tracing and smoke tests | Isolate privileged collection from the CLI. Treat test scripts as untrusted. Preserve dropped-event counts and coverage gaps. |
 | Optional AI | Use approved sanitized projections only. No credentials, tool authority, suppression, deployment or verdict changes. Recheck proposed patches before review. |
-
-[Architecture](architecture.md) · [Rule packs](rules.md) · [Acceptance tests](validation.md)

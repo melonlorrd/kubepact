@@ -6,14 +6,14 @@ A scenario binds one release to one target revision, placement and evaluation co
 
 | Record | Fields |
 |---|---|
-| Run | `apiVersion`, `evaluatorID`, `releaseID`, `profileID`, `profileRevision`, `asOf`, `policyID`, assumptions |
+| Run | `apiVersion`, `evaluatorID`, `releaseID`, optional `baselineID`, `profileID`, `profileRevision`, `asOf`, `policyID`, assumptions |
 | Subject | Namespace, workload kind, workload name, container class and container name |
 | Placement | Pool ID, platform, necessity and evidence references |
 | Fact | ID, type, state, optional value, origin, optional observation and expiry times, parent IDs |
 | Requirement | ID, subject, phase, operation, argument, optional condition and authority |
 | Assertion key | Subject, pool ID, assertion ID and requirement ID |
 | Result | Key, disposition, optional verdict, reason code, evidence references and blocking prerequisites |
-| Report | Run, results, coverage, changes, gate and errors |
+| Report | Run, facts, results, coverage, changes, gate and errors |
 
 - Use a logical subject such as `prod/Deployment/gateway/app/api`. A replacement Pod should still match its predecessor.
 - Use `app` or `init` as container class. Record restartable init behavior separately.
@@ -69,12 +69,10 @@ The first release considers declared platform requirements and hard OS or archit
 
 A target can pass only if the relevant set is complete, nonempty and all applicable cases pass. Otherwise, absent a decisive failure, aggregate to unknown. Keep individual pool outcomes visible.
 
-## Three ways to vary the inputs
+## Input variations
 
 | Change | Stable identity | What varies |
 |---|---|---|
 | Rebuild an image | Same workload, pool and `startup.config` | The effective UID changes while the file stays owned by UID 1000. |
 | Upgrade a kubelet | Same workload and logical pool | A different platform behavior rule applies to the same request. |
 | Add ARM64 capacity | Same release and image index | Separate pool keys preserve both the AMD64 pass and the ARM64 failure. |
-
-[Design examples](../experiments/model_test.go) · [Check semantics](checks.md) · [Report matching](reporting.md)

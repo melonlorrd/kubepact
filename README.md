@@ -1,46 +1,23 @@
 # KubePact
 
-Which requirements did the last healthy Kubernetes release meet that the next one could break?
+KubePact is an offline checker for Kubernetes releases. It compares a candidate release with the last healthy one, for a specific target cluster, and reports requirements the candidate would break. Each finding includes its evidence. Missing evidence is reported as unknown.
 
-KubePact is a planned offline checker for rendered workloads, container images and target environments. It aims to explain a failure before rollout, including the evidence behind the prediction and what remains unknown.
+**Status:** design and test fixtures. The CLI and lab harness are not implemented.
 
-The repository contains the v1alpha1 design and three runnable experiments. The CLI and disposable-cluster harness are still to be built.
+## Example
 
-## A change worth catching
+Prometheus Operator `v0.95.1` was published with an image index that lists only `linux/amd64`. Upgrading `kube-prometheus-stack` from `92.22.0` to `93.0.0` therefore fails on ARM64 nodes and succeeds on AMD64 nodes.
 
-An image rebuild changes the process UID from 1000 to 1001. The manifest stays the same. The app must read a file owned by UID 1000 with mode `0400`.
+| Target | Baseline `92.22.0` | Candidate `93.0.0` | Result |
+|---|---|---|---|
+| ARM64 | `linux/arm64` available | `linux/arm64` missing | pass → fail |
+| AMD64 | `linux/amd64` available | `linux/amd64` available | pass |
+| ARM64, index not supplied | `linux/arm64` available | No evidence | unknown |
 
-```mermaid
-flowchart LR
-    F["Same required file · owner 1000 · mode 0400"]
-    F --> A["Healthy image · UID 1000"]
-    F --> B["Candidate · UID 1001"]
-    F --> C["Image user unavailable"]
-    A --> P["Pass · owner can read"]
-    B --> D["Fail · other users cannot read"]
-    C --> U["Unknown · supply image evidence"]
-```
+The [MVP](docs/mvp.md) reproduces this incident and verifies the predictions against real clusters.
 
-This example assumes ordinary Linux permissions, searchable parent directories and no access bypass. The [first lab](docs/lab.md) will compare all three predictions and a controlled repair with actual Pods in a throwaway kind cluster.
+## Documentation
 
-## Run the experiments
-
-Run any row independently from the repository root. Each uses local synthetic inputs. No kubeconfig or cluster is needed.
-
-| Tool | Command | What it exercises |
-|---|---|---|
-| Go | `go test -v experiments/model_test.go` | Evidence dependencies, replay, scenario identity and CI exit codes |
-| Helm and a POSIX shell | `sh experiments/helm-replay.sh` | Six comparisons of rendered charts, including a ConfigMap change |
-| jq | `jq -ner -f experiments/report-diff.jq` | Seven checks of synthetic reports across releases and targets |
-
-Go and jq start from supplied rule outcomes. Helm compares rendered files. Passing these experiments establishes no runtime compatibility claim.
-
-## Read the design
-
-| Goal | Start here |
-|---|---|
-| Understand the problem and scope | [Product design](docs/design.md) · [Decision rationale](docs/decisions.md) |
-| Build the first check | [Architecture](docs/architecture.md) · [First lab](docs/lab.md) |
-| Interpret a finding | [Checks](docs/checks.md) · [Reports and CI](docs/reporting.md) |
-| Work with a private environment | [Inputs](docs/inputs.md) · [Rule packs](docs/rules.md) · [Security](docs/security.md) |
-| Find a specific contract or milestone | [Documentation index](docs/README.md) · [Roadmap](docs/roadmap.md) |
+- [MVP](docs/mvp.md): scope, contracts, tasks and exit criteria
+- [Documentation index](docs/README.md): specification, testing and background
+- [AGENTS.md](AGENTS.md): reference for coding agents

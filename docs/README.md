@@ -1,40 +1,43 @@
-# Implementation guide
+# Documentation index
 
-These pages specify KubePact v1alpha1. They describe intended behavior unless a section explicitly identifies a runnable experiment. No Kubernetes version has been certified.
+KubePact v1alpha1 is a design with test fixtures. No checker code exists and no Kubernetes version is certified.
 
-```mermaid
-flowchart TD
-    Start{"What are you working on?"}
-    Start -->|Product| Design["Design and decisions"]
-    Start -->|Checker| Architecture["Architecture and inputs"]
-    Start -->|Validation| Lab["Disposable lab"]
-    Architecture --> Model["Model and checks"]
-    Model --> Rules["Rules and reports"]
-    Lab --> Tests["Compatibility and performance"]
-    Design --> Roadmap["Milestones"]
-    Tests --> Roadmap
-```
-
-## Find the owning document
-
-| Document | Decisions it owns |
+| Page | Contents |
 |---|---|
-| [Design](design.md) | User workflows, supported scope, predictions and limits |
-| [Decisions](decisions.md) | Why the design took this shape, tradeoffs and when to revisit them |
-| [Architecture](architecture.md) | Components, dependency direction, execution, caching and replay |
-| [Inputs](inputs.md) | Planned commands, artifact layout, profiles and app contracts |
-| [Model](model.md) | Stable identities, provenance, fact states, placement and comparison |
-| [Checks](checks.md) | The four built-in checks and their failure boundaries |
-| [Rules](rules.md) | Go and OPA responsibilities, pack format, imports and updates |
-| [Reporting](reporting.md) | Verdicts, changes, coverage, CI gates and exceptions |
-| [Security](security.md) | Credential isolation, sensitive data, untrusted inputs and lab ownership |
-| [Performance](performance.md) | Resource limits, benchmark fixtures and proposed budgets |
-| [First lab](lab.md) | The first end-to-end experiment, controls and independent observations |
-| [Validation](validation.md) | Test matrix, support claims, incident fixtures and release criteria |
-| [Roadmap](roadmap.md) | Build sequence, exit criteria and deferred capabilities |
+| [MVP](mvp.md) | Current scope, contracts, tasks and exit criteria |
 
-## Working with the specification
+## Specification
 
-- Start with [the runnable experiments](../README.md#run-the-experiments) or the [first milestone](roadmap.md#milestones).
-- Change the page that owns the behavior. Record a changed tradeoff in [decisions](decisions.md) and update the relevant acceptance test.
-- Use the [original proposal](../IDEA.md) and [feasibility review](../REVIEW.md) for history. These pages supersede their earlier implementation suggestions.
+These pages cover the full v1alpha1 design, including features outside the MVP.
+
+| Page | Contents |
+|---|---|
+| [Architecture](spec/architecture.md) | Components, execution order, caching and replay |
+| [Inputs](spec/inputs.md) | Commands, release layout, profiles and application contracts |
+| [Model](spec/model.md) | Identities, facts, placement and comparison |
+| [Checks](spec/checks.md) | Built-in checks and their limits |
+| [Rules](spec/rules.md) | Go and OPA responsibilities, pack format and updates |
+| [Reporting](spec/reporting.md) | Verdicts, coverage, CI gates and exit codes |
+| [Security](spec/security.md) | Credentials, sensitive data, untrusted input and lab isolation |
+
+## Testing
+
+| Page | Contents |
+|---|---|
+| [Lab](testing/lab.md) | kind environment, procedure and expected observations |
+| [Validation](testing/validation.md) | Test matrix, support claims and release criteria |
+| [Performance](testing/performance.md) | Resource limits, benchmarks and budgets |
+
+## Background
+
+| Page | Contents |
+|---|---|
+| [Design](background/design.md) | Users, workflow and product scope |
+| [Decisions](background/decisions.md) | Tradeoffs and conditions for revisiting them |
+| [Roadmap](background/roadmap.md) | Candidate work after the MVP |
+| [Incidents](background/incidents.md) | Usefulness gate and public failure reports |
+
+## Maintenance
+
+- Each behavior has one owning page. Changed tradeoffs are recorded in [decisions](background/decisions.md).
+- Behavior changes include the matching acceptance test.

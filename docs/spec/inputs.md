@@ -1,6 +1,6 @@
 # Inputs and planned CLI
 
-The commands below specify the intended interface. For commands that work today, see [run the experiments](../README.md#run-the-experiments).
+The commands below specify the intended interface. None are implemented. The [MVP](../mvp.md#command) covers a subset.
 
 ## Check one target
 
@@ -22,7 +22,7 @@ kubepact check candidate/ --baseline healthy/ --profile site.json \
 
 A production gate must use current evidence. Replaying an old timestamp answers a historical question.
 
-## Who provides what
+## Input ownership
 
 ```mermaid
 flowchart TD
@@ -46,12 +46,23 @@ flowchart TD
 |---|---|
 | `release.json` | Opaque release revision, default namespace, paths, image reference mappings and optional supply-chain evidence references |
 | `rendered.yaml` | Final objects after client overlays. Preserve field locations and object identity. |
+| `indexes/` | Raw image index files. |
 | `images/gateway/` | Local OCI layout. Verify descriptors against blobs before relying on them. |
 | `contract.json` | Optional app requirements. Approval is separate from the candidate files. |
 
 ### Release manifest
 
-The example uses a placeholder digest. A mutable image tag supports only conditional conclusions until delivery is bound to the verified digest.
+Each image entry supplies evidence as `layout`, a local OCI layout directory, or `index`, a file containing the raw image index. The MVP supports only `index`. The digest is verified against the file bytes.
+
+```json
+{
+  "reference": "quay.io/prometheus-operator/prometheus-operator:v0.95.1",
+  "index": "indexes/prometheus-operator.json",
+  "digest": "sha256:9c2490af910d58ec2abd77642d340e30bd5e2de5c80fd19ab4b49e28dc7bbb83"
+}
+```
+
+The following complete manifest uses a layout and a placeholder digest. A mutable image tag supports only conditional conclusions until delivery is bound to the verified digest.
 
 ```json
 {
@@ -122,5 +133,3 @@ The application owner declares what the app needs. The resolver must establish w
 | Workload inventory empty or unsupported | Incomplete coverage |
 
 All KubePact-owned JSON documents carry `apiVersion`. Examples illustrate the v1alpha1 design. The executable parser and schema validation are pending.
-
-[Model](model.md) · [Pack format](rules.md#pack-manifest) · [Exit codes](reporting.md#exit-codes)

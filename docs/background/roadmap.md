@@ -1,0 +1,30 @@
+# Roadmap
+
+The [MVP](../mvp.md) is the only scheduled work. Later checks are ordered by evidence from the [usefulness gate](incidents.md#usefulness-gate).
+
+## Candidate work
+
+| Capability | Evidence required |
+|---|---|
+| Missing configuration keys: a container references a ConfigMap or Secret key that the target does not provide. Only key names are compared. First candidate after the MVP. | A selected report or direct observation with this failure |
+| `kubelet.nonroot`, `config.env-refresh` and `linux.dac.read` | Selected reports that the check would have detected |
+| Images started by operators | The same blind spot in more than one selected report. The MVP incident is the first example. |
+| Multiple pools | A mixed-architecture target with a known failure |
+| Policy packs | A second team with rules to share |
+| Live snapshots, registry collection and renderer adapters | Repeated missing facts that local inputs cannot supply |
+| Admission and scheduling analysis | Reproducible failures caused by injected containers, capacity, quota or placement |
+| Volume ownership, writes and node facts | Controls for the runtime, volume driver, paths and operations |
+| External scanners and optional AI | Demonstrated value beyond existing tools, within the [security boundaries](../spec/security.md#future-integrations) |
+
+## Infrastructure impact
+
+The model supports the following comparisons. Only the first is in the MVP.
+
+| Comparison | Fixed | Varied |
+|---|---|---|
+| Release regression | Target and evaluator | Healthy and proposed releases |
+| Cluster upgrade impact | Workloads and evaluator | Current, transitional and proposed profiles |
+| Environment difference | Release and evaluator | One approved profile per environment |
+| Combined change | Evaluator | Both releases on both profiles |
+
+Cross-client analysis requires explicit subject mapping and permission to use both evidence sets.

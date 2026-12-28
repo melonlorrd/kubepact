@@ -1,0 +1,43 @@
+{
+  "apiVersion": "kubepact.dev/v1alpha1",
+  "revision": "kube-state-metrics/kube-state-metrics",
+  "manifests": "rendered.yaml",
+  "namespace": "monitoring",
+  "images": [
+    {
+      "reference": "docker.io/bats/bats:1.14.0",
+      "index": "indexes/docker.io_bats_bats_1.14.0.json",
+      "digest": "sha256:5322b877351fda0cc435de8c6116de7d0a2ec79d7c680132a0ef329a633bc66f"
+    },
+    {
+      "reference": "docker.io/grafana/grafana:13.3.0-distroless",
+      "index": "indexes/docker.io_grafana_grafana_13.3.0-distroless.json",
+      "digest": "sha256:540b8afb775bf34aefce417e4329039daa5d44b6f2fbda6881397b1b247ca7df"
+    },
+    {
+      "reference": "ghcr.io/jkroepke/kube-webhook-certgen:1.11.1",
+      "index": "indexes/ghcr.io_jkroepke_kube-webhook-certgen_1.11.1.json",
+      "digest": "sha256:8009b04f9873f7279b5adee37fdd03b6a9aa7b6751d4f69fde2683010e41cd1f"
+    },
+    {
+      "reference": "quay.io/kiwigrid/k8s-sidecar:2.14.3",
+      "index": "indexes/quay.io_kiwigrid_k8s-sidecar_2.14.3.json",
+      "digest": "sha256:52d311dcedd587421a236c4d6c621f05614c40a51386e955e0699dca97ec0880"
+    },
+    {
+      "reference": "quay.io/prometheus-operator/prometheus-operator:v0.94.2",
+      "index": "indexes/quay.io_prometheus-operator_prometheus-operator_v0.94.2.json",
+      "digest": "sha256:c7edf0379b7271ef1705dce258d2bb73820e299cc95559369e9f6fc3321639ec"
+    },
+    {
+      "reference": "quay.io/prometheus/node-exporter:v1.12.1-distroless",
+      "index": "indexes/quay.io_prometheus_node-exporter_v1.12.1-distroless.json",
+      "digest": "sha256:8c9bac11973b94b59be88d6e11fee4429aa743c8846cdc75d65b18db33f6a106"
+    },
+    {
+      "reference": "registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.20.0",
+      "index": "indexes/registry.k8s.io_kube-state-metrics_kube-state-metrics_v2.20.0.json",
+      "digest": "sha256:42cfe3723a5f058171c627537fb57a3ea0f26e4380fa18555a95cb1a1b4cfc5b"
+    }
+  ]
+}

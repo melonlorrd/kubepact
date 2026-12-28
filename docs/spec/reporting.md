@@ -2,22 +2,9 @@
 
 The evaluator answers a question about a workload. The gate decides whether CI may proceed. Changing the gate must leave the facts and per-check verdicts intact.
 
-## Reading a finding
+## Findings
 
-This example shows the expected terminal finding for the [first lab](lab.md).
-
-```text
-FAIL   linux.dac.read   lab/Pod/gateway/app/api   pool=general
-       startup.config   pass → fail
-
-       /etc/app/config requires owner read at startup.
-       Process UID    1000 → 1001    image config User
-       File owner     1000           image layer
-       File mode      0400           image layer
-       Check          Verify the intended UID and rerun the read probe.
-```
-
-A finding identifies the workload and container, phase, assertion and requirement, applicable placement, decisive facts, origins and a way to verify a correction. Distinguish a modeled explanation from a confirmed incident cause.
+The [MVP](../mvp.md#terminal) defines the terminal format. A finding identifies the workload and container, phase, assertion and requirement, applicable placement, decisive facts, origins and a way to verify a correction. Distinguish a modeled explanation from a confirmed incident cause.
 
 ## Coverage
 
@@ -25,6 +12,7 @@ A finding identifies the workload and container, phase, assertion and requiremen
 |---|---|
 | `evaluated` | One verdict, either `pass`, `fail` or `unknown` |
 | `blocked` | A proven failed prerequisite prevents this step. Name that prerequisite. |
+| `unassessed` | An image or operation was found but no check covers it. |
 | `inapplicable` | A known exclusion removes the check from this scenario. Cite the reason. |
 
 - Unknown applicability stays unknown. A lack of evidence cannot justify exclusion.
@@ -80,5 +68,3 @@ flowchart TD
 - A confirmed required failure blocks even without a baseline. A client may explicitly tolerate a scoped pre-existing issue.
 - An approved exception records policy, subject, owner, justification and expiry. Keep the original finding. Integrity errors cannot be waived.
 - CLI options may tighten trusted policy. Candidate inputs cannot relax it.
-
-[Check semantics](checks.md) · [Gate experiment](../experiments/model_test.go) · [Validation](validation.md)

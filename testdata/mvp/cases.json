@@ -1,0 +1,270 @@
+{
+  "assertion": "oci.platform",
+  "pool": "general",
+  "cases": [
+    {
+      "name": "broken",
+      "baseline": "releases/92.22.0",
+      "candidate": "releases/93.0.0",
+      "profile": "profiles/arm64.json",
+      "exitCodes": {
+        "default": 1,
+        "strict": 1
+      },
+      "outcomes": [
+        {
+          "subject": "monitoring/DaemonSet/kps-prometheus-node-exporter/app/node-exporter",
+          "baseline": "pass",
+          "candidate": "pass",
+          "reasonCode": "PLATFORM_MATCH"
+        },
+        {
+          "subject": "monitoring/Deployment/kps-grafana/app/grafana",
+          "baseline": "pass",
+          "candidate": "pass",
+          "reasonCode": "PLATFORM_MATCH"
+        },
+        {
+          "subject": "monitoring/Deployment/kps-grafana/app/grafana-sc-dashboard",
+          "baseline": "pass",
+          "candidate": "pass",
+          "reasonCode": "PLATFORM_MATCH"
+        },
+        {
+          "subject": "monitoring/Deployment/kps-grafana/app/grafana-sc-datasources",
+          "baseline": "pass",
+          "candidate": "pass",
+          "reasonCode": "PLATFORM_MATCH"
+        },
+        {
+          "subject": "monitoring/Deployment/kps-kube-prometheus-stack-operator/app/kube-prometheus-stack",
+          "baseline": "pass",
+          "candidate": "fail",
+          "reasonCode": "PLATFORM_MISSING"
+        },
+        {
+          "subject": "monitoring/Deployment/kps-kube-state-metrics/app/kube-state-metrics",
+          "baseline": "pass",
+          "candidate": "pass",
+          "reasonCode": "PLATFORM_MATCH"
+        },
+        {
+          "subject": "monitoring/Job/kps-kube-prometheus-stack-admission-create/app/create",
+          "baseline": "pass",
+          "candidate": "pass",
+          "reasonCode": "PLATFORM_MATCH"
+        },
+        {
+          "subject": "monitoring/Job/kps-kube-prometheus-stack-admission-patch/app/patch",
+          "baseline": "pass",
+          "candidate": "pass",
+          "reasonCode": "PLATFORM_MATCH"
+        },
+        {
+          "subject": "monitoring/Pod/kps-grafana-test/app/kps-test",
+          "baseline": "inapplicable",
+          "candidate": "inapplicable",
+          "reasonCode": "HELM_TEST_HOOK"
+        }
+      ]
+    },
+    {
+      "name": "other-cluster",
+      "baseline": "releases/92.22.0",
+      "candidate": "releases/93.0.0",
+      "profile": "profiles/amd64.json",
+      "exitCodes": {
+        "default": 0,
+        "strict": 2
+      },
+      "outcomes": [
+        {
+          "subject": "monitoring/DaemonSet/kps-prometheus-node-exporter/app/node-exporter",
+          "baseline": "pass",
+          "candidate": "pass",
+          "reasonCode": "PLATFORM_MATCH"
+        },
+        {
+          "subject": "monitoring/Deployment/kps-grafana/app/grafana",
+          "baseline": "pass",
+          "candidate": "pass",
+          "reasonCode": "PLATFORM_MATCH"
+        },
+        {
+          "subject": "monitoring/Deployment/kps-grafana/app/grafana-sc-dashboard",
+          "baseline": "pass",
+          "candidate": "pass",
+          "reasonCode": "PLATFORM_MATCH"
+        },
+        {
+          "subject": "monitoring/Deployment/kps-grafana/app/grafana-sc-datasources",
+          "baseline": "pass",
+          "candidate": "pass",
+          "reasonCode": "PLATFORM_MATCH"
+        },
+        {
+          "subject": "monitoring/Deployment/kps-kube-prometheus-stack-operator/app/kube-prometheus-stack",
+          "baseline": "pass",
+          "candidate": "pass",
+          "reasonCode": "PLATFORM_MATCH"
+        },
+        {
+          "subject": "monitoring/Deployment/kps-kube-state-metrics/app/kube-state-metrics",
+          "baseline": "pass",
+          "candidate": "pass",
+          "reasonCode": "PLATFORM_MATCH"
+        },
+        {
+          "subject": "monitoring/Job/kps-kube-prometheus-stack-admission-create/app/create",
+          "baseline": "pass",
+          "candidate": "pass",
+          "reasonCode": "PLATFORM_MATCH"
+        },
+        {
+          "subject": "monitoring/Job/kps-kube-prometheus-stack-admission-patch/app/patch",
+          "baseline": "pass",
+          "candidate": "pass",
+          "reasonCode": "PLATFORM_MATCH"
+        },
+        {
+          "subject": "monitoring/Pod/kps-grafana-test/app/kps-test",
+          "baseline": "inapplicable",
+          "candidate": "inapplicable",
+          "reasonCode": "HELM_TEST_HOOK"
+        }
+      ]
+    },
+    {
+      "name": "repaired",
+      "baseline": "releases/92.22.0",
+      "candidate": "releases/93.0.0-repaired",
+      "profile": "profiles/arm64.json",
+      "exitCodes": {
+        "default": 0,
+        "strict": 2
+      },
+      "outcomes": [
+        {
+          "subject": "monitoring/DaemonSet/kps-prometheus-node-exporter/app/node-exporter",
+          "baseline": "pass",
+          "candidate": "pass",
+          "reasonCode": "PLATFORM_MATCH"
+        },
+        {
+          "subject": "monitoring/Deployment/kps-grafana/app/grafana",
+          "baseline": "pass",
+          "candidate": "pass",
+          "reasonCode": "PLATFORM_MATCH"
+        },
+        {
+          "subject": "monitoring/Deployment/kps-grafana/app/grafana-sc-dashboard",
+          "baseline": "pass",
+          "candidate": "pass",
+          "reasonCode": "PLATFORM_MATCH"
+        },
+        {
+          "subject": "monitoring/Deployment/kps-grafana/app/grafana-sc-datasources",
+          "baseline": "pass",
+          "candidate": "pass",
+          "reasonCode": "PLATFORM_MATCH"
+        },
+        {
+          "subject": "monitoring/Deployment/kps-kube-prometheus-stack-operator/app/kube-prometheus-stack",
+          "baseline": "pass",
+          "candidate": "pass",
+          "reasonCode": "PLATFORM_MATCH"
+        },
+        {
+          "subject": "monitoring/Deployment/kps-kube-state-metrics/app/kube-state-metrics",
+          "baseline": "pass",
+          "candidate": "pass",
+          "reasonCode": "PLATFORM_MATCH"
+        },
+        {
+          "subject": "monitoring/Job/kps-kube-prometheus-stack-admission-create/app/create",
+          "baseline": "pass",
+          "candidate": "pass",
+          "reasonCode": "PLATFORM_MATCH"
+        },
+        {
+          "subject": "monitoring/Job/kps-kube-prometheus-stack-admission-patch/app/patch",
+          "baseline": "pass",
+          "candidate": "pass",
+          "reasonCode": "PLATFORM_MATCH"
+        },
+        {
+          "subject": "monitoring/Pod/kps-grafana-test/app/kps-test",
+          "baseline": "inapplicable",
+          "candidate": "inapplicable",
+          "reasonCode": "HELM_TEST_HOOK"
+        }
+      ]
+    },
+    {
+      "name": "withheld",
+      "baseline": "releases/92.22.0",
+      "candidate": "releases/93.0.0-withheld",
+      "profile": "profiles/arm64.json",
+      "exitCodes": {
+        "default": 0,
+        "strict": 2
+      },
+      "outcomes": [
+        {
+          "subject": "monitoring/DaemonSet/kps-prometheus-node-exporter/app/node-exporter",
+          "baseline": "pass",
+          "candidate": "pass",
+          "reasonCode": "PLATFORM_MATCH"
+        },
+        {
+          "subject": "monitoring/Deployment/kps-grafana/app/grafana",
+          "baseline": "pass",
+          "candidate": "pass",
+          "reasonCode": "PLATFORM_MATCH"
+        },
+        {
+          "subject": "monitoring/Deployment/kps-grafana/app/grafana-sc-dashboard",
+          "baseline": "pass",
+          "candidate": "pass",
+          "reasonCode": "PLATFORM_MATCH"
+        },
+        {
+          "subject": "monitoring/Deployment/kps-grafana/app/grafana-sc-datasources",
+          "baseline": "pass",
+          "candidate": "pass",
+          "reasonCode": "PLATFORM_MATCH"
+        },
+        {
+          "subject": "monitoring/Deployment/kps-kube-prometheus-stack-operator/app/kube-prometheus-stack",
+          "baseline": "pass",
+          "candidate": "unknown",
+          "reasonCode": "INDEX_MISSING"
+        },
+        {
+          "subject": "monitoring/Deployment/kps-kube-state-metrics/app/kube-state-metrics",
+          "baseline": "pass",
+          "candidate": "pass",
+          "reasonCode": "PLATFORM_MATCH"
+        },
+        {
+          "subject": "monitoring/Job/kps-kube-prometheus-stack-admission-create/app/create",
+          "baseline": "pass",
+          "candidate": "pass",
+          "reasonCode": "PLATFORM_MATCH"
+        },
+        {
+          "subject": "monitoring/Job/kps-kube-prometheus-stack-admission-patch/app/patch",
+          "baseline": "pass",
+          "candidate": "pass",
+          "reasonCode": "PLATFORM_MATCH"
+        },
+        {
+          "subject": "monitoring/Pod/kps-grafana-test/app/kps-test",
+          "baseline": "inapplicable",
+          "candidate": "inapplicable",
+          "reasonCode": "HELM_TEST_HOOK"
+        }
+      ]
+    }
+  ]
+}

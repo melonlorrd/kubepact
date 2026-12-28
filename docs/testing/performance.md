@@ -40,10 +40,8 @@ flowchart LR
 
 Only the operator may explicitly change these limits. Enforce streaming limits before allocation where possible. For hard memory limits, bound the process externally.
 
-## Handling a miss
+## Exceeded limits
 
 - Exceeding an input or execution ceiling is a tool error. Preserve the incomplete status and any safe partial results.
 - Missing a pilot performance target calls for profiling. Check for duplicate layer reads, repeated policy preparation and large projections.
 - Recheck coverage and replay equality after optimization. Skipping work invalidates the benchmark.
-
-[Execution and caching](architecture.md#parallelism-and-cache-keys) · [Release gates](validation.md)

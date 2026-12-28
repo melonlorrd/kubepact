@@ -2,7 +2,7 @@
 
 A release can be healthy for one client and fail for another. KubePact checks what changed for the client about to deploy. The unit of work is a release evaluated against one target, with an optional healthy baseline.
 
-## Where it runs
+## Users
 
 | User | Inputs they control | Useful outcome |
 |---|---|---|
@@ -36,18 +36,18 @@ flowchart TD
 - Keep the report local. During an offline handoff the recipient can add the real overlay, mirror evidence and profile before checking.
 - A successful check never advances the baseline or applies a deployment.
 
-## What the first release checks
+## Planned checks
 
-| Question | Example trigger |
+| Condition checked | Example trigger |
 |---|---|
-| Can the target select a compatible image? | An upgrade drops ARM64 from the image index. |
-| Will the kubelet accept the configured identity? | The image replaces a numeric UID with a user name. |
-| Could existing replicas keep the old configuration? | A ConfigMap changes without a replacement plan for environment consumers. |
-| Can the initial process read a required image file under Unix permissions? | A new UID loses owner access. |
+| Image available for the target platform (MVP) | An upgrade drops ARM64 from the image index. |
+| Container identity accepted by the kubelet | The image replaces a numeric UID with a user name. |
+| Existing replicas retaining old configuration | A ConfigMap changes without a replacement plan for environment consumers. |
+| Required image file readable by the initial process | A new UID loses owner access. |
 
-The [checks reference](checks.md) specifies evidence and limits. The initial scope is rendered Linux Pods and Deployments including regular, init and restartable init containers. The planned CLI produces terminal and JSON reports. See the [roadmap](roadmap.md) for implementation status.
+The [checks reference](../spec/checks.md) specifies evidence and limits. The [MVP](../mvp.md#scope) defines the initial scope. The [roadmap](roadmap.md) lists later candidates.
 
-## What makes a prediction useful
+## Sources of variation
 
 | Source of variation | Response |
 |---|---|
@@ -59,12 +59,12 @@ The [checks reference](checks.md) specifies evidence and limits. The initial sco
 
 A pass covers the named assertion and assumptions. Future scheduler decisions, controller timing, credential validity, storage contents, load, transaction safety and service availability remain outside that promise. Rollout safeguards and recovery belong to the site's deployment process.
 
-## Discovery without mandatory onboarding
+## Requirement discovery
 
 1. Infer prerequisites from supported Kubernetes and image semantics.
-2. Let a team declare a single application requirement, such as a startup read, in a [contract](inputs.md#application-contract).
+2. Let a team declare a single application requirement, such as a startup read, in a [contract](../spec/inputs.md#application-contract).
 3. In a later version, use sandbox observations to propose more requirements. A developer reviews each proposal.
 
 For example, an application might write to `/tmp` opportunistically and tolerate denial. A successful write suggests a useful test. A reviewed requirement establishes that failure to write matters.
 
-See [design decisions](decisions.md) for alternatives and [reporting](reporting.md) for handling incomplete evidence.
+See [design decisions](decisions.md) for alternatives and [reporting](../spec/reporting.md) for handling incomplete evidence.

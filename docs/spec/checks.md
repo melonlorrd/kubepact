@@ -1,6 +1,6 @@
 # Built-in checks
 
-The MVP plans four assertions. Each answers a narrower question than whether the entire rollout will succeed.
+The v1alpha1 design defines four assertions. The [MVP](../mvp.md) implements only `oci.platform`. No assertion predicts the success of an entire rollout.
 
 ```mermaid
 flowchart TD
@@ -17,6 +17,7 @@ flowchart TD
 
 `oci.platform` checks for a compatible runnable descriptor per required OS, architecture and variant.
 
+- The [MVP decision table](../mvp.md#decision-table) defines the initial results and reason codes.
 - Verify the [image index](https://kubernetes.io/docs/concepts/containers/images/#multi-architecture-images-with-image-indexes), manifest and selected config against their descriptors. Ignore attestations.
 - A complete index with only AMD64 entries fails a required ARM64 check. Several AMD64 entries still represent one architecture.
 - Missing evidence leaves coverage unknown. Ambiguous selection leaves dependent identity and file checks unknown.
@@ -31,8 +32,20 @@ flowchart TD
 | Non-root enforcement explicitly disabled with no applicable requirement | Inapplicable for this assertion. A site policy may still require non-root execution. |
 | Effective non-root enforcement with an explicit UID | Use the container override before the Pod override. UID zero fails. |
 | No explicit UID, runtime reports a numeric image UID | Validate against the supported kubelet behavior, including rejection of UID zero. |
+| No explicit UID, image sets no user | The kubelet treats the user as root and rejects it. |
 | No explicit UID, runtime reports a name | A [kubelet enforcing this rule](https://github.com/kubernetes/kubernetes/blob/v1.38.0/pkg/kubelet/kuberuntime/security_context_others.go) can reject the name even when passwd maps it to a non-root UID. |
 | Unverified runtime interpretation or relevant mutation | Unknown unless independent evidence settles the check. |
+
+The following rules apply under effective `runAsNonRoot`, in order. They were checked against the [Kubernetes 1.37 kubelet source](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kuberuntime/security_context_others.go).
+
+| Condition | Verdict |
+|---|---|
+| Effective `runAsUser` is 0 | fail |
+| Effective `runAsUser` is above 0 | pass |
+| Image config unavailable | unknown |
+| Image user empty, a name or 0 | fail |
+| Image UID negative or above 2147483647 | fail |
+| Any other numeric image UID | pass |
 
 Keep the [CRI image status](https://github.com/containerd/containerd/blob/v2.1.0/internal/cri/server/images/image_status.go#L65-L90) distinct from later process credentials. An explicit UID may solve the first failure while leaving the working directory inaccessible. Recheck dependent assumptions.
 
@@ -62,5 +75,3 @@ A template revision can cause replacement without guaranteeing that every replic
 - Unresolved file metadata, ACLs, user mapping, bypass capabilities or unsupported path semantics make the affected prediction unknown.
 - Keep additional Linux security module restrictions outside the DAC verdict. See [path resolution](https://man7.org/linux/man-pages/man7/path_resolution.7.html) and [capability transitions](https://man7.org/linux/man-pages/man7/capabilities.7.html).
 - Volume ownership, directory creation, writes, renames and application-specific mode restrictions require separate controls before support.
-
-[First lab](lab.md) · [Evidence model](model.md) · [Compatibility tests](validation.md)

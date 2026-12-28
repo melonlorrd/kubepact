@@ -1,28 +1,49 @@
-# Working on KubePact
+# KubePact agent reference
 
-## Start here
+KubePact is an offline checker for Kubernetes releases. Prose uses `KubePact`. The CLI is `kubepact`. The repository contains the design and the MVP fixtures.
 
-- Use KubePact in prose and `kubepact` for the CLI.
-- [docs/README.md](docs/README.md) indexes the specification. Start with the pages relevant to the change. `IDEA.md` and `REVIEW.md` are historical.
-- The repo currently has experiments. The first milestone is the [four-case kind lab](docs/lab.md). Follow [the build order](docs/roadmap.md).
-- Use Go for resolution and orchestration, embedded OPA/Rego for decisions. Keep external packs opt-in and pinned.
+## Scope
 
-## Preserve these boundaries
+[docs/mvp.md](docs/mvp.md) defines the current work: scope, contracts, tasks and acceptance criteria. Work outside that page is out of scope. It takes precedence over `docs/spec/` for MVP work. Report any conflict.
 
-```mermaid
-flowchart LR
-    Inputs --> Offline[Offline checker] --> Predictions
-    Lab[Disposable lab] --> Observations
-    Predictions --> Compare
-    Observations --> Compare
+| Change | Reference |
+|---|---|
+| Release, profile or index parsing | [inputs](docs/spec/inputs.md), [security](docs/spec/security.md) |
+| Fact, subject or assertion types | [model](docs/spec/model.md) |
+| Check behavior | [checks](docs/spec/checks.md) |
+| Rego evaluation | [invocation contract](docs/spec/rules.md#invocation-contract) |
+| Report, gate or exit code | [reporting](docs/spec/reporting.md) |
+| Component boundaries or execution order | [architecture](docs/spec/architecture.md) |
+| kind harness | [lab](docs/testing/lab.md), [lab isolation](docs/spec/security.md#disposable-lab) |
+
+`docs/background/` covers product rationale and is not required for implementation.
+
+## Rules
+
+- Go performs resolution and orchestration. Embedded OPA with Rego v2 makes decisions.
+- A check never discovers cluster credentials, fetches dependencies or executes workloads.
+- Active tests run only in a disposable lab owned by the run.
+- Secret values never enter facts, fixtures, logs, caches or reports. Inputs are synthetic or public.
+- Missing evidence yields `unknown`. Tool errors remain errors. Strict mode changes enforcement only.
+- IDs are stable, evidence is traceable and output is deterministic.
+- Predictions are recorded before any lab upgrade. Observations never feed back into them.
+
+## Verification
+
+These commands apply once the Go module exists:
+
+```sh
+gofmt -l .
+go vet ./...
+go test ./...
 ```
 
-- Never discover cluster credentials, fetch dependencies or execute workloads during a check. Run active tests only in a disposable lab owned by this run.
-- Keep secret values out of facts, fixtures, logs, caches and reports. Use synthetic inputs.
-- Preserve evidence, stable IDs and deterministic replay. Missing evidence yields unknown. Tool errors stay errors. Strict mode changes enforcement only.
+- `gofmt -l .` prints nothing.
+- Each check has healthy, broken and missing-evidence tests.
+- Reports of completed work state what remains untested. Only the lab demonstrates runtime behavior.
 
-## Verify changes
+## Documentation
 
-- Add healthy, broken and missing-evidence controls for each check. Freeze predictions before observing Pods.
-- Format Go with `gofmt`. Run the [relevant experiments](README.md#run-the-experiments) and report what remains untested.
-- Update the owning doc with behavior changes. Use short sections, bullets, tables and Mermaid diagrams. Distinguish planned features from working commands.
+- Update the page that owns the changed behavior. Mark planned features as planned.
+- Use a neutral reference tone with short sections, bullets and tables. Avoid rhetorical questions and conversational phrasing.
+- Do not end pages with a row of related links.

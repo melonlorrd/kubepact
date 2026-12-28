@@ -1,6 +1,6 @@
 # Architecture
 
-The offline checker evaluates immutable inputs. A separate lab harness tests its predictions. The proposed components below describe responsibilities, independent of the eventual Go package layout.
+The offline checker evaluates immutable inputs. A separate lab harness tests its predictions. The components below describe responsibilities. The [MVP](../mvp.md#code-layout) defines the initial Go package layout.
 
 ```mermaid
 flowchart TD
@@ -65,5 +65,3 @@ The lab receives its own copy of the synthetic artifacts. It can read frozen pre
 2. Replay both releases in the same evaluation context. If the evaluator changes, preserve historical reports and re-evaluate both input sets.
 3. Sort results by subject, pool, assertion and requirement. Sort evidence IDs. Keep timings outside deterministic decision data.
 4. Recheck freshness and delivery identity before promotion. A sanitized report alone lacks the original inputs needed for a new rule.
-
-[Inputs](inputs.md) · [Model](model.md) · [Rule execution](rules.md) · [Security](security.md) · [Performance](performance.md)
