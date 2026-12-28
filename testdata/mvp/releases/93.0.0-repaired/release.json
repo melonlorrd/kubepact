@@ -1,6 +1,6 @@
 {
   "apiVersion": "kubepact.dev/v1alpha1",
-  "revision": "prometheus-operator/prometheus-operator",
+  "revision": "93.0.0-repaired",
   "manifests": "rendered.yaml",
   "namespace": "monitoring",
   "images": [

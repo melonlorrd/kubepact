@@ -1,6 +1,6 @@
 # KubePact agent reference
 
-KubePact is an offline checker for Kubernetes releases. Prose uses `KubePact`. The CLI is `kubepact`. The repository contains the design and the MVP fixtures.
+KubePact is an offline checker for Kubernetes releases. Prose uses `KubePact`. The CLI is `kubepact`. The repository contains the design, the MVP fixtures, the model types and the schemas.
 
 ## Scope
 
@@ -28,9 +28,14 @@ KubePact is an offline checker for Kubernetes releases. Prose uses `KubePact`. T
 - IDs are stable, evidence is traceable and output is deterministic.
 - Predictions are recorded before any lab upgrade. Observations never feed back into them.
 
-## Verification
+## Code style
 
-These commands apply once the Go module exists:
+- Code is self-explanatory through names and types. Comments are the exception.
+- A comment states a reason or constraint the code cannot show, in one line where possible.
+- Comments do not restate names, signatures, control flow or test case names. Exported identifiers need no doc comment when the name is sufficient.
+- Comments do not mention tasks, reviews or change history.
+
+## Verification
 
 ```sh
 gofmt -l .

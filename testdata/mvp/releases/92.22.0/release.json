@@ -1,6 +1,6 @@
 {
   "apiVersion": "kubepact.dev/v1alpha1",
-  "revision": "kube-state-metrics/kube-state-metrics",
+  "revision": "92.22.0",
   "manifests": "rendered.yaml",
   "namespace": "monitoring",
   "images": [

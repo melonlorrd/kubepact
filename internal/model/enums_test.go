@@ -1,0 +1,114 @@
+package model
+
+import (
+	"encoding"
+	"strings"
+	"testing"
+)
+
+type enumCase struct {
+	name   string
+	valid  []encoding.TextMarshaler
+	zero   encoding.TextMarshaler
+	over   encoding.TextMarshaler
+	parse  func(string) (encoding.TextMarshaler, error)
+	strOf  func(encoding.TextMarshaler) string
+	values []string
+}
+
+func enumCases() []enumCase {
+	return []enumCase{
+		{
+			name:   "State",
+			valid:  []encoding.TextMarshaler{StateKnown, StateAbsent, StateMissing, StateInaccessible, StateStale, StateConflicting, StateUnsupported},
+			zero:   State(0),
+			over:   State(8),
+			values: []string{"known", "absent", "missing", "inaccessible", "stale", "conflicting", "unsupported"},
+			parse: func(s string) (encoding.TextMarshaler, error) {
+				var v State
+				err := v.UnmarshalText([]byte(s))
+				return v, err
+			},
+		},
+		{
+			name:   "Verdict",
+			valid:  []encoding.TextMarshaler{VerdictPass, VerdictFail, VerdictUnknown},
+			zero:   Verdict(0),
+			over:   Verdict(4),
+			values: []string{"pass", "fail", "unknown"},
+			parse: func(s string) (encoding.TextMarshaler, error) {
+				var v Verdict
+				err := v.UnmarshalText([]byte(s))
+				return v, err
+			},
+		},
+		{
+			name:   "Disposition",
+			valid:  []encoding.TextMarshaler{DispositionEvaluated, DispositionBlocked, DispositionInapplicable},
+			zero:   Disposition(0),
+			over:   Disposition(4),
+			values: []string{"evaluated", "blocked", "inapplicable"},
+			parse: func(s string) (encoding.TextMarshaler, error) {
+				var v Disposition
+				err := v.UnmarshalText([]byte(s))
+				return v, err
+			},
+		},
+		{
+			name:   "Outcome",
+			valid:  []encoding.TextMarshaler{OutcomePass, OutcomeFail, OutcomeUnknown, OutcomeBlocked, OutcomeInapplicable, OutcomeAbsent},
+			zero:   Outcome(0),
+			over:   Outcome(7),
+			values: []string{"pass", "fail", "unknown", "blocked", "inapplicable", "absent"},
+			parse: func(s string) (encoding.TextMarshaler, error) {
+				var v Outcome
+				err := v.UnmarshalText([]byte(s))
+				return v, err
+			},
+		},
+		{
+			name: "ReasonCode",
+			valid: []encoding.TextMarshaler{ReasonHelmTestHook, ReasonAdmissionUnresolved, ReasonPlacementUnsupported, ReasonIndexMissing,
+				ReasonIndexUnsupported, ReasonPlatformMatch, ReasonPlatformAmbiguous, ReasonPlatformMissing},
+			zero: ReasonCode(0),
+			over: ReasonCode(9),
+			values: []string{"HELM_TEST_HOOK", "ADMISSION_UNRESOLVED", "PLACEMENT_UNSUPPORTED", "INDEX_MISSING",
+				"INDEX_UNSUPPORTED", "PLATFORM_MATCH", "PLATFORM_AMBIGUOUS", "PLATFORM_MISSING"},
+			parse: func(s string) (encoding.TextMarshaler, error) {
+				var v ReasonCode
+				err := v.UnmarshalText([]byte(s))
+				return v, err
+			},
+		},
+	}
+}
+
+func TestEnums(t *testing.T) {
+	for _, c := range enumCases() {
+		t.Run(c.name, func(t *testing.T) {
+			for _, bad := range []encoding.TextMarshaler{c.zero, c.over} {
+				if b, err := bad.MarshalText(); err == nil {
+					t.Errorf("marshal %v = %q, want error", bad, b)
+				}
+				if s := bad.(interface{ String() string }).String(); !strings.HasPrefix(s, "invalid(") {
+					t.Errorf("String of invalid value = %q", s)
+				}
+			}
+			for i, v := range c.valid {
+				b, err := v.MarshalText()
+				if err != nil || string(b) != c.values[i] {
+					t.Errorf("marshal %v = %q, %v; want %q", v, b, err, c.values[i])
+				}
+				got, err := c.parse(c.values[i])
+				if err != nil || got != v {
+					t.Errorf("parse %q = %v, %v; want %v", c.values[i], got, err, v)
+				}
+			}
+			for _, text := range []string{"", "unlisted", "Pass", " pass", c.values[0] + "x"} {
+				if v, err := c.parse(text); err == nil {
+					t.Errorf("parse %q = %v, want error", text, v)
+				}
+			}
+		})
+	}
+}

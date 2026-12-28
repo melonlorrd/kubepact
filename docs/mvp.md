@@ -1,6 +1,6 @@
 # MVP
 
-The MVP predicts one published upgrade failure from release artifacts, before rollout. This page defines its scope, contracts, tasks and acceptance criteria. Only the fixtures exist. The checker and lab harness are not implemented.
+The MVP predicts one published upgrade failure from release artifacts, before rollout. This page defines its scope, contracts, tasks and acceptance criteria. The fixtures, model types and schemas exist. The checker and lab harness are not implemented.
 
 ## Reference incident
 
@@ -94,6 +94,16 @@ The operator starts further Pods with images that no Pod template in the chart c
 The config reloader `v0.95.1` index has the same defect as the operator index. The MVP lists the reference as unassessed and does not predict its failure.
 
 An argument value is an image reference if it has a registry host, repository and tag or digest. The report contains only the matched reference, never the full argument.
+
+Each entry has a `subject`, a `location` and a `reference`:
+
+| Source | `subject` | `location` |
+|---|---|---|
+| Container argument | Container subject, such as `monitoring/Deployment/gateway/app/api` | `args` |
+| Custom resource | `namespace/Kind.group/name`, such as `monitoring/Prometheus.monitoring.coreos.com/kps-kube-prometheus-stack-prometheus` | Field path, such as `spec.image` |
+
+- The namespace of a custom resource is `_` when the manifest omits it. The render does not show whether the resource is cluster-scoped.
+- The three-part form is valid only in `unassessed`, never in a result key.
 
 ## Report
 
@@ -191,6 +201,11 @@ The example shows one container of the `broken` case. Angle brackets mark values
         "subject": "monitoring/Deployment/kps-kube-prometheus-stack-operator/app/kube-prometheus-stack",
         "location": "args",
         "reference": "quay.io/prometheus-operator/prometheus-config-reloader:v0.95.1"
+      },
+      {
+        "subject": "monitoring/Deployment/kps-kube-prometheus-stack-operator/app/kube-prometheus-stack",
+        "location": "args",
+        "reference": "quay.io/thanos/thanos:v0.42.5"
       }
     ]
   },
@@ -201,6 +216,7 @@ The example shows one container of the `broken` case. Angle brackets mark values
 
 - `verdict` is present only when the disposition is `evaluated`. `value` is present only when the fact is `known`.
 - `results` describes the candidate. `changes` lists every key whose outcome differs from the baseline.
+- An outcome is the verdict of an evaluated result, otherwise its disposition. A key present in only one release has the outcome `absent` in the other.
 - Platform lists are unique and sorted. Facts are sorted by ID and results by key.
 - Unassessed images count as unresolved required checks. [Exit codes](spec/reporting.md#exit-codes) defines the priority.
 
@@ -238,7 +254,7 @@ The example shows one container of the `broken` case. Angle brackets mark values
 Tasks are sequential. Each ends with passing tests.
 
 1. **Fixtures.** Done. See [Fixtures](#fixtures).
-2. **Types.** Create module `github.com/melonlorrd/kubepact`, the model types and the schemas. Validate the JSON example after filling its placeholders.
+2. **Types.** Done. Create module `github.com/melonlorrd/kubepact`, the model types and the schemas. Validate the JSON example after filling its placeholders.
 3. **Readers.** Parse inputs, apply the relevant [input limits](testing/performance.md#input-limits) and verify index digests. Malformed input, duplicate keys, path escapes and digest mismatches exit 3.
 4. **Resolver.** Produce the facts and unassessed references. Cover every supported workload kind.
 5. **Rule.** Pin OPA `v1.23.3` and evaluate one prepared Rego v2 query. Cover every decision table row. Undefined or malformed output exits 3.

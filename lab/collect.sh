@@ -49,11 +49,11 @@ verify() {
 fetch_index() {
   host=${1%%/*}
   rest=${1#*/}
-  name=${rest%:*}
+  repository=${rest%:*}
   want=$(locked "$1")
   target=${want:-${rest##*:}}
   [ "$host" != docker.io ] || host=registry-1.docker.io
-  url=https://$host/v2/$name/manifests/$target
+  url=https://$host/v2/$repository/manifests/$target
 
   challenge=$(curl -sSI -m 60 -H "Accept: $accept" "$url" | tr -d '\r' |
     awk 'tolower($1) == "www-authenticate:"')
@@ -61,7 +61,7 @@ fetch_index() {
     realm=$(printf '%s' "$challenge" | sed -n 's/.*realm="\([^"]*\)".*/\1/p')
     service=$(printf '%s' "$challenge" | sed -n 's/.*service="\([^"]*\)".*/\1/p')
     token=$(curl -fsS -m 60 -G "$realm" --data-urlencode "service=$service" \
-      --data-urlencode "scope=repository:$name:pull" | jq -r '.token // .access_token')
+      --data-urlencode "scope=repository:$repository:pull" | jq -r '.token // .access_token')
     curl -fsSL -m 60 -H "Accept: $accept" -H "Authorization: Bearer $token" -o "$2" "$url"
   else
     curl -fsSL -m 60 -H "Accept: $accept" -o "$2" "$url"

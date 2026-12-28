@@ -1,0 +1,210 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "KubePact report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["apiVersion", "run", "facts", "results", "changes", "coverage", "gate", "errors"],
+  "properties": {
+    "apiVersion": {"const": "kubepact.dev/v1alpha1"},
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "evaluatorID",
+        "releaseID",
+        "profileID",
+        "profileRevision",
+        "asOf",
+        "policyID",
+        "assumptions"
+      ],
+      "properties": {
+        "evaluatorID": {"type": "string", "minLength": 1},
+        "releaseID": {"type": "string", "minLength": 1},
+        "baselineID": {"type": "string", "minLength": 1},
+        "profileID": {"type": "string", "minLength": 1},
+        "profileRevision": {"type": "string", "minLength": 1},
+        "asOf": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+        },
+        "policyID": {"type": "string", "minLength": 1},
+        "assumptions": {"type": "array", "items": {"type": "string", "minLength": 1}}
+      }
+    },
+    "facts": {"type": "array", "items": {"$ref": "#/$defs/fact"}},
+    "results": {"type": "array", "items": {"$ref": "#/$defs/result"}},
+    "changes": {"type": "array", "items": {"$ref": "#/$defs/change"}},
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pass", "fail", "unknown", "blocked", "inapplicable", "unassessed"],
+      "properties": {
+        "pass": {"type": "integer", "minimum": 0},
+        "fail": {"type": "integer", "minimum": 0},
+        "unknown": {"type": "integer", "minimum": 0},
+        "blocked": {"type": "integer", "minimum": 0},
+        "inapplicable": {"type": "integer", "minimum": 0},
+        "unassessed": {"type": "array", "items": {"$ref": "#/$defs/unassessed"}}
+      }
+    },
+    "gate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["strict", "exitCode"],
+      "properties": {
+        "strict": {"type": "boolean"},
+        "exitCode": {"type": "integer", "minimum": 0, "maximum": 3}
+      }
+    },
+    "errors": {"type": "array", "items": {"type": "string", "minLength": 1}}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"run": {"required": ["baselineID"]}}},
+      "else": {"properties": {"changes": {"maxItems": 0}}}
+    },
+    {
+      "if": {
+        "properties": {"gate": {"properties": {"exitCode": {"const": 3}}, "required": ["exitCode"]}},
+        "required": ["gate"]
+      },
+      "then": {"properties": {"errors": {"minItems": 1}}},
+      "else": {"properties": {"errors": {"maxItems": 0}}}
+    }
+  ],
+  "$defs": {
+    "key": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["subject", "pool", "assertion", "requirement"],
+      "properties": {
+        "subject": {
+          "type": "string",
+          "pattern": "^[^/\\s]+/(Pod|Deployment|StatefulSet|DaemonSet|Job|CronJob)/[^/\\s]+/(app|init)/[^/\\s]+$"
+        },
+        "pool": {"type": "string", "minLength": 1},
+        "assertion": {"type": "string", "minLength": 1},
+        "requirement": {"type": "string", "minLength": 1}
+      }
+    },
+    "fact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "state"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "type": {"enum": ["string", "string list"]},
+        "state": {
+          "enum": [
+            "known",
+            "absent",
+            "missing",
+            "inaccessible",
+            "stale",
+            "conflicting",
+            "unsupported"
+          ]
+        },
+        "value": {},
+        "origin": {"type": "string", "minLength": 1}
+      },
+      "if": {"properties": {"state": {"const": "known"}}, "required": ["state"]},
+      "then": {
+        "required": ["value", "origin"],
+        "allOf": [
+          {
+            "if": {"properties": {"type": {"const": "string"}}, "required": ["type"]},
+            "then": {"properties": {"value": {"type": "string", "minLength": 1}}}
+          },
+          {
+            "if": {"properties": {"type": {"const": "string list"}}, "required": ["type"]},
+            "then": {
+              "properties": {
+                "value": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {"type": "string", "minLength": 1}
+                }
+              }
+            }
+          }
+        ]
+      },
+      "else": {"not": {"required": ["value"]}}
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "disposition", "reasonCode", "evidenceRefs", "blockingPrerequisites"],
+      "properties": {
+        "key": {"$ref": "#/$defs/key"},
+        "disposition": {"enum": ["evaluated", "blocked", "inapplicable"]},
+        "verdict": {"enum": ["pass", "fail", "unknown"]},
+        "reasonCode": {
+          "enum": [
+            "HELM_TEST_HOOK",
+            "ADMISSION_UNRESOLVED",
+            "PLACEMENT_UNSUPPORTED",
+            "INDEX_MISSING",
+            "INDEX_UNSUPPORTED",
+            "PLATFORM_MATCH",
+            "PLATFORM_AMBIGUOUS",
+            "PLATFORM_MISSING"
+          ]
+        },
+        "evidenceRefs": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "blockingPrerequisites": {"type": "array", "items": {"$ref": "#/$defs/key"}}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"disposition": {"const": "evaluated"}}, "required": ["disposition"]},
+          "then": {"required": ["verdict"]},
+          "else": {"not": {"required": ["verdict"]}}
+        },
+        {
+          "if": {"properties": {"disposition": {"const": "blocked"}}, "required": ["disposition"]},
+          "then": {"properties": {"blockingPrerequisites": {"minItems": 1}}},
+          "else": {"properties": {"blockingPrerequisites": {"maxItems": 0}}}
+        }
+      ]
+    },
+    "change": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "from", "to", "evidenceRefs"],
+      "properties": {
+        "key": {"$ref": "#/$defs/key"},
+        "from": {"enum": ["pass", "fail", "unknown", "blocked", "inapplicable", "absent"]},
+        "to": {"enum": ["pass", "fail", "unknown", "blocked", "inapplicable", "absent"]},
+        "evidenceRefs": {"type": "array", "items": {"type": "string", "minLength": 1}}
+      }
+    },
+    "unassessed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["subject", "location", "reference"],
+      "properties": {
+        "subject": {"type": "string"},
+        "location": {"type": "string"},
+        "reference": {"type": "string", "minLength": 1}
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "subject": {
+              "pattern": "^[^/\\s]+/(Pod|Deployment|StatefulSet|DaemonSet|Job|CronJob)/[^/\\s]+/(app|init)/[^/\\s]+$"
+            },
+            "location": {"const": "args"}
+          }
+        },
+        {
+          "properties": {
+            "subject": {"pattern": "^[^/\\s]+/[^/\\s.]+\\.[^/\\s]+/[^/\\s]+$"},
+            "location": {"pattern": "^spec\\.\\S+$"}
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,341 @@
+package schemas_test
+
+import (
+	"bytes"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"testing"
+
+	"github.com/santhosh-tekuri/jsonschema/v6"
+
+	"github.com/melonlorrd/kubepact/internal/model"
+)
+
+func compile(t *testing.T, name string) *jsonschema.Schema {
+	t.Helper()
+	f, err := os.Open(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	doc, err := jsonschema.UnmarshalJSON(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := jsonschema.NewCompiler()
+	if err := c.AddResource(name, doc); err != nil {
+		t.Fatal(err)
+	}
+	s, err := c.Compile(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+func validate(t *testing.T, s *jsonschema.Schema, data []byte) error {
+	t.Helper()
+	v, err := jsonschema.UnmarshalJSON(bytes.NewReader(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s.Validate(v)
+}
+
+func glob(t *testing.T, pattern string) []string {
+	t.Helper()
+	files, err := filepath.Glob(pattern)
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no files match %s: %v", pattern, err)
+	}
+	return files
+}
+
+func TestFixturesValidate(t *testing.T) {
+	profile := compile(t, "profile.schema.json")
+	for _, f := range glob(t, "../testdata/mvp/profiles/*.json") {
+		data, _ := os.ReadFile(f)
+		if err := validate(t, profile, data); err != nil {
+			t.Errorf("%s: %v", f, err)
+		}
+	}
+	release := compile(t, "release.schema.json")
+	for _, f := range glob(t, "../testdata/mvp/releases/*/release.json") {
+		data, _ := os.ReadFile(f)
+		if err := validate(t, release, data); err != nil {
+			t.Errorf("%s: %v", f, err)
+		}
+	}
+}
+
+func docExample(t *testing.T) []byte {
+	t.Helper()
+	doc, err := os.ReadFile("../docs/mvp.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, rest, ok := strings.Cut(string(doc), "\n### JSON\n")
+	if !ok {
+		t.Fatal("no JSON section in docs/mvp.md")
+	}
+	_, rest, ok = strings.Cut(rest, "```json\n")
+	if !ok {
+		t.Fatal("no json block")
+	}
+	block, _, ok := strings.Cut(rest, "```")
+	if !ok {
+		t.Fatal("unterminated json block")
+	}
+	block = strings.ReplaceAll(block, "<evaluator>", "kubepact-test")
+	if strings.Contains(block, "<") {
+		t.Fatal("placeholder remains in the example")
+	}
+	return []byte(block)
+}
+
+func TestDocExample(t *testing.T) {
+	data := docExample(t)
+	report := compile(t, "report.schema.json")
+	if err := validate(t, report, data); err != nil {
+		t.Fatalf("schema: %v", err)
+	}
+	r, err := model.Decode(data)
+	if err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	out, err := model.Encode(r)
+	if err != nil {
+		t.Fatalf("encode: %v", err)
+	}
+	var want, got any
+	if err := json.Unmarshal(data, &want); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(out, &got); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(want, got) {
+		t.Errorf("re-encoded example differs:\n%s", out)
+	}
+	if err := validate(t, report, out); err != nil {
+		t.Errorf("encoded output fails the schema: %v", err)
+	}
+}
+
+func edit(t *testing.T, f func(root map[string]any)) []byte {
+	t.Helper()
+	var m map[string]any
+	if err := json.Unmarshal(docExample(t), &m); err != nil {
+		t.Fatal(err)
+	}
+	f(m)
+	b, err := json.Marshal(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
+}
+
+func obj(v any) map[string]any   { return v.(map[string]any) }
+func first(v any) map[string]any { return v.([]any)[0].(map[string]any) }
+
+// Rejected by both the report schema and Decode.
+var invalidReports = map[string]func(m map[string]any){
+	"apiVersion":               func(m map[string]any) { m["apiVersion"] = "kubepact.dev/v2" },
+	"extra top field":          func(m map[string]any) { m["extra"] = 1 },
+	"extra run field":          func(m map[string]any) { obj(m["run"])["extra"] = 1 },
+	"missing run":              func(m map[string]any) { delete(m, "run") },
+	"missing evaluatorID":      func(m map[string]any) { delete(obj(m["run"]), "evaluatorID") },
+	"empty evaluatorID":        func(m map[string]any) { obj(m["run"])["evaluatorID"] = "" },
+	"empty baselineID":         func(m map[string]any) { obj(m["run"])["baselineID"] = "" },
+	"asOf offset":              func(m map[string]any) { obj(m["run"])["asOf"] = "2026-12-29T12:00:00+00:00" },
+	"asOf text":                func(m map[string]any) { obj(m["run"])["asOf"] = "noon" },
+	"null assumptions":         func(m map[string]any) { obj(m["run"])["assumptions"] = nil },
+	"changes without baseline": func(m map[string]any) { delete(obj(m["run"]), "baselineID") },
+	"bad state":                func(m map[string]any) { first(m["facts"])["state"] = "gone" },
+	"empty state":              func(m map[string]any) { first(m["facts"])["state"] = "" },
+	"bad fact type":            func(m map[string]any) { first(m["facts"])["type"] = "int" },
+	"known without value":      func(m map[string]any) { delete(first(m["facts"]), "value") },
+	"known without origin":     func(m map[string]any) { delete(first(m["facts"]), "origin") },
+	"list value is string":     func(m map[string]any) { first(m["facts"])["value"] = "linux/amd64" },
+	"string value is list": func(m map[string]any) {
+		obj(m["facts"].([]any)[2])["value"] = []any{"x"}
+	},
+	"duplicate list entries": func(m map[string]any) { first(m["facts"])["value"] = []any{"a", "a"} },
+	"empty string value":     func(m map[string]any) { obj(m["facts"].([]any)[2])["value"] = "" },
+	"value on missing fact": func(m map[string]any) {
+		f := obj(m["facts"].([]any)[2])
+		f["state"] = "missing"
+		f["value"] = "linux/arm64"
+	},
+	"extra fact field":     func(m map[string]any) { first(m["facts"])["extra"] = 1 },
+	"bad disposition":      func(m map[string]any) { first(m["results"])["disposition"] = "skipped" },
+	"zero disposition":     func(m map[string]any) { first(m["results"])["disposition"] = "" },
+	"evaluated no verdict": func(m map[string]any) { delete(first(m["results"]), "verdict") },
+	"bad verdict":          func(m map[string]any) { first(m["results"])["verdict"] = "maybe" },
+	"verdict on blocked": func(m map[string]any) {
+		r := first(m["results"])
+		r["disposition"] = "blocked"
+		r["blockingPrerequisites"] = []any{r["key"]}
+	},
+	"blocked without prerequisites": func(m map[string]any) {
+		r := first(m["results"])
+		r["disposition"] = "blocked"
+		delete(r, "verdict")
+	},
+	"prerequisites on evaluated": func(m map[string]any) {
+		r := first(m["results"])
+		r["blockingPrerequisites"] = []any{r["key"]}
+	},
+	"bad reason code":         func(m map[string]any) { first(m["results"])["reasonCode"] = "NOPE" },
+	"null evidenceRefs":       func(m map[string]any) { first(m["results"])["evidenceRefs"] = nil },
+	"five-part key expected":  func(m map[string]any) { obj(first(m["results"])["key"])["subject"] = "ns/Thing.example/x" },
+	"unsupported kind":        func(m map[string]any) { obj(first(m["results"])["key"])["subject"] = "ns/ReplicaSet/x/app/c" },
+	"bad container class":     func(m map[string]any) { obj(first(m["results"])["key"])["subject"] = "ns/Pod/x/sidecar/c" },
+	"subject extra part":      func(m map[string]any) { obj(first(m["results"])["key"])["subject"] = "ns/Pod/x/app/c/d" },
+	"subject whitespace":      func(m map[string]any) { obj(first(m["results"])["key"])["subject"] = "ns/Pod/x y/app/c" },
+	"empty pool":              func(m map[string]any) { obj(first(m["results"])["key"])["pool"] = "" },
+	"extra key field":         func(m map[string]any) { obj(first(m["results"])["key"])["extra"] = 1 },
+	"missing requirement":     func(m map[string]any) { delete(obj(first(m["results"])["key"]), "requirement") },
+	"bad outcome":             func(m map[string]any) { first(m["changes"])["from"] = "" },
+	"negative count":          func(m map[string]any) { obj(m["coverage"])["pass"] = -1 },
+	"fractional count":        func(m map[string]any) { obj(m["coverage"])["fail"] = 1.5 },
+	"missing count":           func(m map[string]any) { delete(obj(m["coverage"]), "blocked") },
+	"unassessed extra field":  func(m map[string]any) { first(obj(m["coverage"])["unassessed"])["extra"] = 1 },
+	"unassessed empty ref":    func(m map[string]any) { first(obj(m["coverage"])["unassessed"])["reference"] = "" },
+	"unassessed bad location": func(m map[string]any) { first(obj(m["coverage"])["unassessed"])["location"] = "env" },
+	"unassessed object args": func(m map[string]any) {
+		u := first(obj(m["coverage"])["unassessed"])
+		u["subject"] = "monitoring/Prometheus.monitoring.coreos.com/kps"
+	},
+	"unassessed object no spec": func(m map[string]any) {
+		u := first(obj(m["coverage"])["unassessed"])
+		u["subject"] = "monitoring/Prometheus.monitoring.coreos.com/kps"
+		u["location"] = "metadata.name"
+	},
+	"unassessed object no group": func(m map[string]any) {
+		u := first(obj(m["coverage"])["unassessed"])
+		u["subject"] = "monitoring/Prometheus/kps"
+		u["location"] = "spec.image"
+	},
+	"exit code 4":           func(m map[string]any) { obj(m["gate"])["exitCode"] = 4 },
+	"exit code negative":    func(m map[string]any) { obj(m["gate"])["exitCode"] = -1 },
+	"missing strict":        func(m map[string]any) { delete(obj(m["gate"]), "strict") },
+	"exit 3 without errors": func(m map[string]any) { obj(m["gate"])["exitCode"] = 3 },
+	"errors without exit 3": func(m map[string]any) { m["errors"] = []any{"boom"} },
+	"empty error entry": func(m map[string]any) {
+		obj(m["gate"])["exitCode"] = 3
+		m["errors"] = []any{""}
+	},
+	"null errors": func(m map[string]any) { m["errors"] = nil },
+}
+
+func TestInvalidReports(t *testing.T) {
+	report := compile(t, "report.schema.json")
+	for name, f := range invalidReports {
+		t.Run(name, func(t *testing.T) {
+			data := edit(t, f)
+			if err := validate(t, report, data); err == nil {
+				t.Error("schema accepted the report")
+			}
+			if _, err := model.Decode(data); err == nil {
+				t.Error("Decode accepted the report")
+			}
+		})
+	}
+}
+
+func TestInvalidReleases(t *testing.T) {
+	release := compile(t, "release.schema.json")
+	base := func() map[string]any {
+		data, _ := os.ReadFile("../testdata/mvp/releases/93.0.0/release.json")
+		var m map[string]any
+		if err := json.Unmarshal(data, &m); err != nil {
+			t.Fatal(err)
+		}
+		return m
+	}
+	tests := map[string]func(m map[string]any){
+		"apiVersion":       func(m map[string]any) { m["apiVersion"] = "v1" },
+		"missing":          func(m map[string]any) { delete(m, "manifests") },
+		"missing ns":       func(m map[string]any) { delete(m, "namespace") },
+		"missing images":   func(m map[string]any) { delete(m, "images") },
+		"extra field":      func(m map[string]any) { m["extra"] = 1 },
+		"contract":         func(m map[string]any) { m["contract"] = "contract.json" },
+		"layout":           func(m map[string]any) { delete(first(m["images"]), "index"); first(m["images"])["layout"] = "images/x" },
+		"layout and index": func(m map[string]any) { first(m["images"])["layout"] = "images/x" },
+		"no index":         func(m map[string]any) { delete(first(m["images"]), "index") },
+		"no digest":        func(m map[string]any) { delete(first(m["images"]), "digest") },
+		"no reference":     func(m map[string]any) { delete(first(m["images"]), "reference") },
+		"uppercase digest": func(m map[string]any) {
+			first(m["images"])["digest"] = "sha256:" + strings.Repeat("A", 64)
+		},
+		"short digest":   func(m map[string]any) { first(m["images"])["digest"] = "sha256:abc" },
+		"sha512 digest":  func(m map[string]any) { first(m["images"])["digest"] = "sha512:" + strings.Repeat("a", 64) },
+		"empty revision": func(m map[string]any) { m["revision"] = "" },
+	}
+	for name, f := range tests {
+		m := base()
+		f(m)
+		data, _ := json.Marshal(m)
+		if err := validate(t, release, data); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+}
+
+func TestInvalidProfiles(t *testing.T) {
+	profile := compile(t, "profile.schema.json")
+	base := func() map[string]any {
+		data, _ := os.ReadFile("../testdata/mvp/profiles/arm64.json")
+		var m map[string]any
+		if err := json.Unmarshal(data, &m); err != nil {
+			t.Fatal(err)
+		}
+		return m
+	}
+	tests := map[string]func(m map[string]any){
+		"apiVersion":       func(m map[string]any) { m["apiVersion"] = "v1" },
+		"missing site":     func(m map[string]any) { delete(m, "site") },
+		"missing revision": func(m map[string]any) { delete(m, "revision") },
+		"missing pools":    func(m map[string]any) { delete(m, "pools") },
+		"extra field":      func(m map[string]any) { m["extra"] = 1 },
+		"inventory":        func(m map[string]any) { m["inventory"] = "partial" },
+		"admission type":   func(m map[string]any) { m["admissionUnchanged"] = "image" },
+		"admission item":   func(m map[string]any) { m["admissionUnchanged"] = []any{1} },
+		"no pools":         func(m map[string]any) { m["pools"] = []any{} },
+		"two pools": func(m map[string]any) {
+			p := first(m["pools"])
+			m["pools"] = []any{p, p}
+		},
+		"pool missing id":        func(m map[string]any) { delete(first(m["pools"]), "id") },
+		"pool missing platform":  func(m map[string]any) { delete(first(m["pools"]), "platform") },
+		"pool missing necessity": func(m map[string]any) { delete(first(m["pools"]), "necessity") },
+		"platform":               func(m map[string]any) { first(m["pools"])["platform"] = "linux/s390x" },
+		"windows":                func(m map[string]any) { first(m["pools"])["platform"] = "windows/amd64" },
+		"necessity":              func(m map[string]any) { first(m["pools"])["necessity"] = "optional" },
+		"pool extra":             func(m map[string]any) { first(m["pools"])["extra"] = 1 },
+		"kubelet type":           func(m map[string]any) { first(m["pools"])["kubelet"] = 1 },
+		"runtime type":           func(m map[string]any) { first(m["pools"])["runtime"] = []any{} },
+	}
+	for name, f := range tests {
+		m := base()
+		f(m)
+		data, _ := json.Marshal(m)
+		if err := validate(t, profile, data); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+	m := base()
+	delete(m, "inventory")
+	delete(m, "admissionUnchanged")
+	delete(first(m["pools"]), "kubelet")
+	delete(first(m["pools"]), "runtime")
+	data, _ := json.Marshal(m)
+	if err := validate(t, profile, data); err != nil {
+		t.Errorf("minimal profile: %v", err)
+	}
+}

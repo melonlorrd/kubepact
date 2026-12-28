@@ -1,0 +1,158 @@
+package model
+
+import "fmt"
+
+type State int
+
+const (
+	StateKnown State = iota + 1
+	StateAbsent
+	StateMissing
+	StateInaccessible
+	StateStale
+	StateConflicting
+	StateUnsupported
+)
+
+var stateNames = []string{"known", "absent", "missing", "inaccessible", "stale", "conflicting", "unsupported"}
+
+type Verdict int
+
+const (
+	VerdictPass Verdict = iota + 1
+	VerdictFail
+	VerdictUnknown
+)
+
+var verdictNames = []string{"pass", "fail", "unknown"}
+
+type Disposition int
+
+const (
+	DispositionEvaluated Disposition = iota + 1
+	DispositionBlocked
+	DispositionInapplicable
+)
+
+var dispositionNames = []string{"evaluated", "blocked", "inapplicable"}
+
+type Outcome int
+
+const (
+	OutcomePass Outcome = iota + 1
+	OutcomeFail
+	OutcomeUnknown
+	OutcomeBlocked
+	OutcomeInapplicable
+	OutcomeAbsent
+)
+
+var outcomeNames = []string{"pass", "fail", "unknown", "blocked", "inapplicable", "absent"}
+
+type ReasonCode int
+
+const (
+	ReasonHelmTestHook ReasonCode = iota + 1
+	ReasonAdmissionUnresolved
+	ReasonPlacementUnsupported
+	ReasonIndexMissing
+	ReasonIndexUnsupported
+	ReasonPlatformMatch
+	ReasonPlatformAmbiguous
+	ReasonPlatformMissing
+)
+
+var reasonNames = []string{
+	"HELM_TEST_HOOK", "ADMISSION_UNRESOLVED", "PLACEMENT_UNSUPPORTED", "INDEX_MISSING",
+	"INDEX_UNSUPPORTED", "PLATFORM_MATCH", "PLATFORM_AMBIGUOUS", "PLATFORM_MISSING",
+}
+
+func enumString(names []string, v int) string {
+	if v < 1 || v > len(names) {
+		return fmt.Sprintf("invalid(%d)", v)
+	}
+	return names[v-1]
+}
+
+func enumMarshal(names []string, v int, kind string) ([]byte, error) {
+	if v < 1 || v > len(names) {
+		return nil, fmt.Errorf("invalid %s value %d", kind, v)
+	}
+	return []byte(names[v-1]), nil
+}
+
+func enumParse(names []string, text []byte, kind string) (int, error) {
+	for i, n := range names {
+		if n == string(text) {
+			return i + 1, nil
+		}
+	}
+	return 0, fmt.Errorf("invalid %s %q", kind, text)
+}
+
+func (s State) valid() bool { return s >= 1 && int(s) <= len(stateNames) }
+
+func (s State) String() string { return enumString(stateNames, int(s)) }
+func (s State) MarshalText() ([]byte, error) {
+	return enumMarshal(stateNames, int(s), "state")
+}
+func (s *State) UnmarshalText(b []byte) error {
+	v, err := enumParse(stateNames, b, "state")
+	if err != nil {
+		return err
+	}
+	*s = State(v)
+	return nil
+}
+
+func (v Verdict) String() string { return enumString(verdictNames, int(v)) }
+func (v Verdict) MarshalText() ([]byte, error) {
+	return enumMarshal(verdictNames, int(v), "verdict")
+}
+func (v *Verdict) UnmarshalText(b []byte) error {
+	n, err := enumParse(verdictNames, b, "verdict")
+	if err != nil {
+		return err
+	}
+	*v = Verdict(n)
+	return nil
+}
+
+func (d Disposition) String() string { return enumString(dispositionNames, int(d)) }
+func (d Disposition) MarshalText() ([]byte, error) {
+	return enumMarshal(dispositionNames, int(d), "disposition")
+}
+func (d *Disposition) UnmarshalText(b []byte) error {
+	n, err := enumParse(dispositionNames, b, "disposition")
+	if err != nil {
+		return err
+	}
+	*d = Disposition(n)
+	return nil
+}
+
+func (o Outcome) String() string { return enumString(outcomeNames, int(o)) }
+func (o Outcome) MarshalText() ([]byte, error) {
+	return enumMarshal(outcomeNames, int(o), "outcome")
+}
+func (o *Outcome) UnmarshalText(b []byte) error {
+	n, err := enumParse(outcomeNames, b, "outcome")
+	if err != nil {
+		return err
+	}
+	*o = Outcome(n)
+	return nil
+}
+
+func (r ReasonCode) String() string { return enumString(reasonNames, int(r)) }
+func (r ReasonCode) MarshalText() ([]byte, error) {
+	return enumMarshal(reasonNames, int(r), "reason code")
+}
+func (r *ReasonCode) UnmarshalText(b []byte) error {
+	n, err := enumParse(reasonNames, b, "reason code")
+	if err != nil {
+		return err
+	}
+	*r = ReasonCode(n)
+	return nil
+}
