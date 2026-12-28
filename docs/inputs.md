@@ -1,0 +1,126 @@
+# Inputs and planned CLI
+
+The commands below specify the intended interface. For commands that work today, see [run the experiments](../README.md#run-the-experiments).
+
+## Check one target
+
+```sh
+kubepact check rendered.yaml
+kubepact check candidate/ --profile site.json
+kubepact check candidate/ --baseline healthy/ --profile site.json \
+  --config trusted/check.json --as-of 2026-12-28T12:00:00Z --format json
+```
+
+| Option | Effect when supplied | When omitted |
+|---|---|---|
+| `--baseline` | Evaluate a previously healthy release against the same target | Current assertions only |
+| `--profile` | Select local target evidence | Run available manifest checks and list missing target evidence |
+| `--config` | Apply explicit trusted policy and pinned packs | Bundled defaults, no pack discovery |
+| `--as-of` | Freeze evidence freshness at a UTC instant for replay | Capture the start time once |
+| `--format json` | Emit one report on stdout and sanitized diagnostics on stderr | Human-readable terminal output |
+| `--strict` | Block on unresolved required checks | Warn unless the trusted policy already requires strict handling |
+
+A production gate must use current evidence. Replaying an old timestamp answers a historical question.
+
+## Who provides what
+
+```mermaid
+flowchart TD
+    Build["Release tooling"] --> Bundle["Release manifest, rendered YAML and OCI layout"]
+    Owner["App owner"] --> Contract["Reviewed requirements"]
+    Site["Target owner"] --> Profile["Site profile"]
+    Site --> Policy["Trusted policy and pack pins"]
+    Bundle --> Check["Offline check"]
+    Contract --> Check
+    Profile --> Check
+    Policy --> Check
+```
+
+- Keep release-relative paths beneath their release directory. An explicitly supplied unreadable path is a tool error. Omitting optional image evidence is valid and limits coverage.
+- The release owns its application inputs. The operator controls policy, pack selection, approved requirements, source freshness limits and scoped exceptions.
+- Never infer the target from the CLI host, local kubeconfig or current context.
+
+## Release directory
+
+| Entry | Purpose |
+|---|---|
+| `release.json` | Opaque release revision, default namespace, paths, image reference mappings and optional supply-chain evidence references |
+| `rendered.yaml` | Final objects after client overlays. Preserve field locations and object identity. |
+| `images/gateway/` | Local OCI layout. Verify descriptors against blobs before relying on them. |
+| `contract.json` | Optional app requirements. Approval is separate from the candidate files. |
+
+### Release manifest
+
+The example uses a placeholder digest. A mutable image tag supports only conditional conclusions until delivery is bound to the verified digest.
+
+```json
+{
+  "apiVersion": "kubepact.dev/v1alpha1",
+  "revision": "gateway-42",
+  "manifests": "rendered.yaml",
+  "namespace": "prod",
+  "images": [{
+    "reference": "example.invalid/gateway:42",
+    "layout": "images/gateway",
+    "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+  }],
+  "contract": "contract.json"
+}
+```
+
+## Target profile
+
+The target owner supplies `site.json`. Each pool records the relevant platform and component versions. Site evidence can also describe admission, observed settings, restart plans, collection scope and timestamps.
+
+This illustrative profile assumes only the security context remains unchanged at admission. A file check may still need mount evidence and a precise runtime version.
+
+```json
+{
+  "apiVersion": "kubepact.dev/v1alpha1",
+  "site": "synthetic",
+  "revision": "site-7",
+  "inventory": "complete",
+  "admissionUnchanged": ["securityContext"],
+  "pools": [{
+    "id": "general",
+    "platform": "linux/amd64",
+    "necessity": "required",
+    "kubelet": "1.37.0",
+    "runtime": "containerd"
+  }]
+}
+```
+
+## Application contract
+
+The application owner declares what the app needs. The resolver must establish whether the target provides it. The example requires a startup read in one Deployment container.
+
+```json
+{
+  "apiVersion": "kubepact.dev/v1alpha1",
+  "requirements": [{
+    "id": "startup.config",
+    "subject": "prod/Deployment/gateway/app/api",
+    "phase": "startup",
+    "operation": "read",
+    "path": "/etc/app/config"
+  }]
+}
+```
+
+- Preserve each requirement ID across releases. A requirement applies to a subject, phase, operation, argument and optional condition.
+- Keep approved mandatory requirements active until an authorized change retires them.
+- A new trace may suggest additional requirements. A missing trace cannot remove a reviewed one.
+
+## Validation
+
+| Condition | Response |
+|---|---|
+| Unknown KubePact schema version, duplicate key, conflicting object identity or invalid type | Tool error |
+| Valid evidence source omitted or a field unavailable | Affected assertion is unknown |
+| Unfamiliar Kubernetes feature | Preserve object identity and list affected coverage gaps |
+| Workload inventory empty or unsupported | Incomplete coverage |
+
+All KubePact-owned JSON documents carry `apiVersion`. Examples illustrate the v1alpha1 design. The executable parser and schema validation are pending.
+
+[Model](model.md) · [Pack format](rules.md#pack-manifest) · [Exit codes](reporting.md#exit-codes)

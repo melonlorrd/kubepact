@@ -1,0 +1,49 @@
+# Design decisions
+
+The original problem came from deploying similar services into independently managed environments. Central access, uniform configuration and permission to export snapshots cannot be assumed. The [proposal](../IDEA.md) and [technical review](../REVIEW.md) document the starting point.
+
+## What to build
+
+```mermaid
+flowchart TD
+    Incident["A previously healthy service fails"] --> Q{"Which input changed?"}
+    Q -->|Release| R["Hold the target fixed"]
+    Q -->|Environment| E["Hold the workload fixed"]
+    Q -->|Both| B["Evaluate all four combinations"]
+    R --> X["Find the first differing assertion"]
+    E --> X
+    B --> X
+    X --> V["Change one input and replay"]
+    V --> L["Confirm against an independent observation"]
+```
+
+The first release tackles the release-change branch. A stable assertion key keeps the other branches possible without requiring a fleet service.
+
+| Decision | Reason and tradeoff | Revisit when |
+|---|---|---|
+| Evaluate locally | A client can operate without sharing credentials or exporting data. The client supplies and maintains its own evidence. | A recurring missing fact justifies a narrowly scoped collector. |
+| Compare requirements with a healthy baseline | A small change in the effective UID can matter more than hundreds of changed fields. Baselines need independent health confirmation. | Operators cannot establish a comparable baseline. Keep absolute checks useful. |
+| Accept rendered objects first | Local renderers and overlays can differ. Consuming the final result keeps KubePact independent of each toolchain. | The render-to-delivery identity cannot be established through existing tooling. |
+| Use Go and one embedded Rego evaluator | The resolver owns paths, image semantics and typed evidence. [OPA](https://www.openpolicyagent.org/docs/integration) supplies reusable policy evaluation. Supporting several engines would multiply test cases. | Representative benchmarks or policy requirements justify evaluating [CEL-Go](https://github.com/google/cel-go). |
+| Preserve raw and derived identity | A runtime may report a name to the kubelet even when passwd lookup gives a UID. Flattening these values loses the startup failure. | A new runtime needs an additional identity stage or explicit support profile. |
+| Combine static, declared and observed needs | Static checks help immediately. Reviewed contracts express intent. Observations cover only exercised paths. | Enough controlled test evidence exists to promote a specific observation to a requirement. |
+| Separate prediction from enforcement | A client can require stricter evidence or waive a finding without changing the underlying facts. | A gate decision cannot be reproduced from the report and trusted policy. |
+| Keep community rules in independent repositories | Public and internal teams use the same explicit import mechanism. The operator owns review and pinning. | Repeated handoff failures justify better tooling for importing offline packs. |
+| Start with a real Pod comparison | Synthetic results can validate a report format while missing kubelet or runtime behavior. A lab costs more setup and tests one specific environment. | Each new behavior needs a control on its actual component version. |
+
+## Where existing tools fit
+
+| Existing capability | Design choice |
+|---|---|
+| [Argo CD application diff](https://argo-cd.readthedocs.io/en/latest/user-guide/commands/argocd_app_diff/) and [kube-compare](https://github.com/openshift/kube-compare) | Use a resource diff when the question is which fields changed. KubePact must show the consequence for a workload requirement. |
+| [Kyverno CLI](https://kyverno.io/docs/subprojects/kyverno-cli/) and [Conftest](https://www.conftest.dev/) | Keep existing policy suites usable independently. Test whether the resolved facts add value beyond those policies. |
+| [Kubescape application profiles](https://kubescape.io/docs/operator/runtime-threat-detection/#application-profiles) | Reuse compatible observations where possible. Preserve the test coverage and configuration that produced them. |
+
+## How to challenge the design
+
+- Compare time to identify the decisive fact against the team's existing tools on a held-out incident.
+- Repeat with a healthy control and with one important fact withheld. Count false passes, false alarms and abstentions together.
+- If existing tools solve the incident equally well, prefer an integration or a contributed rule. Add new core semantics only when the missing information or operation is clear.
+- Replaying a changed input demonstrates a dependency in the model. Establishing the cause of a real outage requires independent observations.
+
+[Product scope](design.md) · [First lab](lab.md) · [Incident backlog](validation.md#incident-backlog)

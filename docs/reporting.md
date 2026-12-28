@@ -1,0 +1,84 @@
+# Reports and CI
+
+The evaluator answers a question about a workload. The gate decides whether CI may proceed. Changing the gate must leave the facts and per-check verdicts intact.
+
+## Reading a finding
+
+This example shows the expected terminal finding for the [first lab](lab.md).
+
+```text
+FAIL   linux.dac.read   lab/Pod/gateway/app/api   pool=general
+       startup.config   pass → fail
+
+       /etc/app/config requires owner read at startup.
+       Process UID    1000 → 1001    image config User
+       File owner     1000           image layer
+       File mode      0400           image layer
+       Check          Verify the intended UID and rerun the read probe.
+```
+
+A finding identifies the workload and container, phase, assertion and requirement, applicable placement, decisive facts, origins and a way to verify a correction. Distinguish a modeled explanation from a confirmed incident cause.
+
+## Coverage
+
+| Disposition | Meaning |
+|---|---|
+| `evaluated` | One verdict, either `pass`, `fail` or `unknown` |
+| `blocked` | A proven failed prerequisite prevents this step. Name that prerequisite. |
+| `inapplicable` | A known exclusion removes the check from this scenario. Cite the reason. |
+
+- Unknown applicability stays unknown. A lack of evidence cannot justify exclusion.
+- Count passes, failures, unknowns, blocked and excluded work. Break out unsupported areas without double-counting them.
+- Show unassessed needs, assumptions and scope. An empty applicable set is incomplete.
+- In JSON mode, emit one [report](model.md#identity-and-records) on stdout. Send sanitized diagnostics to stderr. An evaluator error makes partial output incomplete.
+
+## Comparing releases
+
+Evaluate both inputs with the same evaluator, rule revisions, target and evaluation instant. Match logical assertion keys. If stored reports are incompatible, replay the inputs under one revision.
+
+| Previous → candidate | Interpretation |
+|---|---|
+| Pass → fail | Demonstrated regression |
+| Fail → fail | Pre-existing failure. Show changes in decisive evidence. |
+| New or unknown → fail | Confirmed current failure with uncertain history |
+| Pass or fail → unknown or blocked | Lost coverage. Keep the earlier failure visible if unresolved. |
+| Fail → pass | Resolved under comparable assumptions |
+| Added, removed or renamed subject or requirement | Inventory change. Require mapping or approval before claiming resolution. |
+
+## Conflicting evidence
+
+| Situation | Response |
+|---|---|
+| A trace records an optional write | Advisory until the operation is established as necessary. |
+| The app needs temporary storage and the site requires a read-only root | Check for a separate writable mount. Unresolved mount facts leave access unknown. |
+| Equally credible sources disagree about the same fact | Preserve both origins and mark dependent conclusions unknown. |
+| A current observation contradicts a prediction | Preserve both stages, flag the discrepancy and withhold a passing gate decision for that claim. Create a minimized fixture. |
+| Site policy forbids an app requirement | Show both owners and the incompatibility. Never relax a policy automatically. |
+
+## Exit codes
+
+```mermaid
+flowchart TD
+    E{"Tool or integrity error?"} -->|Yes| X["3 · incomplete run"]
+    E -->|No| F{"Unwaived required failure?"}
+    F -->|Yes| Y["1 · blocked"]
+    F -->|No| S{"Strict mode and unresolved required checks?"}
+    S -->|Yes| Z["2 · blocked"]
+    S -->|No| W["0 · continue with any warnings"]
+```
+
+| Priority | Exit | Condition |
+|---|---|---|
+| 1 | 3 | Tool, input integrity, policy execution or configuration error |
+| 2 | 1 | At least one unwaived required failure |
+| 3 | 2 | Strict mode with unresolved required checks |
+| 4 | 0 | No blocking condition. Warnings and incomplete coverage remain visible. |
+
+- Default behavior warns on unknowns. With one required unknown and no failures, CI continues with exit 0. Strict mode returns 2 for the same report.
+- Trusted configuration selects required scope. Applicable built-in checks and approved mandatory requirements are required by default. An empty or incomplete required inventory counts as unresolved.
+- Follow blocked checks back to the failing prerequisite. If the required gap remains unresolved, count it for strict mode.
+- A confirmed required failure blocks even without a baseline. A client may explicitly tolerate a scoped pre-existing issue.
+- An approved exception records policy, subject, owner, justification and expiry. Keep the original finding. Integrity errors cannot be waived.
+- CLI options may tighten trusted policy. Candidate inputs cannot relax it.
+
+[Check semantics](checks.md) · [Gate experiment](../experiments/model_test.go) · [Validation](validation.md)
