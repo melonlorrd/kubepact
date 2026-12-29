@@ -1,6 +1,6 @@
 # Usefulness gate screening
 
-Screening record for the [usefulness gate](incidents.md#usefulness-gate). The searches ran on 2026-12-29 and returned 351 distinct issues. Issues are numbered in search order. The tenth qualifying report is number 60, so later issues were not read.
+Screening record for the [usefulness gate](incidents.md#usefulness-gate) and the later [demand test](#demand-test). The searches ran on 2026-12-29 and returned 351 distinct issues. Issues are numbered in search order. The tenth qualifying report for the gate is number 60.
 
 ## Results per query
 
@@ -70,3 +70,41 @@ The newest 100 results per query were retrieved. This covers the full range of t
 | 57 | [liofal/streamlink #169](https://github.com/liofal/streamlink/issues/169) | Code audit, not observed on a cluster |
 | 58 | [Back-End-Cloud-Computing/shopping-cart #14](https://github.com/Back-End-Cloud-Computing/shopping-cart/issues/14) | Task or plan, no failure reported |
 | 59 | [defilantech/LLMKube #2361](https://github.com/defilantech/LLMKube/issues/2361) | Release timing found by review, no occurrence reported |
+
+## Demand test
+
+The [demand test](image-scope.md#demand-test) continues from number 61. The tenth qualifying report is number 101. Issues 102 to 104 were read before a [correction](image-scope.md#selected-reports) and are not part of the sample.
+
+| Number | Issue | Reason for skipping |
+|---|---|---|
+| 61 | [vinhthang/oci #321](https://github.com/vinhthang/oci/issues/321) | Automated alert or report |
+| 62 | [Systemorph/MeshWeaver #7678](https://github.com/Systemorph/MeshWeaver/issues/7678) | Automated alert or report |
+| 63 | [krateo-platformops/core-provider #261](https://github.com/krateo-platformops/core-provider/issues/261) | Wrong status on a custom resource, no workload failure |
+| 64 | [spatiumnorth/spatiumddi #3110](https://github.com/spatiumnorth/spatiumddi/issues/3110) | Excess replicas, no workload failure |
+| 65 | [eshu-hq/eshu #9522](https://github.com/eshu-hq/eshu/issues/9522) | Task or plan, no failure reported |
+| 66 | [rchouinard/pressfleet #228](https://github.com/rchouinard/pressfleet/issues/228) | Task or plan, no failure reported |
+| 67 | [hiero-ledger/hiero-block-node #3944](https://github.com/hiero-ledger/hiero-block-node/issues/3944) | Feature request |
+| 68 | [shikanime-labs/manifests #3174](https://github.com/shikanime-labs/manifests/issues/3174) | Incomplete client configuration, no workload failure |
+| 69 | [curie-eng/curie #5077](https://github.com/curie-eng/curie/issues/5077) | Test-suite failures |
+| 70 | [anthony-spruyt/spruyt-labs #3892](https://github.com/anthony-spruyt/spruyt-labs/issues/3892) | Feature request |
+| 72 | [mission-simulator/mission-apps #5](https://github.com/mission-simulator/mission-apps/issues/5) | Task or plan, no failure reported |
+| 73 | [openbkn-ai/openbkn-deploy #69](https://github.com/openbkn-ai/openbkn-deploy/issues/69) | Repository already selected |
+| 74 | [anthony-spruyt/spruyt-labs #3858](https://github.com/anthony-spruyt/spruyt-labs/issues/3858) | Feature request |
+| 76 | [eshu-hq/eshu #8871](https://github.com/eshu-hq/eshu/issues/8871) | Task or plan, no failure reported |
+| 77 | [C5C3/c5c3 #1535](https://github.com/C5C3/c5c3/issues/1535) | Feature request |
+| 78 | [anthony-spruyt/spruyt-labs #3718](https://github.com/anthony-spruyt/spruyt-labs/issues/3718) | Automated alert or report |
+| 81 | [stardelt/stardelt #48](https://github.com/stardelt/stardelt/issues/48) | Task or plan, no failure reported |
+| 82 | [AgoraIO-Extensions/agent-infra #3054](https://github.com/AgoraIO-Extensions/agent-infra/issues/3054) | Task or plan, no failure reported |
+| 83 | [rh-aiservices-bu/agents-jukebox #52](https://github.com/rh-aiservices-bu/agents-jukebox/issues/52) | Task or plan, no failure reported |
+| 84 | [Harri-Llewelyn/Aber #1007](https://github.com/Harri-Llewelyn/Aber/issues/1007) | Task or plan, no failure reported |
+| 86 | [spatiumnorth/spatiumddi #2190](https://github.com/spatiumnorth/spatiumddi/issues/2190) | Duplicate server record, no workload failure |
+| 87 | [rancher/rancher #58105](https://github.com/rancher/rancher/issues/58105) | Automated backport of 88 |
+| 89 | [AgoraIO-Extensions/agent-infra #2857](https://github.com/AgoraIO-Extensions/agent-infra/issues/2857) | Task or plan, no failure reported |
+| 90 | [h1epnh/fullstack-engineering-learning #54](https://github.com/h1epnh/fullstack-engineering-learning/issues/54) | Field ownership conflict in Helm, no workload failure |
+| 91 | [h1epnh/fullstack-engineering-learning #53](https://github.com/h1epnh/fullstack-engineering-learning/issues/53) | Task or plan, no failure reported |
+| 92 | [itsankoff/incident-copilot #3](https://github.com/itsankoff/incident-copilot/issues/3) | Task or plan, no failure reported |
+| 94 | [gke-labs/kube-agents #3275](https://github.com/gke-labs/kube-agents/issues/3275) | Repository already selected |
+| 96 | [benhastings/clickhouse-observability-stack #199](https://github.com/benhastings/clickhouse-observability-stack/issues/199) | Test-suite failure |
+| 98 | [vreid/idol-appreciation.club_old #163](https://github.com/vreid/idol-appreciation.club_old/issues/163) | Task or plan, no failure reported |
+| 99 | [Hazmi35/turnfleet #39](https://github.com/Hazmi35/turnfleet/issues/39) | Task or plan, no failure reported |
+| 100 | [anthony-spruyt/spruyt-labs #3543](https://github.com/anthony-spruyt/spruyt-labs/issues/3543) | Automated alert or report |
