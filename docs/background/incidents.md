@@ -12,6 +12,18 @@ The gate evaluates 10 public Kubernetes failure reports. The threshold is define
 
 The reports under [Public reports](#public-reports) were chosen while designing the checks and do not count.
 
+### Search rules
+
+Fixed on 2026-12-29, before the first search.
+
+- Source: GitHub issue search over all public repositories.
+- Query, once per symptom: `"<symptom>" "helm upgrade" is:issue is:closed reason:completed comments:>0 created:2025-12-01..2026-11-30`
+- Symptoms: `CrashLoopBackOff`, `ImagePullBackOff`, `CreateContainerConfigError`, `CreateContainerError`, `FailedScheduling`, `OOMKilled`, `FailedCreate`.
+- Order: the results of all queries merged, newest creation date first, duplicates removed.
+- A report qualifies when a real user or maintainer describes a workload that failed in a cluster after a release, cluster or configuration change, and the issue or its linked fix states the cause.
+- At most one report per repository. Automated issues, feature requests, test-suite failures and issues without a stated cause are skipped. Each skipped issue is recorded with a reason.
+- Detectability is not considered during selection.
+
 ### Record
 
 | Field | Content |
@@ -24,7 +36,47 @@ The reports under [Public reports](#public-reports) were chosen while designing 
 | Alternatives | Whether a manifest diff, Kyverno or Conftest identifies the failure |
 | Result | Detectable or not detectable by KubePact, with the required check |
 
-No reports have been selected.
+### Selected reports
+
+The numbers give the position in the [screening record](gate-screening.md).
+
+| Number | Report | Created | Workload | Change | Symptom |
+|---|---|---|---|---|---|
+| 11 | [defilantech/infercost #116](https://github.com/defilantech/infercost/issues/116) | 2026-11-25 | InferCost controller | Chart upgrade with a persistent sample store | New Pod in `CrashLoopBackOff`, rollout never completes |
+| 18 | [vadimzharov/agenthive #306](https://github.com/vadimzharov/agenthive/issues/306) | 2026-11-23 | AgentHive clone Job | Upgrade to `v0.5.4`, which enforces the `restricted` Pod Security level | `FailedCreate`, new agents never start |
+| 20 | [openbkn-ai/openbkn-deploy #105](https://github.com/openbkn-ai/openbkn-deploy/issues/105) | 2026-11-23 | OpenBKN project service | Installer upgrade selected a chart of another edition | `Init:ImagePullBackOff` |
+| 33 | [gke-labs/kube-agents #6226](https://github.com/gke-labs/kube-agents/issues/6226) | 2026-11-17 | kube-agents companion images | Upgrade `v0.21.0` to `v0.33.0` with a private registry | `ImagePullBackOff`, and admission rejected the NATS image |
+| 36 | [NVIDIA/NVSentinel #2410](https://github.com/NVIDIA/NVSentinel/issues/2410) | 2026-11-16 | NVSentinel MongoDB | Node kernel update to 6.19 or newer | `CrashLoopBackOff` with empty logs |
+| 41 | [kaito-project/kaito #2534](https://github.com/kaito-project/kaito/issues/2534) | 2026-11-13 | KAITO RAG engine | Release `v0.13.0` | `ImagePullBackOff` |
+| 45 | [Niecke/lumios #623](https://github.com/Niecke/lumios/issues/623) | 2026-11-11 | Lumios workers | First install on a new cluster | Workers exit with code 1, install never completes |
+| 55 | [Azure/taugrid #527](https://github.com/Azure/taugrid/issues/527) | 2026-11-04 | TauGrid portal | Release `0.4.8` | `ImagePullBackOff` |
+| 56 | [krateo-blueprints/krateo-openstack-blueprint #159](https://github.com/krateo-blueprints/krateo-openstack-blueprint/issues/159) | 2026-11-04 | OpenStack blueprint, neutron agents | Install on two node pools with separate labels | Twelve Pods stay in `Init:0/2` |
+| 60 | [langfuse/langfuse-k8s #454](https://github.com/langfuse/langfuse-k8s/issues/454) | 2026-11-02 | Langfuse ClickHouse and Keeper | Chart update of the bundled image tags | `ImagePullBackOff` |
+
+### Evaluation
+
+Evaluated on 2026-12-29 from the issue text, comments and public chart sources. No report was reproduced. "Counts" requires that KubePact could detect the failure and that a manifest diff, Kyverno and Conftest do not.
+
+| Number | Decisive fact | Available before rollout | Alternatives | Counts |
+|---|---|---|---|---|
+| 11 | The store takes an exclusive file lock, so two Pods cannot overlap | No. The lock is application behavior. | A policy can flag `RollingUpdate` with a `ReadWriteOnce` volume | No |
+| 18 | The clone container lacks `runAsNonRoot` in a `restricted` namespace | Yes, manifest and namespace label | Kyverno Pod Security policies identify it | No |
+| 20 | The image reference cannot be pulled from the registry | Only by asking the registry | Kyverno can look up images in a registry | No |
+| 33 | An operator derives an image tag that does not exist | No. The operator creates the workload. | None from the manifests | No |
+| 36 | The `mongod` version refuses kernels from 6.19 | Partly. The profile can hold the kernel version, the image does not declare the limit. | None without the same knowledge | No |
+| 41 | The image tag was never published | Only by asking the registry | Kyverno can look up images in a registry | No |
+| 45 | Workers need a schema that a hook creates after they are ready | No. The dependency is application behavior. | None | No |
+| 55 | The image tag was never published | Only by asking the registry | Kyverno can look up images in a registry | No |
+| 56 | An init container requires a Pod on the same node, and the node labels never overlap | Yes, manifests and node labels. Requires a new check for one init container convention. | None joins manifests with node labels by default | Yes |
+| 60 | The image tag was never published | Only by asking the registry. The image is set in a custom resource. | Kyverno needs a policy for that resource | No |
+
+**Result:** 1 of 10. The threshold is 3.
+
+- Missing or unusable image references cause 5 of the 10 failures: 20, 33, 41, 55 and 60. The [platform check](../spec/checks.md#platform-coverage) treats registry availability as unassessed, and an absent index yields `unknown`.
+- If a registry lookup at collection time counted as release evidence and custom Kyverno registry policies did not count as an alternative, 20, 41 and 55 would also count. The result would be 4 of 10.
+- The Kyverno [`imageRegistry` context](https://kyverno.io/docs/policy-types/cluster-policy/external-data-sources/) also reads the image user. A custom policy with registry access could therefore express the [MVP incident](../mvp.md#reference-incident).
+- None of the 10 reports is a `kubelet.nonroot` or `oci.platform` failure.
+- The sample favors small, recently active repositories, because the rules order issues by creation date.
 
 ### Direct observations
 
