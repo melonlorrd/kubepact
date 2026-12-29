@@ -45,6 +45,20 @@ Decided on 2026-12-29: `storage.continuity` is added to the MVP although the [us
 
 Revisit when the predictions do not match the lab, or when harmless failures outnumber real ones on further charts.
 
+## Plain files
+
+Decided on 2026-12-29: [plain files](../mvp.md#plain-files) come before another check.
+
+| For | Against |
+|---|---|
+| Only the collection script of the lab creates release directories. A user has to write `release.json` by hand. | The change detects no additional failure. |
+| `storage.continuity` needs only manifests, so a plain file is enough for it. | `oci.platform` stays unknown, and `kubelet.nonroot` often does. |
+| Use on further charts shows which facts are missing in practice. | The [roadmap](roadmap.md#candidate-work) lists missing configuration keys as the next check. It moves after the trial. |
+
+The checker still renders no chart and opens no connection. Collecting image data needs a separate tool with network access and is decided after the trial.
+
+Revisit when the trial fails for a reason that a plain file cannot solve.
+
 ## Existing tools
 
 | Existing capability | Design choice |

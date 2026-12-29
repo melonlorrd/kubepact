@@ -6,6 +6,7 @@ The MVP predicts published upgrade failures from release artifacts, before rollo
 |---|---|
 | Command, comparison, reports, `kubelet.nonroot` and `oci.platform` | Implemented |
 | `storage.continuity` | Implemented. See [storage continuity](#storage-continuity). |
+| [Plain files](#plain-files) as input | Planned |
 | Lab harness | Implemented. One [non-root run](testing/lab.md#recorded-run) and one [storage run](testing/lab.md#recorded-storage-run) recorded. |
 
 ## Reference incident
@@ -47,6 +48,7 @@ The baseline is chart `0.24.1` with `runAsNonRoot: true` in every case. Outcomes
 |---|---|
 | `kubelet.nonroot`, `oci.platform` and `storage.continuity` checks | All other checks |
 | Baseline and candidate comparison | Stored reports as baselines |
+| Release directories and [plain files](#plain-files) (planned) | Chart rendering, standard input and image downloads |
 | Pod, Deployment, StatefulSet, DaemonSet, Job and CronJob | Custom resource interpretation |
 | Regular and init containers | Injected and ephemeral containers |
 | One required Linux pool, amd64 or arm64 | Multiple pools and scheduling |
@@ -73,6 +75,63 @@ kubepact check <candidate-dir> --baseline <baseline-dir> --profile <file> \
 - Exit 3 leaves stdout empty in both formats and prints one error on stderr. A failed run may not know the release or profile identity that a report requires.
 - A release directory contains `release.json`, `rendered.yaml`, the index files and optional image blobs. [Inputs](spec/inputs.md#release-manifest) defines the format.
 - Artifact collection happens before the check, in a separate script with network access.
+
+## Plain files
+
+Status: planned in tasks 22 and 23.
+
+The candidate and the baseline can each be one YAML file with rendered objects in place of a release directory. [Inputs](spec/inputs.md#plain-rendered-file) shows how Helm produces the files.
+
+```sh
+kubepact check new.yaml --baseline old.yaml --namespace apps --profile site.json
+```
+
+- A plain file supplies no image evidence. A file and a release directory can be combined.
+- The release ID and the origin of its facts use the base name of the file. The report contains no hash of the file, because the file can contain Secret values.
+- `--namespace` applies to workloads of plain files that set no namespace. It corresponds to `namespace` in `release.json`. Without the option, such a workload exits 3 with an error that names the option.
+- An empty `--namespace` exits 3. So does the option when neither input is a plain file.
+- An input that is neither a directory nor a regular file exits 3. Standard input and pipes are not read.
+- The [input limits](testing/performance.md#input-limits) apply. The behavior of release directories does not change.
+
+### Results without image evidence
+
+| Check | Result |
+|---|---|
+| `storage.continuity` | Complete. It needs only manifests and the profile. |
+| `kubelet.nonroot` | The same as with image evidence when rows 1–8 of the [decision table](#decision-table) decide, for example through `runAsUser`. Otherwise unknown with `IMAGE_CONFIG_MISSING`. |
+| `oci.platform` | Unknown with `INDEX_MISSING`, unless an earlier row of its [decision table](spec/checks.md#platform-decision-table) applies |
+
+Strict mode never returns 0 for a plain file, because required evidence is missing.
+
+### Missing indexes in the terminal report
+
+Without image evidence, almost every container produces an `oci.platform` block that states only the missing index. For `nexus3`, 7 of 15 blocks are of this kind. One line replaces them:
+
+```text
+Missing evidence
+  oci.platform   5 results unknown, no image index
+```
+
+- A block is omitted when its result is unknown with `INDEX_MISSING` in every release that contains the container.
+- The block remains when one of the two releases has any other result, so lost coverage stays visible.
+- The number counts the omitted results of the candidate. The line is absent when there are none.
+- The rule also applies to release directories. Counts, exit codes and the JSON report do not change.
+
+### Trial
+
+The trial runs the checker on published charts through plain files. These rules are fixed before any chart is rendered.
+
+- Source: the [list](background/data-scan.md#selection) of the data survival scan, read from position 191. Charts that the scan read and charts used in fixtures or lab runs are skipped.
+- Sample: the first 10 charts that render both versions with default values, at most 2 from one repository. Once 5 charts without a claim in a regular container are included, further ones are skipped. Each skipped chart is recorded with a reason.
+- Versions: the newest stable version and the last version of the previous major version, or the newest version at least 180 days older when there is none.
+- Review: every failed or changed result is compared with the manifests by hand.
+
+The trial passes when both conditions hold:
+
+1. Every pair produces a report. An exit code of 3 for a file that Helm rendered is a defect of the reader.
+2. No reviewed result is a wrong pass or a wrong failure.
+
+Unclear report blocks are recorded and do not decide the trial. Results that are unknown for lack of image evidence are counted. The count informs a later decision about collecting image data. The trial predicts nothing about a cluster and does not count toward the usefulness gate.
 
 ## Decision table
 
@@ -480,7 +539,14 @@ Tasks 15–20 add `storage.continuity`:
 19. **Storage reports.** Done. Add the terminal block, extend the report schema and match every case. Add the expected reports. Repeat the boundary tests on the storage cases.
 20. **Storage lab.** Done. Record predictions for `nexus3` and `pgadmin4`, then perform both upgrades in fresh VMs with the [storage protocol](testing/lab.md#storage-protocol).
 
-Task 8 requires Helm, curl, jq and network access. Tasks 9–13 and 17–19 require Go. Task 16 has the requirements of task 8. Tasks 14 and 20 require an Apple silicon Mac, Nix, Go, Helm, jq and network access. They use [vfkit-nix](https://github.com/melonlorrd/vfkit-nix) at a pinned commit. Task 14 runs `lab/run.sh` and task 20 runs `lab/storage.sh`.
+Tasks 21–24 add [plain files](#plain-files):
+
+21. **Plain file scope.** Done. Define the input form, the results without image evidence, the report change and the trial.
+22. **Plain file input.** Accept a YAML file as candidate and as baseline, and add `--namespace`. A plain file gives the same results as a release directory with the same objects and no images. Cover the combination of both forms, a missing namespace, invalid options and invalid files. Repeat the boundary tests with plain files.
+23. **Missing indexes.** Replace the blocks with one line. Update the expected terminal reports of the storage cases. The JSON reports do not change.
+24. **Trial.** Run the [trial](#trial) and record the result.
+
+Task 8 requires Helm, curl, jq and network access. Tasks 9–13, 17–19, 22 and 23 require Go. Task 16 has the requirements of task 8. Tasks 14 and 20 require an Apple silicon Mac, Nix, Go, Helm, jq and network access. They use [vfkit-nix](https://github.com/melonlorrd/vfkit-nix) at a pinned commit. Task 14 runs `lab/run.sh` and task 20 runs `lab/storage.sh`. Task 24 requires Go, Helm and network access and runs nothing on a cluster.
 
 The boundary tests block networking with `sandbox-exec` on macOS and with user and network namespaces on Linux. They skip where neither is available.
 
@@ -491,6 +557,7 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 | Correctness | All four `kubelet.nonroot` predictions match the observed ARM64 clusters. The report names tested versions and skipped work. | [Passed](testing/lab.md#recorded-run) |
 | Usefulness | At least 3 of 10 [public failure reports](background/incidents.md#usefulness-gate) are detectable from release artifacts and are not identified by a manifest diff, Kyverno or Conftest. | Not passed: [1 of 10](background/incidents.md#evaluation) |
 | Storage correctness | Every [storage case](#storage-cases) matches, and the predictions for `nexus3` and `pgadmin4` match the observed upgrades. | [Passed](testing/lab.md#recorded-storage-run) |
+| Plain files | The [trial](#trial) of 10 published charts passes. | Open |
 
 The usefulness gate did not pass, and the first [proposed scope change](background/image-scope.md#result) did not pass its demand test. `storage.continuity` was added on 2026-12-29 as an explicit [decision](background/decisions.md#storage-continuity). It does not satisfy the usefulness gate:
 
@@ -498,3 +565,5 @@ The usefulness gate did not pass, and the first [proposed scope change](backgrou
 - A manifest diff shows the changed lines, although not their consequence.
 
 The upgrades of `mail` and `uptime-kuma` were [observed](background/data-scan.md#lab-confirmation) before the check existed. They are regression cases and do not confirm its predictions. The storage gate rests on `nexus3` and `pgadmin4`, whose predictions were recorded before the upgrades.
+
+No other check is added before the trial is complete. The [decision](background/decisions.md#plain-files) gives the reasons.

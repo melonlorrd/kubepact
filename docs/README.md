@@ -1,6 +1,6 @@
 # Documentation index
 
-KubePact v1alpha1 is a design. The [MVP](mvp.md) subset is implemented. The `kubelet.nonroot` predictions matched one [recorded lab run](testing/lab.md#recorded-run). No Kubernetes version is certified.
+KubePact v1alpha1 is a design. The [MVP](mvp.md) subset is implemented. The `kubelet.nonroot` and `storage.continuity` predictions each matched one recorded [lab run](testing/lab.md). No Kubernetes version is certified.
 
 | Page | Contents |
 |---|---|
@@ -24,7 +24,7 @@ These pages cover the full v1alpha1 design, including features outside the MVP.
 
 | Page | Contents |
 |---|---|
-| [Lab](testing/lab.md) | kind environment, procedure and expected observations |
+| [Lab](testing/lab.md) | VM environment, procedures, recorded runs and expected observations |
 | [Validation](testing/validation.md) | Test matrix, support claims and release criteria |
 | [Performance](testing/performance.md) | Resource limits, benchmarks and budgets |
 

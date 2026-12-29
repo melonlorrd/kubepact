@@ -16,6 +16,7 @@ kubepact check candidate/ --baseline healthy/ --profile site.json \
 | `--baseline` | Evaluate a previously healthy release against the same target | Current assertions only |
 | `--profile` | Select local target evidence | Run available manifest checks and list missing target evidence |
 | `--config` | Apply explicit trusted policy and pinned packs | Bundled defaults, no pack discovery |
+| `--namespace` | Namespace of workloads in a [plain file](#plain-rendered-file) that set none | Such a workload is a tool error |
 | `--as-of` | Freeze evidence freshness at a UTC instant for replay | Capture the start time once |
 | `--format json` | Emit one report on stdout and sanitized diagnostics on stderr | Human-readable terminal output |
 | `--strict` | Block on unresolved required checks | Warn unless the trusted policy already requires strict handling |
@@ -39,6 +40,26 @@ flowchart TD
 - Keep release-relative paths beneath their release directory. An explicitly supplied unreadable path is a tool error. Omitting optional image evidence is valid and limits coverage.
 - The release owns its application inputs. The operator controls policy, pack selection, approved requirements, source freshness limits and scoped exceptions.
 - Never infer the target from the CLI host, local kubeconfig or current context.
+
+## Plain rendered file
+
+Status: planned in the [MVP](../mvp.md#plain-files).
+
+A single YAML file with rendered objects can replace a release directory. Helm runs outside the checker, with the access of the operator:
+
+```sh
+helm get manifest myapp -n apps > old.yaml
+helm get hooks myapp -n apps >> old.yaml
+helm template myapp repo/chart --version 2.0.0 -n apps \
+  --is-upgrade --kube-version 1.37.0 -f values.yaml > new.yaml
+```
+
+- `helm get manifest` omits hooks. Without the second command, every hook workload of the candidate appears as new.
+- `--kube-version` is the version of the target cluster. A chart that tests for installed APIs also needs `--api-versions`.
+- `helm template` does not query the cluster. A chart that uses `lookup` can render differently in the real upgrade.
+- Both files can contain Secret values. The reader discards them. The files themselves need restrictive permissions and are deleted after the check.
+
+The [profile](#profile-for-an-existing-cluster) describes the target cluster.
 
 ## Release directory
 
@@ -141,6 +162,37 @@ This illustrative profile assumes only the security context remains unchanged at
   }]
 }
 ```
+
+### Profile for an existing cluster
+
+The target owner writes the profile once per cluster and updates it when the cluster changes.
+
+```json
+{
+  "apiVersion": "kubepact.dev/v1alpha1",
+  "site": "my-cluster",
+  "revision": "1",
+  "inventory": "complete",
+  "admissionUnchanged": ["image", "securityContext", "volumes"],
+  "pools": [{
+    "id": "general",
+    "platform": "linux/amd64",
+    "necessity": "required",
+    "kubelet": "1.37.0",
+    "runtime": "containerd"
+  }]
+}
+```
+
+| Field | Source |
+|---|---|
+| `site`, `revision` | Names chosen by the target owner. The report repeats them. |
+| `platform`, `kubelet`, `runtime` | `kubectl get nodes -o wide -L kubernetes.io/arch`. The kubelet version is written without the leading `v`, and the runtime without its version. |
+| `admissionUnchanged` | A field is listed only when no mutating webhook or mutating admission policy of the cluster changes it. `kubectl get mutatingwebhookconfigurations` lists the webhooks. |
+
+- An omitted `admissionUnchanged` value makes the affected checks unknown.
+- `kubelet.nonroot` supports kubelet `1.37` with containerd. For any other version it returns unknown when `runAsNonRoot` is true. The other checks do not read the kubelet version.
+- The profile describes one pool. A cluster with nodes of both architectures is not supported.
 
 ## Application contract
 

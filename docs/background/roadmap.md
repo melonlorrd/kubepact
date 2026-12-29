@@ -12,7 +12,7 @@ The [MVP](../mvp.md) is the only scheduled work. Later checks are ordered by evi
 | Images started by operators | The same blind spot in more than one selected report. The [platform incident](../spec/checks.md#platform-incident) is the first example. |
 | Multiple pools | A mixed-architecture target with a known failure |
 | Policy packs | A second team with rules to share |
-| Live snapshots, registry collection and renderer adapters | Repeated missing facts that local inputs cannot supply |
+| Live snapshots, registry collection and renderer adapters | Repeated missing facts that local inputs cannot supply. The [trial](../mvp.md#trial) of plain files counts missing image data. |
 | Admission and scheduling analysis | Reproducible failures caused by injected containers, capacity, quota or placement |
 | Volume ownership, writes and node facts | Controls for the runtime, volume driver, paths and operations |
 | External scanners and optional AI | Demonstrated value beyond existing tools, within the [security boundaries](../spec/security.md#future-integrations) |
