@@ -1,0 +1,109 @@
+{
+  "pool": "general",
+  "profiles": [
+    "profiles/arm64.json",
+    "profiles/amd64.json"
+  ],
+  "cases": [
+    {
+      "name": "broken",
+      "baseline": "releases/0.24.1",
+      "candidate": "releases/0.25.2",
+      "exitCodes": {
+        "default": 1,
+        "strict": 1
+      },
+      "outcomes": [
+        {
+          "subject": "dex/Deployment/dex/app/dex",
+          "assertion": "kubelet.nonroot",
+          "baseline": "pass",
+          "candidate": "fail",
+          "reasonCode": "IMAGE_USER_NAMED"
+        },
+        {
+          "subject": "dex/Deployment/dex/app/dex",
+          "assertion": "oci.platform",
+          "baseline": "pass",
+          "candidate": "pass",
+          "reasonCode": "PLATFORM_MATCH"
+        }
+      ]
+    },
+    {
+      "name": "repaired",
+      "baseline": "releases/0.24.1",
+      "candidate": "releases/0.25.2-repaired",
+      "exitCodes": {
+        "default": 0,
+        "strict": 0
+      },
+      "outcomes": [
+        {
+          "subject": "dex/Deployment/dex/app/dex",
+          "assertion": "kubelet.nonroot",
+          "baseline": "pass",
+          "candidate": "pass",
+          "reasonCode": "NONROOT_UID"
+        },
+        {
+          "subject": "dex/Deployment/dex/app/dex",
+          "assertion": "oci.platform",
+          "baseline": "pass",
+          "candidate": "pass",
+          "reasonCode": "PLATFORM_MATCH"
+        }
+      ]
+    },
+    {
+      "name": "unenforced",
+      "baseline": "releases/0.24.1",
+      "candidate": "releases/0.25.2-unenforced",
+      "exitCodes": {
+        "default": 0,
+        "strict": 0
+      },
+      "outcomes": [
+        {
+          "subject": "dex/Deployment/dex/app/dex",
+          "assertion": "kubelet.nonroot",
+          "baseline": "pass",
+          "candidate": "inapplicable",
+          "reasonCode": "NONROOT_NOT_REQUIRED"
+        },
+        {
+          "subject": "dex/Deployment/dex/app/dex",
+          "assertion": "oci.platform",
+          "baseline": "pass",
+          "candidate": "pass",
+          "reasonCode": "PLATFORM_MATCH"
+        }
+      ]
+    },
+    {
+      "name": "withheld",
+      "baseline": "releases/0.24.1",
+      "candidate": "releases/0.25.2-withheld",
+      "exitCodes": {
+        "default": 0,
+        "strict": 2
+      },
+      "outcomes": [
+        {
+          "subject": "dex/Deployment/dex/app/dex",
+          "assertion": "kubelet.nonroot",
+          "baseline": "pass",
+          "candidate": "unknown",
+          "reasonCode": "IMAGE_CONFIG_MISSING"
+        },
+        {
+          "subject": "dex/Deployment/dex/app/dex",
+          "assertion": "oci.platform",
+          "baseline": "pass",
+          "candidate": "pass",
+          "reasonCode": "PLATFORM_MATCH"
+        }
+      ]
+    }
+  ]
+}

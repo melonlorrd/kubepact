@@ -1,0 +1,14 @@
+{
+  "apiVersion": "kubepact.dev/v1alpha1",
+  "revision": "0.25.2-unenforced",
+  "manifests": "rendered.yaml",
+  "namespace": "dex",
+  "images": [
+    {
+      "reference": "ghcr.io/dexidp/dex:v2.45.1",
+      "index": "indexes/ghcr.io_dexidp_dex_v2.45.1.json",
+      "digest": "sha256:8499afd690c437f52301efd2b05b2455da5bd2dfc20332cd697dc9937f808462"
+    }
+  ],
+  "blobs": "blobs"
+}

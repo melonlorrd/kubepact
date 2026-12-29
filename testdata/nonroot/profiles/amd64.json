@@ -1,0 +1,19 @@
+{
+  "apiVersion": "kubepact.dev/v1alpha1",
+  "site": "lab-amd64",
+  "revision": "1",
+  "inventory": "complete",
+  "admissionUnchanged": [
+    "image",
+    "securityContext"
+  ],
+  "pools": [
+    {
+      "id": "general",
+      "platform": "linux/amd64",
+      "necessity": "required",
+      "kubelet": "1.37.0",
+      "runtime": "containerd"
+    }
+  ]
+}

@@ -9,3 +9,7 @@ registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.20.0 sha256:42cfe3723a5
 kube-prometheus-stack-93.0.0.tgz sha256:7cd68a56ff08baf3cc16832c0cb27ca15c2638100d0ae0a9f53354aa9cfb8199
 quay.io/prometheus-operator/prometheus-operator:v0.95.1 sha256:9c2490af910d58ec2abd77642d340e30bd5e2de5c80fd19ab4b49e28dc7bbb83
 quay.io/prometheus-operator/prometheus-operator:v0.95.2 sha256:7986c2afa118c9dea07d01c5e1a29555824582e92f6ee8607591d1a7178acf29
+dex-0.24.1.tgz sha256:0940d77f3de5e03992d83281ba8923db1dc9eafff8d215a440bc49ddb2b8481c
+dex-0.25.2.tgz sha256:8092493d4fa87096d9ca6062f9b3ae351c728d8366088ec259eb1fba03f61426
+ghcr.io/dexidp/dex:v2.44.0 sha256:5d0656fce7d453c0e3b2706abf40c0d0ce5b371fb0b73b3cf714d05f35fa5f86
+ghcr.io/dexidp/dex:v2.45.1 sha256:8499afd690c437f52301efd2b05b2455da5bd2dfc20332cd697dc9937f808462

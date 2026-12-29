@@ -1,0 +1,5 @@
+config:
+  issuer: http://dex.dex.svc:5556/dex
+  storage:
+    type: memory
+  enablePasswordDB: true
