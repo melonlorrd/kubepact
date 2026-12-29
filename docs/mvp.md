@@ -5,7 +5,7 @@ The MVP predicts one published upgrade failure from release artifacts, before ro
 | Part | Status |
 |---|---|
 | Command, comparison, reports, `kubelet.nonroot` and `oci.platform` | Implemented |
-| Lab harness | Planned |
+| Lab harness | Implemented, tested with stubs. No run recorded. |
 
 ## Reference incident
 
@@ -313,7 +313,7 @@ The example shows the `kubelet.nonroot` result of the `broken` case for one cont
 | `internal/policy` | Embedded Rego and response validation |
 | `internal/compare` | Baseline and candidate matching |
 | `internal/report` | Coverage, gate, terminal and JSON output |
-| `lab` | `collect.sh` for artifact collection and the kind harness, never imported by the checker |
+| `lab` | `collect.sh` for artifact collection, `run.sh` for the VM harness and `vf.nix` for its VMs, never imported by the checker |
 | `schemas` | JSON schemas for release, profile and report |
 | `testdata/nonroot` | Dex releases, profiles and expected outcomes for the acceptance cases |
 
@@ -354,7 +354,7 @@ Tasks 1–7 are done. They delivered the command, the comparison, the reports, `
 13. **Boundaries.** Done. Run the boundary tests on the non-root cases. Automate exit 3 for a corrupted image blob.
 14. **Lab.** Run the [lab protocol](testing/lab.md) on ARM64.
 
-Task 8 requires Helm, curl, jq and network access. Tasks 9–13 require Go. Task 14 requires kind, a container engine and network access.
+Task 8 requires Helm, curl, jq and network access. Tasks 9–13 require Go. Task 14 requires an Apple silicon Mac, Nix, Go, Helm, jq and network access. It uses [vfkit-nix](https://github.com/melonlorrd/vfkit-nix) at a pinned commit and runs `lab/run.sh`.
 
 The boundary tests block networking with `sandbox-exec` on macOS and with user and network namespaces on Linux. They skip where neither is available.
 

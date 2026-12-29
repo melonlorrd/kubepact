@@ -43,7 +43,7 @@ Bind the report to trusted release identity, selected image descriptors and targ
 ## Disposable lab
 
 - Use synthetic data on an isolated runner with no production connectivity.
-- Generate a private kubeconfig. Confirm the expected cluster identity before any mutation. Refuse an existing context.
+- Access the cluster only from inside the lab VM. Never read or write a kubeconfig on the host. Confirm the expected node version and architecture before any mutation.
 - Keep host credentials outside workloads. Bound the runner lifetime and clean up only resources created by that invocation.
 - Enforce the [lab protocol](../testing/lab.md) on success, failure and interruption.
 

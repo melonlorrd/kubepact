@@ -12,7 +12,6 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 out=${1:-$root/testdata}
 lock=$root/lab/collect.lock
 
-marker=KUBEPACT_SECRET_MARKER
 accept='application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json'
 
 tmp=$(mktemp -d)
@@ -21,27 +20,12 @@ trap 'exit 1' HUP INT TERM
 
 die() { echo "collect: $*" >&2; exit 1; }
 
+lock_append=1
+. "$root/lab/common.sh"
+
 for tool in awk base64 curl helm jq; do
   command -v "$tool" >/dev/null || die "$tool is required"
 done
-if command -v sha256sum >/dev/null; then
-  sha() { sha256sum "$1" | cut -d' ' -f1; }
-else
-  sha() { shasum -a 256 "$1" | cut -d' ' -f1; }
-fi
-
-locked() { awk -v n="$1" '$1 == n { print $2 }' "$lock"; }
-
-# verify NAME FILE: compare a file with the lock, or add it when absent.
-verify() {
-  got=sha256:$(sha "$2")
-  want=$(locked "$1")
-  if [ -z "$want" ]; then
-    echo "$1 $got" >> "$lock"
-  elif [ "$want" != "$got" ]; then
-    die "$1: expected $want, got $got"
-  fi
-}
 
 # fetch_object REFERENCE KIND TARGET FILE: save the raw bytes of a manifest or blob.
 fetch_object() {
@@ -91,31 +75,13 @@ collect_blobs() {
   done < "$tmp/digests"
 }
 
-# mask_secrets: replace every nonempty value in Secret data with the marker.
-mask_secrets() {
-  awk -v v="$(printf '%s' "$marker" | base64)" '
-    /^---/                      { secret = 0; data = 0 }
-    /^kind: Secret *$/          { secret = 1 }
-    /^[^ #]/                    { data = secret && /^(data|stringData): *$/ }
-    data && /^  [^ :]+: *[|>]/  { print "multi-line Secret value" > "/dev/stderr"; exit 1 }
-    data && /^  [^ :]+: *[^ "]/ || data && /^  [^ :]+: *"[^"]/ {
-      sub(/:.*/, ": \"" v "\"")
-    }
-    { print }
-  '
-}
-
 # release NAME VERSION [helm flags]: render the Dex chart and collect its indexes and image blobs.
 release() {
   name=$1 version=$2
   shift 2
   dir=$tmp/out/$name
   mkdir -p "$dir/indexes"
-  if [ ! -f "$tmp/dex-$version.tgz" ]; then
-    helm pull dex --repo https://charts.dexidp.io --version "$version" -d "$tmp"
-    verify "dex-$version.tgz" "$tmp/dex-$version.tgz"
-  fi
-  helm template dex "$tmp/dex-$version.tgz" -n dex --kube-version 1.37.0 "$@" -f "$root/lab/dex-values.yaml" > "$tmp/rendered.yaml"
+  render "$version" "$tmp/rendered.yaml" "$@"
   mask_secrets < "$tmp/rendered.yaml" > "$dir/rendered.yaml"
 
   # Container images only. Custom resources and arguments stay unassessed.

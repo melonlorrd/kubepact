@@ -17,7 +17,7 @@ flowchart TD
     end
     Report --> Frozen["Frozen predictions"]
     Frozen --> Verify["Compare independently"]
-    Lab["Disposable kind lab"] --> Observed["Observed Pod results"]
+    Lab["Disposable VM lab"] --> Observed["Observed Pod results"]
     Observed --> Verify
 ```
 

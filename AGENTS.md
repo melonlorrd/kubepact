@@ -14,7 +14,7 @@ KubePact is an offline checker for Kubernetes releases. Prose uses `KubePact`. T
 | Rego evaluation | [invocation contract](docs/spec/rules.md#invocation-contract) |
 | Report, gate or exit code | [reporting](docs/spec/reporting.md) |
 | Component boundaries or execution order | [architecture](docs/spec/architecture.md) |
-| kind harness | [lab](docs/testing/lab.md), [lab isolation](docs/spec/security.md#disposable-lab) |
+| Lab harness | [lab](docs/testing/lab.md), [lab isolation](docs/spec/security.md#disposable-lab) |
 
 `docs/background/` covers product rationale and is not required for implementation.
 
