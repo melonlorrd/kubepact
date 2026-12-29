@@ -351,7 +351,7 @@ Tasks 1–7 are done. They delivered the command, the comparison, the reports, `
 10. **Resolver.** Done. Produce the security context and image user facts, with boolean and integer fact types. Cover rows 1–5 and 8–10, every supported workload kind and init containers.
 11. **Rule and reports.** Done. Add the Rego rule for rows 6, 7 and 11–14, and the terminal block. Match every outcome and exit code in `testdata/nonroot/cases.json`. Add the expected reports.
 12. **Cleanup.** Done. Move the remaining tests to the non-root cases or inline inputs. Then remove the old platform fixtures, their part of `lab/collect.sh` and the platform cases in the docs. `oci.platform` and its rule tests stay. Coverage does not drop.
-13. **Boundaries.** Run the boundary tests on the non-root cases. Automate exit 3 for a corrupted image blob.
+13. **Boundaries.** Done. Run the boundary tests on the non-root cases. Automate exit 3 for a corrupted image blob.
 14. **Lab.** Run the [lab protocol](testing/lab.md) on ARM64.
 
 Task 8 requires Helm, curl, jq and network access. Tasks 9–13 require Go. Task 14 requires kind, a container engine and network access.

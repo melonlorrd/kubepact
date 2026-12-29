@@ -2,10 +2,12 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -372,14 +374,7 @@ func assertNoMarker(t *testing.T, r result) {
 
 func appendDocument(t *testing.T, dir, doc string) {
 	t.Helper()
-	f, err := os.OpenFile(filepath.Join(dir, "rendered.yaml"), os.O_APPEND|os.O_WRONLY, 0)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer f.Close()
-	if _, err := f.WriteString("\n---\n" + doc); err != nil {
-		t.Fatal(err)
-	}
+	appendFile(t, filepath.Join(dir, "rendered.yaml"), "\n---\n"+doc)
 }
 
 func podWith(container string) string {
@@ -388,61 +383,134 @@ func podWith(container string) string {
 
 const probeContainer = "spec:\n  containers:\n    - name: c\n      image: \"ghcr.io/dexidp/dex:v2.45.1\"\n"
 
+type imageChain struct{ index, manifest, config string }
+
+func blobPath(dir, digest string) string {
+	return filepath.Join(dir, "blobs", strings.TrimPrefix(digest, "sha256:"))
+}
+
+// The chain is followed through the digests because directory order says nothing about platforms.
+func armChain(t *testing.T, dir string) imageChain {
+	t.Helper()
+	var index struct {
+		Manifests []struct {
+			Digest   string
+			Platform struct{ OS, Architecture string }
+		}
+	}
+	var manifest struct{ Config struct{ Digest string } }
+	c := imageChain{index: filepath.Join(dir, "indexes/ghcr.io_dexidp_dex_v2.45.1.json")}
+	if err := json.Unmarshal([]byte(readFile(t, c.index)), &index); err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range index.Manifests {
+		if m.Platform.OS == "linux" && m.Platform.Architecture == "arm64" {
+			c.manifest = blobPath(dir, m.Digest)
+		}
+	}
+	if err := json.Unmarshal([]byte(readFile(t, c.manifest)), &manifest); err != nil {
+		t.Fatal(err)
+	}
+	c.config = blobPath(dir, manifest.Config.Digest)
+	return c
+}
+
+func appendFile(t *testing.T, path, text string) {
+	t.Helper()
+	f, err := os.OpenFile(path, os.O_APPEND|os.O_WRONLY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	if _, err := f.WriteString(text); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func replaceChain(t *testing.T, dir, config string) {
+	t.Helper()
+	c := armChain(t, dir)
+	oldConfig, oldManifest, oldIndex := readFile(t, c.config), readFile(t, c.manifest), readFile(t, c.index)
+	manifest := strings.ReplaceAll(oldManifest, sha(oldConfig), sha(config))
+	index := strings.ReplaceAll(oldIndex, sha(oldManifest), sha(manifest))
+	release := readFile(t, filepath.Join(dir, "release.json"))
+	writeFile(t, blobPath(dir, sha(config)), config)
+	writeFile(t, blobPath(dir, sha(manifest)), manifest)
+	writeFile(t, c.index, index)
+	writeFile(t, filepath.Join(dir, "release.json"), strings.ReplaceAll(release, sha(oldIndex), sha(index)))
+}
+
 func TestMarkersInInputs(t *testing.T) {
 	index := "indexes/ghcr.io_dexidp_dex_v2.45.1.json"
+	// The image user decides only where the container sets no runAsUser, so these use the release that leaves it out.
+	const imageUser = "0.25.2"
 	tests := []struct {
-		name    string
-		mutate  func(t *testing.T, dir string)
-		wantErr bool
-		wantOut string
+		name     string
+		mutate   func(t *testing.T, dir string)
+		wantErr  bool
+		wantOut  string
+		release  string
+		wantCode int
 	}{
 		{"secret with broken yaml", func(t *testing.T, dir string) {
 			appendDocument(t, dir, "apiVersion: v1\nkind: Secret\nmetadata:\n  name: s\n  namespace: dex\nstringData:\n  a: ["+marker+"\n")
-		}, true, ""},
+		}, true, "", "", 0},
 		{"secret with duplicate key", func(t *testing.T, dir string) {
 			appendDocument(t, dir, "apiVersion: v1\nkind: Secret\nmetadata:\n  name: s\n  namespace: dex\nstringData:\n  "+marker+": a\n  "+marker+": b\n")
-		}, true, ""},
+		}, true, "", "", 0},
 		{"secret with wrongly typed fields", func(t *testing.T, dir string) {
 			appendDocument(t, dir, "apiVersion: v1\nkind: Secret\nmetadata:\n  name: s\n  namespace: dex\nstringData: "+marker+"\ntype: [a]\n")
-		}, false, ""},
+		}, false, "", "", 0},
 		{"wrongly typed container next to a marker", func(t *testing.T, dir string) {
 			appendDocument(t, dir, podWith("spec:\n  containers:\n    - name: c\n      image: 5\n      env:\n        - name: T\n          value: "+marker+"\n"))
-		}, true, ""},
+		}, true, "", "", 0},
 		{"env value", func(t *testing.T, dir string) {
 			appendDocument(t, dir, podWith(probeContainer+"      env:\n        - name: TOKEN\n          value: "+marker+"\n"))
-		}, false, ""},
+		}, false, "", "", 0},
 		{"container argument", func(t *testing.T, dir string) {
 			appendDocument(t, dir, podWith(probeContainer+"      args: [\"--token="+marker+"\"]\n"))
-		}, false, ""},
+		}, false, "", "", 0},
 		{"argument with image reference", func(t *testing.T, dir string) {
 			appendDocument(t, dir, podWith(probeContainer+"      args: [\"--token="+marker+"=quay.io/a/b:1\"]\n"))
-		}, false, "quay.io/a/b:1"},
+		}, false, "quay.io/a/b:1", "", 0},
 		{"config map", func(t *testing.T, dir string) {
 			appendDocument(t, dir, "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: cm\n  namespace: dex\ndata:\n  k: "+marker+"\n")
-		}, false, ""},
+		}, false, "", "", 0},
 		{"annotations", func(t *testing.T, dir string) {
 			appendDocument(t, dir, podWith("  annotations:\n    note: "+marker+"\n"+probeContainer))
-		}, false, ""},
+		}, false, "", "", 0},
 		{"release.json broken", func(t *testing.T, dir string) {
 			if err := os.WriteFile(filepath.Join(dir, "release.json"), []byte(`{"revision": "`+marker+`",`), 0o644); err != nil {
 				t.Fatal(err)
 			}
-		}, true, ""},
+		}, true, "", "", 0},
 		{"digest mismatch", func(t *testing.T, dir string) {
-			f, err := os.OpenFile(filepath.Join(dir, index), os.O_APPEND|os.O_WRONLY, 0)
-			if err != nil {
-				t.Fatal(err)
-			}
-			f.WriteString(" " + marker)
-			f.Close()
-		}, true, ""},
+			appendFile(t, filepath.Join(dir, index), " "+marker)
+		}, true, "", "", 0},
+		{"config with markers in unused fields", func(t *testing.T, dir string) {
+			replaceChain(t, dir, `{"architecture":"arm64","config":{"User":"svc:svc","Env":["T=`+marker+`"],"Labels":{"k":"`+marker+`"},"Cmd":["`+marker+`"]},`+
+				`"history":[{"created_by":"`+marker+`"}],"x-unknown":"`+marker+`"}`)
+		}, false, "svc:svc", imageUser, 1},
+		{"config malformed", func(t *testing.T, dir string) {
+			replaceChain(t, dir, `{"config":{"Env":["`+marker+`"],`)
+		}, true, "", imageUser, 0},
+		{"config user of wrong type", func(t *testing.T, dir string) {
+			replaceChain(t, dir, `{"config":{"User":5,"Env":["`+marker+`"]}}`)
+		}, true, "", imageUser, 0},
+		{"config duplicate key", func(t *testing.T, dir string) {
+			replaceChain(t, dir, `{"config":{"Labels":{"`+marker+`":"a","`+marker+`":"b"}}}`)
+		}, true, "", imageUser, 0},
+		{"config digest mismatch", func(t *testing.T, dir string) {
+			appendFile(t, armChain(t, dir).config, " "+marker)
+		}, true, "", imageUser, 0},
 	}
 	profile := fixtures + "profiles/arm64.json"
 	for _, tt := range tests {
 		for _, role := range []string{"candidate", "baseline"} {
 			for _, format := range []string{"terminal", "json"} {
 				t.Run(tt.name+"/"+role+"/"+format, func(t *testing.T) {
-					cand, base := copyRelease(t, fixtures, "0.25.2-repaired"), copyRelease(t, fixtures, "0.25.2-repaired")
+					release := cmp.Or(tt.release, "0.25.2-repaired")
+					cand, base := copyRelease(t, fixtures, release), copyRelease(t, fixtures, release)
 					if role == "candidate" {
 						tt.mutate(t, cand)
 					} else {
@@ -457,10 +525,10 @@ func TestMarkersInInputs(t *testing.T) {
 						}
 						return
 					}
-					if r.code != 0 || r.stderr != "" || r.stdout == "" {
-						t.Errorf("exit %d, stdout %d bytes, stderr %q", r.code, len(r.stdout), r.stderr)
+					if r.code != tt.wantCode || r.stderr != "" || r.stdout == "" {
+						t.Errorf("exit %d (want %d), stdout %d bytes, stderr %q", r.code, tt.wantCode, len(r.stdout), r.stderr)
 					}
-					if tt.wantOut != "" && role == "candidate" && !strings.Contains(r.stdout, tt.wantOut) {
+					if tt.wantOut != "" && (role == "candidate" || tt.release != "") && !strings.Contains(r.stdout, tt.wantOut) {
 						t.Errorf("output lacks %q", tt.wantOut)
 					}
 				})

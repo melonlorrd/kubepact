@@ -290,15 +290,31 @@ func TestInputErrors(t *testing.T) {
 		"rendered.yaml missing": func(dir string) { os.Remove(filepath.Join(dir, "rendered.yaml")) },
 		"rendered.yaml broken":  func(dir string) { os.WriteFile(filepath.Join(dir, "rendered.yaml"), []byte("a: [\n"), 0o644) },
 		"index missing":         func(dir string) { os.Remove(filepath.Join(dir, index)) },
-		"index digest": func(dir string) {
-			f, _ := os.OpenFile(filepath.Join(dir, index), os.O_APPEND|os.O_WRONLY, 0)
-			f.WriteString(" ")
-			f.Close()
-		},
+		"index digest":          func(dir string) { appendFile(t, filepath.Join(dir, index), " ") },
+	}
+	named := map[string]func(imageChain) string{
+		"image config blob corrupted":   func(c imageChain) string { return c.config },
+		"image manifest blob corrupted": func(c imageChain) string { return c.manifest },
+	}
+	for name, pick := range named {
+		mutations[name] = func(dir string) { appendFile(t, pick(armChain(t, dir)), " ") }
+	}
+	mutations["image config blob unreadable"] = func(dir string) {
+		config := armChain(t, dir).config
+		os.Remove(config)
+		os.Mkdir(config, 0o755)
+	}
+	mutations["blobs directory missing"] = func(dir string) {
+		release := filepath.Join(dir, "release.json")
+		writeFile(t, release, strings.Replace(readFile(t, release), `"blobs": "blobs"`, `"blobs": "absent"`, 1))
 	}
 	for name, mutate := range mutations {
 		for _, role := range []string{"candidate", "baseline"} {
 			cand, base := copyRelease(t, root, "0.25.2"), copyRelease(t, root, "0.25.2")
+			damaged := ""
+			if pick := named[name]; pick != nil {
+				damaged = filepath.Base(pick(armChain(t, cand)))
+			}
 			if role == "candidate" {
 				mutate(cand)
 			} else {
@@ -307,6 +323,9 @@ func TestInputErrors(t *testing.T) {
 			code, stdout, stderr := invoke(t, fixedNow, "check", cand, "--baseline", base, "--profile", profile)
 			if code != 3 || stdout != "" || strings.Count(stderr, "\n") != 1 || !strings.HasPrefix(stderr, "kubepact: ") {
 				t.Errorf("%s (%s): exit %d, stdout %q, stderr %q", name, role, code, stdout, stderr)
+			}
+			if !strings.Contains(stderr, damaged) {
+				t.Errorf("%s (%s): stderr %q does not name %s", name, role, stderr, damaged)
 			}
 		}
 	}
