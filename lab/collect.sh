@@ -137,11 +137,8 @@ storage_release() {
   name=$chart-$version
   dir=$tmp/out/storage/$name
   mkdir -p "$dir"
-  rm -rf "$tmp/pull"; mkdir "$tmp/pull"
-  helm pull "$chart" --repo "$repository" --version "$version" -d "$tmp/pull"
-  mv "$tmp"/pull/*.tgz "$tmp/$name.tgz"
-  verify "$name.tgz" "$tmp/$name.tgz"
-  helm template app "$tmp/$name.tgz" -n apps --kube-version 1.37.0 "$@" > "$tmp/rendered.yaml"
+  pull_chart "$chart" "$repository" "$version"
+  render_chart "$name" "$tmp/rendered.yaml" "$@"
   # The mail chart renders the current time.
   sed 's|^\( *date/deploy-date: \).*|\1"2026-12-29"|' "$tmp/rendered.yaml" > "$tmp/dated.yaml"
   mask_secrets < "$tmp/dated.yaml" > "$dir/rendered.yaml"

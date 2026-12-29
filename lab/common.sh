@@ -1,4 +1,4 @@
-# Sourced by collect.sh and run.sh. The caller defines root, lock, tmp and die.
+# Sourced by collect.sh, run.sh and storage.sh. The caller defines root, lock, tmp and die.
 
 marker=KUBEPACT_SECRET_MARKER
 
@@ -45,4 +45,21 @@ render() {
     verify "dex-$version.tgz" "$tmp/dex-$version.tgz"
   fi
   helm template dex "$tmp/dex-$version.tgz" -n dex --kube-version 1.37.0 "$@" -f "$root/lab/dex-values.yaml" > "$file"
+}
+
+# pull_chart CHART REPOSITORY VERSION: save the chart archive as $tmp/CHART-VERSION.tgz after verifying it against the lock.
+pull_chart() {
+  chart=$1 repository=$2 version=$3
+  name=$chart-$version
+  rm -rf "$tmp/pull"; mkdir "$tmp/pull"
+  helm pull "$chart" --repo "$repository" --version "$version" -d "$tmp/pull"
+  mv "$tmp"/pull/*.tgz "$tmp/$name.tgz"
+  verify "$name.tgz" "$tmp/$name.tgz"
+}
+
+# render_chart NAME FILE [helm flags]: write the unmasked render of a pulled archive.
+render_chart() {
+  archive=$tmp/$1.tgz file=$2
+  shift 2
+  helm template app "$archive" -n apps --kube-version 1.37.0 "$@" > "$file"
 }

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Offline test of lab/run.sh with stub nix, helm and vf. Boots no VM.
+# Offline test of lab/run.sh with stub nix, helm, netstat and vf. Boots no VM.
 # Usage: sh lab/run_test.sh
 set -eu
 
@@ -17,6 +17,13 @@ for v in 0.24.1 0.25.2; do echo "dex-$v.tgz sha256:$(echo "chart $v" | shasum -a
 cat > "$T/bin/nix" <<EOF
 #!/bin/sh
 echo $T/pkg
+EOF
+
+cat > "$T/bin/netstat" <<'EOF'
+#!/bin/sh
+echo "Destination Gateway Flags Netif"
+echo "default 192.168.0.1 UGScg en0"
+[ "$KT_SCENARIO" != tunnel ] || echo "10.0.0.0/8 link#20 UCS utun3"
 EOF
 
 cat > "$T/bin/helm" <<EOF
@@ -82,7 +89,7 @@ case \$cmd in
     esac ;;
 esac
 EOF
-chmod +x "$T/bin/nix" "$T/bin/helm" "$T/pkg/bin/vf"
+chmod +x "$T/bin/nix" "$T/bin/netstat" "$T/bin/helm" "$T/pkg/bin/vf"
 
 failed=0
 # scenario NAME EXPECTED-EXIT
@@ -108,6 +115,8 @@ scenario wrong_kubelet 2
 scenario wrong_digest 2
 scenario render_differs 3
 expect "no VM starts after a render mismatch" "! grep -q '^up ' $T/calls"
+scenario tunnel 3
+expect "no VM starts with a tunnel route" "! grep -q '^up ' $T/calls"
 scenario destroy_fail 3
 home=$(sed -n 's/.* home=//p' "$T/calls" | head -1)
 expect "the VM directory is kept when destroy fails" "[ -d '$home' ]"

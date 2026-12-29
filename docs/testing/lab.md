@@ -1,8 +1,8 @@
 # Lab protocol
 
-The lab compares the four [MVP acceptance cases](../mvp.md#acceptance-cases) with real upgrades in disposable single-node k3s VMs. One run is [recorded](#recorded-run).
+The lab compares the four [MVP acceptance cases](../mvp.md#acceptance-cases) with real upgrades in disposable single-node k3s VMs. One run is [recorded](#recorded-run). The [storage protocol](#storage-protocol) covers `storage.continuity`. It has not been run.
 
-`sh lab/run.sh [output-dir]` runs the protocol. The default output directory is `lab/results/<UTC timestamp>`. An existing directory is refused.
+`sh lab/run.sh [output-dir]` runs the protocol for the acceptance cases. The default output directory is `lab/results/<UTC timestamp>`. An existing directory is refused.
 
 ## Environment
 
@@ -14,7 +14,7 @@ The lab compares the four [MVP acceptance cases](../mvp.md#acceptance-cases) wit
 | Cluster | k3s `v1.37.0+k3s1`, one server that is also the worker. Traefik, the service load balancer, metrics-server and local storage are disabled. |
 | Chart | `dex` from `https://charts.dexidp.io`, pinned by archive digest in `lab/collect.lock` |
 | Release | Name `dex`, namespace `dex`, same Helm values as the [fixtures](../mvp.md#non-root-cases) |
-| Network | The guest uses macOS NAT, so it reaches every network the Mac reaches. It pulls images from public registries. Disconnect the Mac from private networks before a run. |
+| Network | The guest uses macOS NAT, so it reaches every network the Mac reaches. It pulls images from public registries. The script refuses to start while an IPv4 route uses a tunnel interface (`utun`). Other private networks must be disconnected by hand. |
 | Requirements | Nix, Go, Helm, jq and network access |
 
 - k3s embeds the upstream kubelet and its own containerd build. The profile accepts a kubelet `v1.37.0` with any `+` suffix and a `containerd://` runtime.
@@ -105,6 +105,53 @@ The gate passes only when all four cases match and every VM is confirmed deleted
 | 2 | No mismatch, at least one inconclusive case |
 | 3 | Harness error, including a failed cleanup |
 
+## Storage protocol
+
+`sh lab/storage.sh [output-dir]` compares the predictions for the [storage cases](../mvp.md#storage-cases) `nexus3` and `pgadmin4` with real Helm upgrades. The default output directory is `lab/results/<UTC timestamp>-storage`. The runner, VM tool, isolation, cleanup and exit codes are those of the protocol above.
+
+### Differences in the environment
+
+| Item | Value |
+|---|---|
+| VMs | One per case, 4 CPUs, 8192 MiB. The local-path storage of k3s is enabled. |
+| Release | Name `app`, namespace `apps`, same values as the fixtures |
+| Helm | `4.3.3` for ARM64 Linux, pinned in `lab/collect.lock` and copied into the VM. It performs the install and the upgrade there. |
+| Registry | Docker Hub images are requested through `mirror.gcr.io` first, because Docker Hub limits anonymous pulls |
+| Storage class | The lab creates a class named `standard` for the local-path provisioner. The `nexus3` baseline requests that name and k3s does not have it. |
+| Image override | The `nexus3` baseline runs `docker.io/xenomorphism/nexus3:3.70.1`, pinned by digest |
+
+The official image of the `nexus3` baseline, `3.70.2-java11-ubi`, exists only for AMD64. The first official ARM64 image, `3.78.0`, no longer contains a class that the logging configuration of the old chart requires. The replacement is a community build for ARM64. Its 579 Nexus files are identical to the official `3.70.1` image for Java 8. The override changes one image line. `storage.continuity` does not read images.
+
+### Steps
+
+1. Pull the charts and Helm and verify their digests. Render all four releases. Each masked render must equal its fixture. The render with the image override must equal the fixture except for that image.
+2. Record the predictions and `predictions.sha256` as above. No VM starts before.
+3. For each case, in a fresh VM:
+   1. Install the baseline with Helm and wait until it is ready.
+   2. Require the installed manifest to equal the render without test hooks.
+   3. Write a marker file into the persistent folder of the predicted container and store application data.
+   4. Delete the Pod without an upgrade. The marker must still be present in its replacement. Otherwise the case is inconclusive.
+   5. Run `helm upgrade` to the candidate and compare the installed manifest again.
+   6. Look for the marker at the same path in the container of the same name. Record the claims and the application data.
+   7. Delete the VM.
+4. Verify `predictions.sha256` again and compare.
+
+### Storage classification
+
+| Prediction | Matches observation |
+|---|---|
+| `pass` | Marker present after the upgrade |
+| `fail` | Marker missing after the upgrade |
+| Any other | None. The case is a mismatch. |
+
+- A command that cannot be executed in the container is inconclusive and never counts as a missing marker.
+- The application data, readiness, the Helm exit code and the fate of the old claim are recorded and do not decide the comparison.
+- The application data is the generated administrator login for `nexus3` and a saved server entry for `pgadmin4`. The password stays inside the VM.
+- The storage gate passes when both cases match and every VM is confirmed deleted.
+
 ## Tests
 
-`sh lab/run_test.sh` runs the harness against stub `nix`, `helm` and `vf` commands. It starts no VM and creates no cluster. It covers matching observations, a started broken container, `ImagePullBackOff`, an unavailable baseline, a wrong kubelet, a wrong image digest, an interruption during a case, a failed deletion and a render that differs from the fixture. Only a real run demonstrates runtime behavior.
+- `sh lab/run_test.sh` runs `lab/run.sh` against stub commands. It covers matching observations, a started broken container, `ImagePullBackOff`, an unavailable baseline, a wrong kubelet, a wrong image digest, a tunnel route, an interruption during a case, a failed deletion and a render that differs from the fixture.
+- `sh lab/storage_test.sh` does the same for `lab/storage.sh`. It covers matching observations, both kinds of mismatch, data lost in a plain restart, failed setup steps, an unreadable marker, a changed manifest, wrong digests, changed inputs, a tunnel route, an interruption and a failed deletion.
+
+Neither test starts a VM or creates a cluster. Only a real run demonstrates runtime behavior.

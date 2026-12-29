@@ -413,7 +413,7 @@ The example shows the `kubelet.nonroot` result of the `broken` case for one cont
 | `internal/policy` | Embedded Rego and response validation |
 | `internal/compare` | Baseline and candidate matching |
 | `internal/report` | Coverage, gate, terminal and JSON output |
-| `lab` | `collect.sh` for artifact collection, `run.sh` for the VM harness and `vf.nix` for its VMs, never imported by the checker |
+| `lab` | `collect.sh` for artifact collection, `run.sh` and `storage.sh` for the VM harnesses and `vf.nix` for their VMs, never imported by the checker |
 | `schemas` | JSON schemas for release, profile and report |
 | `lab/results` | Predictions and observations of recorded lab runs |
 | `testdata/nonroot` | Dex releases, profiles and expected outcomes for the acceptance cases |
@@ -478,9 +478,9 @@ Tasks 15–20 add `storage.continuity`:
 17. **Storage reader.** Done. Read claims, claim templates and volume mounts, including `subPath` and `subPathExpr`. An invalid field exits 3.
 18. **Storage rule.** Done. Produce the facts, add the Rego rule and evaluate the pair of releases. Cover every row and every supported workload kind.
 19. **Storage reports.** Done. Add the terminal block, extend the report schema and match every case. Add the expected reports. Repeat the boundary tests on the storage cases.
-20. **Storage lab.** Record predictions for `nexus3` and `pgadmin4`, then perform both upgrades in fresh VMs.
+20. **Storage lab.** Record predictions for `nexus3` and `pgadmin4`, then perform both upgrades in fresh VMs. The [harness](testing/lab.md#storage-protocol) is written. The run is pending.
 
-Task 8 requires Helm, curl, jq and network access. Tasks 9–13 and 17–19 require Go. Task 16 has the requirements of task 8. Tasks 14 and 20 require an Apple silicon Mac, Nix, Go, Helm, jq and network access. They use [vfkit-nix](https://github.com/melonlorrd/vfkit-nix) at a pinned commit and run `lab/run.sh`.
+Task 8 requires Helm, curl, jq and network access. Tasks 9–13 and 17–19 require Go. Task 16 has the requirements of task 8. Tasks 14 and 20 require an Apple silicon Mac, Nix, Go, Helm, jq and network access. They use [vfkit-nix](https://github.com/melonlorrd/vfkit-nix) at a pinned commit. Task 14 runs `lab/run.sh` and task 20 runs `lab/storage.sh`.
 
 The boundary tests block networking with `sandbox-exec` on macOS and with user and network namespaces on Linux. They skip where neither is available.
 

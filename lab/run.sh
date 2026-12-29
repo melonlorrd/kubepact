@@ -11,7 +11,6 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 lock=$root/lab/collect.lock
 data=$root/testdata/nonroot
 profile=$data/profiles/arm64.json
-tool_commit=d9bae288d96eeeaa7e0eac8441cbc551b79c28a4
 wait=${KUBEPACT_WAIT:-300} poll=${KUBEPACT_POLL:-5} settle=${KUBEPACT_SETTLE:-30}
 
 out=${1:-$root/lab/results/$(date -u +%Y%m%dT%H%M%SZ)}
@@ -19,59 +18,13 @@ tmp=$(mktemp -d)
 vf_home= live= leftover= finished=
 exec </dev/null
 
-die() { echo "run: $*" >&2; exit 3; }
+prog=run
+die() { echo "$prog: $*" >&2; exit 3; }
 . "$root/lab/common.sh"
+. "$root/lab/vm.sh"
 
-now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
-field() { printf '%s' "$1" | jq -r "$2"; }
-
-destroy_vm() {
-  pid=$(cat "$vf_home/$1/vfkit.pid" 2>/dev/null || true)
-  "$vf" "$1" destroy || true
-  if [ -e "$vf_home/$1" ] || { [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; }; then
-    echo "run: $1 was not deleted" >&2
-    leftover=1
-  elif [ "$live" = "$1" ]; then
-    live=
-  fi
-}
-
-cleanup() {
-  [ -z "$vf_home" ] || [ -z "$live" ] || destroy_vm "$live"
-  [ -n "$vf_home" ] || return 0
-  if [ -z "$leftover" ] && [ -z "$(find "$vf_home" -mindepth 1 -maxdepth 1 -type d ! -name images ! -name net)" ]; then
-    rm -rf "$vf_home"
-    vf_home=
-  else
-    echo "run: kept $vf_home; delete its VMs, then remove it" >&2
-    leftover=1
-  fi
-}
-
-finish() {
-  status=$?
-  trap '' HUP INT TERM
-  cleanup || leftover=1
-  rm -rf "$tmp"
-  if [ -n "$leftover" ] || [ -z "$finished" ]; then status=3; fi
-  exit "$status"
-}
-trap finish EXIT
-trap 'exit 3' HUP INT TERM
-
-# Nothing may reach a cluster other than the lab VMs.
-unset KUBECONFIG HELM_KUBECONTEXT VF_INFO VF_BUILT VF_FLAKE
-export HELM_CACHE_HOME=$tmp/helm/cache HELM_CONFIG_HOME=$tmp/helm/config HELM_DATA_HOME=$tmp/helm/data
-
-[ "$(uname -s)-$(uname -m)" = Darwin-arm64 ] || die "Apple silicon macOS is required"
-for tool in awk base64 go helm jq nix; do
-  command -v "$tool" >/dev/null || die "$tool is required"
-done
-[ ! -e "$out" ] || die "$out exists"
-mkdir -p "$(dirname "$out")"
-out=$(cd "$(dirname "$out")" && pwd)/$(basename "$out")
-
-vf=$(nix build --no-link --print-out-paths "github:melonlorrd/vfkit-nix/$tool_commit#vf")/bin/vf
+host_checks awk base64 go helm jq nix
+build_vf
 
 mkdir -p "$tmp/render"
 render_release() {
@@ -105,7 +58,7 @@ done
 
 hashes() {
   (cd "$out" && for f in predictions/*; do echo "$(sha "$f")  $f"; done)
-  (cd "$root" && { printf '%s\n' lab/run.sh lab/common.sh lab/vf.nix lab/collect.lock lab/dex-values.yaml \
+  (cd "$root" && { printf '%s\n' lab/run.sh lab/vm.sh lab/common.sh lab/vf.nix lab/collect.lock lab/dex-values.yaml \
     testdata/nonroot/cases.json testdata/nonroot/profiles/arm64.json
     find testdata/nonroot/releases -type f; } | LC_ALL=C sort |
     while read -r f; do echo "$(sha "$f")  $f"; done)
@@ -115,14 +68,7 @@ hashes() {
 hashes > "$out/predictions.sha256"
 chmod a-w "$out"/predictions/* "$out/predictions.sha256"
 
-run=$(date -u +%Y%m%d%H%M%S)
-export KUBEPACT_RUN=$run VF_FILE=$root/lab/vf.nix
-vf_home=$(mktemp -d /tmp/kubepact-lab.XXXXXX)
-export VF_HOME=$vf_home
-[ -z "$("$vf" list | awk 'NR > 1 && $3 != "absent"')" ] || die "$vf_home already contains VMs"
-
-vm_k3s() { "$vf" "$vm" ssh "sudo k3s $*"; }
-kc() { vm_k3s kubectl "$@"; }
+start_home
 
 # observe SNAPSHOT SKIPPED-REVISION: the dex container of the Pod of the current Deployment revision.
 observe() {
@@ -168,12 +114,8 @@ digest_ok() {
 }
 
 observe_case() {
-  kc get nodes -o json > "$tmp/nodes"
-  node=$(jq -c '.items[0].status.nodeInfo | {kubeletVersion, containerRuntimeVersion, kernelVersion, osImage, architecture}' "$tmp/nodes")
-  node_name=$(jq -r '.items[0].metadata.name' "$tmp/nodes")
-  printf '%s' "$node" | jq -e --arg arch "$(jq -r '.pools[0].platform | ltrimstr("linux/")' "$profile")" --arg kubelet "v$(jq -r '.pools[0].kubelet' "$profile")" \
-    '.architecture == $arch and (.kubeletVersion | split("+")[0]) == $kubelet and (.containerRuntimeVersion | startswith("containerd://"))' \
-    > /dev/null || { why="the node does not match the profile"; return 0; }
+  read_node
+  node_matches || { why="the node does not match the profile"; return 0; }
   kc create namespace dex
   kc apply -n dex -f - < "$tmp/render/$baseline_dir.yaml" > /dev/null
   kc -n dex wait --for=condition=Available deployment/dex "--timeout=${wait}s" > /dev/null ||
@@ -229,10 +171,8 @@ run_case() {
      baseline: ($baseline | if . then del(.pod, .revision, .conditions, .previousReady) else . end),
      candidate: ($candidate | if . then del(.pod, .revision, .conditions) else . end),
      conditions: ($candidate.conditions // []), events: $events,
-     inconclusive: (if $why == "" then null else $why end), startedAt: $started, endedAt: $ended}
-    | walk(if type == "string" then
-        gsub("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}"; "<uid>") | gsub("[0-9]+([.][0-9]+){3}"; "<ip>")
-      else . end)' > "$out/observations/$name.json"
+     inconclusive: (if $why == "" then null else $why end), startedAt: $started, endedAt: $ended}' > "$tmp/observation"
+  scrub_ids < "$tmp/observation" > "$out/observations/$name.json"
   [ -z "$leftover" ] || die "cleanup failed"
 }
 
