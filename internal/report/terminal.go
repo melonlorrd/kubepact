@@ -1,0 +1,203 @@
+package report
+
+import (
+	"fmt"
+	"io"
+	"slices"
+	"strings"
+	"time"
+	"unicode"
+
+	"github.com/melonlorrd/kubepact/internal/model"
+	"github.com/melonlorrd/kubepact/internal/resolve"
+)
+
+const (
+	indent      = "       "
+	labelWidth  = 15
+	changeWidth = 14
+)
+
+func Clean(s string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.IsPrint(r) {
+			return r
+		}
+		return unicode.ReplacementChar
+	}, s)
+}
+
+type view struct {
+	report     model.Report
+	facts      map[string]model.Fact
+	containers map[string]map[model.Key]resolve.Container
+	candidate  map[model.Key]model.Result
+	baseline   map[model.Key]model.Result
+}
+
+func Terminal(w io.Writer, r model.Report, res resolve.Resolution, baseline []model.Result) error {
+	v := view{
+		report:     r,
+		facts:      map[string]model.Fact{},
+		containers: map[string]map[model.Key]resolve.Container{"candidate": {}, "baseline": {}},
+		candidate:  map[model.Key]model.Result{},
+		baseline:   map[model.Key]model.Result{},
+	}
+	for _, f := range r.Facts {
+		v.facts[f.ID()] = f
+	}
+	for _, c := range res.Candidate {
+		v.containers["candidate"][c.Key] = c
+	}
+	for _, c := range res.Baseline {
+		v.containers["baseline"][c.Key] = c
+	}
+	for _, x := range r.Results {
+		v.candidate[x.Key] = x
+	}
+	if r.Run.BaselineID != "" {
+		for _, x := range baseline {
+			v.baseline[x.Key] = x
+		}
+	}
+
+	var sections []string
+	for _, key := range v.blockKeys() {
+		sections = append(sections, v.block(key))
+	}
+	sections = append(sections, v.summary()...)
+
+	text := strings.Join(sections, "\n\n") + "\n"
+	lines := strings.Split(text, "\n")
+	for i, l := range lines {
+		lines[i] = strings.TrimRight(l, " ")
+	}
+	_, err := io.WriteString(w, strings.Join(lines, "\n"))
+	return err
+}
+
+func (v view) blockKeys() []model.Key {
+	var keys []model.Key
+	for _, x := range v.report.Results {
+		if o, _ := x.Outcome(); o == model.OutcomeFail || o == model.OutcomeUnknown {
+			keys = append(keys, x.Key)
+		}
+	}
+	for _, c := range v.report.Changes {
+		keys = append(keys, c.Key)
+	}
+	slices.SortFunc(keys, func(a, b model.Key) int { return a.Compare(b) })
+	return slices.CompactFunc(keys, func(a, b model.Key) bool { return a == b })
+}
+
+func outcomeOf(m map[model.Key]model.Result, key model.Key) model.Outcome {
+	x, ok := m[key]
+	if !ok {
+		return model.OutcomeAbsent
+	}
+	o, _ := x.Outcome()
+	return o
+}
+
+func (v view) block(key model.Key) string {
+	to := outcomeOf(v.candidate, key)
+	shown, ok := v.candidate[key]
+	if !ok {
+		shown = v.baseline[key]
+	}
+	label := map[model.Outcome]string{
+		model.OutcomeFail: "FAIL", model.OutcomeUnknown: "WARN", model.OutcomePass: "PASS",
+		model.OutcomeInapplicable: "SKIP", model.OutcomeAbsent: "GONE", model.OutcomeBlocked: "BLOCK",
+	}[to]
+	state := to.String()
+	hasBaseline := v.report.Run.BaselineID != ""
+	if hasBaseline {
+		state = outcomeOf(v.baseline, key).String() + " → " + state
+	}
+
+	lines := []string{
+		fmt.Sprintf("%-7s%s   %s", label, Clean(key.Assertion), Clean(key.Subject.String())),
+		fmt.Sprintf("%s%-*s pool=%s   %s", indent, changeWidth, state, Clean(key.Pool), shown.ReasonCode),
+		"",
+	}
+	field := func(name string, values ...string) {
+		for i, s := range values {
+			prefix := strings.Repeat(" ", labelWidth)
+			if i == 0 {
+				prefix = fmt.Sprintf("%-*s", labelWidth, name)
+			}
+			lines = append(lines, indent+prefix+s)
+		}
+	}
+	poolID := "pool/" + key.Pool + "#platform"
+	if f, ok := v.facts[poolID]; ok && slices.Contains(shown.EvidenceRefs, poolID) {
+		if text, ok := f.Text(); ok {
+			field("Required", Clean(text))
+		}
+	}
+	if hasBaseline {
+		field("Baseline", v.side("baseline", key)...)
+	}
+	field("Candidate", v.side("candidate", key)...)
+	return strings.Join(lines, "\n")
+}
+
+func (v view) side(release string, key model.Key) []string {
+	c, ok := v.containers[release][key]
+	if !ok {
+		return []string{"not present"}
+	}
+	out := []string{Clean(c.Image)}
+	f, ok := v.facts[release+"/"+key.Subject.String()+"#image.platforms"]
+	if !ok {
+		return out
+	}
+	switch list, known := f.List(); {
+	case !known:
+		return append(out, "platforms "+f.State().String())
+	case len(list) == 0:
+		return append(out, "no platforms")
+	default:
+		return append(out, Clean(strings.Join(list, ", ")))
+	}
+}
+
+func row(name, value string) string { return fmt.Sprintf("%-*s%s", labelWidth, name, value) }
+
+func (v view) summary() []string {
+	r := v.report
+	var out []string
+	if len(r.Coverage.Unassessed) > 0 {
+		lines := []string{"Unassessed images"}
+		for _, u := range r.Coverage.Unassessed {
+			lines = append(lines, fmt.Sprintf("  %s %s %s", Clean(u.Subject.String()), Clean(u.Location), Clean(u.Reference)))
+		}
+		out = append(out, strings.Join(lines, "\n"))
+	}
+	if len(r.Run.Assumptions) > 0 {
+		lines := []string{"Assumptions"}
+		for _, a := range r.Run.Assumptions {
+			lines = append(lines, "  "+Clean(a))
+		}
+		out = append(out, strings.Join(lines, "\n"))
+	}
+
+	releases := row("Release", Clean(r.Run.ReleaseID))
+	if r.Run.BaselineID != "" {
+		releases = row("Compared", Clean(r.Run.BaselineID)+" → "+Clean(r.Run.ReleaseID))
+	}
+	cv := r.Coverage
+	mode := "default"
+	if r.Gate.Strict {
+		mode = "strict"
+	}
+	out = append(out, strings.Join([]string{
+		releases,
+		row("Profile", fmt.Sprintf("%s, revision %s", Clean(r.Run.ProfileID), Clean(r.Run.ProfileRevision))),
+		row("As of", r.Run.AsOf.Format(time.RFC3339Nano)),
+		row("Counts", fmt.Sprintf("pass %d, fail %d, unknown %d, blocked %d, inapplicable %d, unassessed %d",
+			cv.Pass, cv.Fail, cv.Unknown, cv.Blocked, cv.Inapplicable, len(cv.Unassessed))),
+		row("Exit code", fmt.Sprintf("%d (%s)", r.Gate.ExitCode, mode)),
+	}, "\n"))
+	return out
+}

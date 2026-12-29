@@ -1,6 +1,6 @@
 # Inputs and planned CLI
 
-The commands below specify the intended interface. None are implemented. The [MVP](../mvp.md#command) covers a subset.
+The commands below specify the intended interface. Only the [MVP](../mvp.md#command) subset is implemented.
 
 ## Check one target
 

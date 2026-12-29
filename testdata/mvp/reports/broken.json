@@ -1,0 +1,439 @@
+{
+  "apiVersion": "kubepact.dev/v1alpha1",
+  "run": {
+    "evaluatorID": "kubepact/0.1.0 opa/1.23.3",
+    "releaseID": "93.0.0",
+    "baselineID": "92.22.0",
+    "profileID": "lab-arm64",
+    "profileRevision": "1",
+    "asOf": "2026-12-29T12:00:00Z",
+    "policyID": "builtin",
+    "assumptions": [
+      "admissionUnchanged:image",
+      "tagsResolveToSuppliedDigests"
+    ]
+  },
+  "facts": [
+    {
+      "id": "baseline/monitoring/DaemonSet/kps-prometheus-node-exporter/app/node-exporter#image.platforms",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "linux/amd64",
+        "linux/arm/v7",
+        "linux/arm64",
+        "linux/ppc64le",
+        "linux/riscv64",
+        "linux/s390x"
+      ],
+      "origin": "sha256:8c9bac11973b94b59be88d6e11fee4429aa743c8846cdc75d65b18db33f6a106"
+    },
+    {
+      "id": "baseline/monitoring/Deployment/kps-grafana/app/grafana#image.platforms",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "linux/amd64",
+        "linux/arm/v7",
+        "linux/arm64"
+      ],
+      "origin": "sha256:540b8afb775bf34aefce417e4329039daa5d44b6f2fbda6881397b1b247ca7df"
+    },
+    {
+      "id": "baseline/monitoring/Deployment/kps-grafana/app/grafana-sc-dashboard#image.platforms",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "linux/amd64",
+        "linux/arm/v7",
+        "linux/arm64",
+        "linux/ppc64le",
+        "linux/riscv64",
+        "linux/s390x"
+      ],
+      "origin": "sha256:52d311dcedd587421a236c4d6c621f05614c40a51386e955e0699dca97ec0880"
+    },
+    {
+      "id": "baseline/monitoring/Deployment/kps-grafana/app/grafana-sc-datasources#image.platforms",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "linux/amd64",
+        "linux/arm/v7",
+        "linux/arm64",
+        "linux/ppc64le",
+        "linux/riscv64",
+        "linux/s390x"
+      ],
+      "origin": "sha256:52d311dcedd587421a236c4d6c621f05614c40a51386e955e0699dca97ec0880"
+    },
+    {
+      "id": "baseline/monitoring/Deployment/kps-kube-prometheus-stack-operator/app/kube-prometheus-stack#image.platforms",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "linux/amd64",
+        "linux/arm/v7",
+        "linux/arm64",
+        "linux/ppc64le",
+        "linux/s390x"
+      ],
+      "origin": "sha256:c7edf0379b7271ef1705dce258d2bb73820e299cc95559369e9f6fc3321639ec"
+    },
+    {
+      "id": "baseline/monitoring/Deployment/kps-kube-state-metrics/app/kube-state-metrics#image.platforms",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "linux/amd64",
+        "linux/arm/v7",
+        "linux/arm64",
+        "linux/ppc64le",
+        "linux/s390x"
+      ],
+      "origin": "sha256:42cfe3723a5f058171c627537fb57a3ea0f26e4380fa18555a95cb1a1b4cfc5b"
+    },
+    {
+      "id": "baseline/monitoring/Job/kps-kube-prometheus-stack-admission-create/app/create#image.platforms",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "linux/amd64",
+        "linux/arm64",
+        "linux/ppc64le",
+        "linux/riscv64",
+        "linux/s390x"
+      ],
+      "origin": "sha256:8009b04f9873f7279b5adee37fdd03b6a9aa7b6751d4f69fde2683010e41cd1f"
+    },
+    {
+      "id": "baseline/monitoring/Job/kps-kube-prometheus-stack-admission-patch/app/patch#image.platforms",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "linux/amd64",
+        "linux/arm64",
+        "linux/ppc64le",
+        "linux/riscv64",
+        "linux/s390x"
+      ],
+      "origin": "sha256:8009b04f9873f7279b5adee37fdd03b6a9aa7b6751d4f69fde2683010e41cd1f"
+    },
+    {
+      "id": "baseline/monitoring/Pod/kps-grafana-test/app/kps-test#helm.hook",
+      "type": "string",
+      "state": "known",
+      "value": "test",
+      "origin": "rendered.yaml#monitoring/Pod/kps-grafana-test"
+    },
+    {
+      "id": "candidate/monitoring/DaemonSet/kps-prometheus-node-exporter/app/node-exporter#image.platforms",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "linux/amd64",
+        "linux/arm/v7",
+        "linux/arm64",
+        "linux/ppc64le",
+        "linux/riscv64",
+        "linux/s390x"
+      ],
+      "origin": "sha256:8c9bac11973b94b59be88d6e11fee4429aa743c8846cdc75d65b18db33f6a106"
+    },
+    {
+      "id": "candidate/monitoring/Deployment/kps-grafana/app/grafana#image.platforms",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "linux/amd64",
+        "linux/arm/v7",
+        "linux/arm64"
+      ],
+      "origin": "sha256:540b8afb775bf34aefce417e4329039daa5d44b6f2fbda6881397b1b247ca7df"
+    },
+    {
+      "id": "candidate/monitoring/Deployment/kps-grafana/app/grafana-sc-dashboard#image.platforms",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "linux/amd64",
+        "linux/arm/v7",
+        "linux/arm64",
+        "linux/ppc64le",
+        "linux/riscv64",
+        "linux/s390x"
+      ],
+      "origin": "sha256:52d311dcedd587421a236c4d6c621f05614c40a51386e955e0699dca97ec0880"
+    },
+    {
+      "id": "candidate/monitoring/Deployment/kps-grafana/app/grafana-sc-datasources#image.platforms",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "linux/amd64",
+        "linux/arm/v7",
+        "linux/arm64",
+        "linux/ppc64le",
+        "linux/riscv64",
+        "linux/s390x"
+      ],
+      "origin": "sha256:52d311dcedd587421a236c4d6c621f05614c40a51386e955e0699dca97ec0880"
+    },
+    {
+      "id": "candidate/monitoring/Deployment/kps-kube-prometheus-stack-operator/app/kube-prometheus-stack#image.platforms",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "linux/amd64"
+      ],
+      "origin": "sha256:9c2490af910d58ec2abd77642d340e30bd5e2de5c80fd19ab4b49e28dc7bbb83"
+    },
+    {
+      "id": "candidate/monitoring/Deployment/kps-kube-state-metrics/app/kube-state-metrics#image.platforms",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "linux/amd64",
+        "linux/arm/v7",
+        "linux/arm64",
+        "linux/ppc64le",
+        "linux/s390x"
+      ],
+      "origin": "sha256:42cfe3723a5f058171c627537fb57a3ea0f26e4380fa18555a95cb1a1b4cfc5b"
+    },
+    {
+      "id": "candidate/monitoring/Job/kps-kube-prometheus-stack-admission-create/app/create#image.platforms",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "linux/amd64",
+        "linux/arm64",
+        "linux/ppc64le",
+        "linux/riscv64",
+        "linux/s390x"
+      ],
+      "origin": "sha256:8009b04f9873f7279b5adee37fdd03b6a9aa7b6751d4f69fde2683010e41cd1f"
+    },
+    {
+      "id": "candidate/monitoring/Job/kps-kube-prometheus-stack-admission-patch/app/patch#image.platforms",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "linux/amd64",
+        "linux/arm64",
+        "linux/ppc64le",
+        "linux/riscv64",
+        "linux/s390x"
+      ],
+      "origin": "sha256:8009b04f9873f7279b5adee37fdd03b6a9aa7b6751d4f69fde2683010e41cd1f"
+    },
+    {
+      "id": "candidate/monitoring/Pod/kps-grafana-test/app/kps-test#helm.hook",
+      "type": "string",
+      "state": "known",
+      "value": "test",
+      "origin": "rendered.yaml#monitoring/Pod/kps-grafana-test"
+    },
+    {
+      "id": "pool/general#platform",
+      "type": "string",
+      "state": "known",
+      "value": "linux/arm64",
+      "origin": "arm64.json#pools[0].platform"
+    }
+  ],
+  "results": [
+    {
+      "key": {
+        "subject": "monitoring/DaemonSet/kps-prometheus-node-exporter/app/node-exporter",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "PLATFORM_MATCH",
+      "evidenceRefs": [
+        "candidate/monitoring/DaemonSet/kps-prometheus-node-exporter/app/node-exporter#image.platforms",
+        "pool/general#platform"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "monitoring/Deployment/kps-grafana/app/grafana",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "PLATFORM_MATCH",
+      "evidenceRefs": [
+        "candidate/monitoring/Deployment/kps-grafana/app/grafana#image.platforms",
+        "pool/general#platform"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "monitoring/Deployment/kps-grafana/app/grafana-sc-dashboard",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "PLATFORM_MATCH",
+      "evidenceRefs": [
+        "candidate/monitoring/Deployment/kps-grafana/app/grafana-sc-dashboard#image.platforms",
+        "pool/general#platform"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "monitoring/Deployment/kps-grafana/app/grafana-sc-datasources",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "PLATFORM_MATCH",
+      "evidenceRefs": [
+        "candidate/monitoring/Deployment/kps-grafana/app/grafana-sc-datasources#image.platforms",
+        "pool/general#platform"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "monitoring/Deployment/kps-kube-prometheus-stack-operator/app/kube-prometheus-stack",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "fail",
+      "reasonCode": "PLATFORM_MISSING",
+      "evidenceRefs": [
+        "candidate/monitoring/Deployment/kps-kube-prometheus-stack-operator/app/kube-prometheus-stack#image.platforms",
+        "pool/general#platform"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "monitoring/Deployment/kps-kube-state-metrics/app/kube-state-metrics",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "PLATFORM_MATCH",
+      "evidenceRefs": [
+        "candidate/monitoring/Deployment/kps-kube-state-metrics/app/kube-state-metrics#image.platforms",
+        "pool/general#platform"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "monitoring/Job/kps-kube-prometheus-stack-admission-create/app/create",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "PLATFORM_MATCH",
+      "evidenceRefs": [
+        "candidate/monitoring/Job/kps-kube-prometheus-stack-admission-create/app/create#image.platforms",
+        "pool/general#platform"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "monitoring/Job/kps-kube-prometheus-stack-admission-patch/app/patch",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "PLATFORM_MATCH",
+      "evidenceRefs": [
+        "candidate/monitoring/Job/kps-kube-prometheus-stack-admission-patch/app/patch#image.platforms",
+        "pool/general#platform"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "monitoring/Pod/kps-grafana-test/app/kps-test",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "disposition": "inapplicable",
+      "reasonCode": "HELM_TEST_HOOK",
+      "evidenceRefs": [
+        "candidate/monitoring/Pod/kps-grafana-test/app/kps-test#helm.hook"
+      ],
+      "blockingPrerequisites": []
+    }
+  ],
+  "changes": [
+    {
+      "key": {
+        "subject": "monitoring/Deployment/kps-kube-prometheus-stack-operator/app/kube-prometheus-stack",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "from": "pass",
+      "to": "fail",
+      "evidenceRefs": [
+        "baseline/monitoring/Deployment/kps-kube-prometheus-stack-operator/app/kube-prometheus-stack#image.platforms",
+        "candidate/monitoring/Deployment/kps-kube-prometheus-stack-operator/app/kube-prometheus-stack#image.platforms"
+      ]
+    }
+  ],
+  "coverage": {
+    "pass": 7,
+    "fail": 1,
+    "unknown": 0,
+    "blocked": 0,
+    "inapplicable": 1,
+    "unassessed": [
+      {
+        "subject": "monitoring/Alertmanager.monitoring.coreos.com/kps-kube-prometheus-stack-alertmanager",
+        "location": "spec.image",
+        "reference": "quay.io/prometheus/alertmanager:v0.34.2"
+      },
+      {
+        "subject": "monitoring/Deployment/kps-kube-prometheus-stack-operator/app/kube-prometheus-stack",
+        "location": "args",
+        "reference": "quay.io/prometheus-operator/prometheus-config-reloader:v0.95.1"
+      },
+      {
+        "subject": "monitoring/Deployment/kps-kube-prometheus-stack-operator/app/kube-prometheus-stack",
+        "location": "args",
+        "reference": "quay.io/thanos/thanos:v0.42.5"
+      },
+      {
+        "subject": "monitoring/Prometheus.monitoring.coreos.com/kps-kube-prometheus-stack-prometheus",
+        "location": "spec.image",
+        "reference": "quay.io/prometheus/prometheus:v3.16.0-distroless"
+      }
+    ]
+  },
+  "gate": {
+    "strict": false,
+    "exitCode": 1
+  },
+  "errors": []
+}

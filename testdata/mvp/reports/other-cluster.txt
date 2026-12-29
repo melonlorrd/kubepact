@@ -1,0 +1,15 @@
+Unassessed images
+  monitoring/Alertmanager.monitoring.coreos.com/kps-kube-prometheus-stack-alertmanager spec.image quay.io/prometheus/alertmanager:v0.34.2
+  monitoring/Deployment/kps-kube-prometheus-stack-operator/app/kube-prometheus-stack args quay.io/prometheus-operator/prometheus-config-reloader:v0.95.1
+  monitoring/Deployment/kps-kube-prometheus-stack-operator/app/kube-prometheus-stack args quay.io/thanos/thanos:v0.42.5
+  monitoring/Prometheus.monitoring.coreos.com/kps-kube-prometheus-stack-prometheus spec.image quay.io/prometheus/prometheus:v3.16.0-distroless
+
+Assumptions
+  admissionUnchanged:image
+  tagsResolveToSuppliedDigests
+
+Compared       92.22.0 → 93.0.0
+Profile        lab-amd64, revision 1
+As of          2026-12-29T12:00:00Z
+Counts         pass 8, fail 0, unknown 0, blocked 0, inapplicable 1, unassessed 4
+Exit code      0 (default)

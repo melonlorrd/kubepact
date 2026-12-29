@@ -375,3 +375,65 @@ func TestInvalidProfiles(t *testing.T) {
 		t.Errorf("minimal profile: reader: %v", err)
 	}
 }
+
+func TestExpectedReports(t *testing.T) {
+	report := compile(t, "report.schema.json")
+	for _, f := range glob(t, "../testdata/mvp/reports/*.json") {
+		data, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := validate(t, report, data); err != nil {
+			t.Errorf("%s: schema: %v", f, err)
+		}
+		r, err := model.Decode(data)
+		if err != nil {
+			t.Errorf("%s: decode: %v", f, err)
+			continue
+		}
+		out, err := model.Encode(r)
+		if err != nil {
+			t.Errorf("%s: encode: %v", f, err)
+		} else if !bytes.Equal(out, data) {
+			t.Errorf("%s: re-encoded report differs", f)
+		}
+	}
+}
+
+func TestBrokenReportContainsDocExample(t *testing.T) {
+	var doc, got map[string]any
+	if err := json.Unmarshal(docExample(t), &doc); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile("../testdata/mvp/reports/broken.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(data, &got); err != nil {
+		t.Fatal(err)
+	}
+	docRun, gotRun := obj(doc["run"]), obj(got["run"])
+	for k, v := range docRun {
+		if k != "evaluatorID" && !reflect.DeepEqual(v, gotRun[k]) {
+			t.Errorf("run.%s: got %v, want %v", k, gotRun[k], v)
+		}
+	}
+	if !reflect.DeepEqual(doc["gate"], got["gate"]) || !reflect.DeepEqual(doc["errors"], got["errors"]) {
+		t.Error("gate or errors differ from the example")
+	}
+	contains := func(name string, want, have []any) {
+		for _, w := range want {
+			found := false
+			for _, h := range have {
+				found = found || reflect.DeepEqual(w, h)
+			}
+			if !found {
+				t.Errorf("%s: example entry missing: %v", name, w)
+			}
+		}
+	}
+	contains("facts", doc["facts"].([]any), got["facts"].([]any))
+	contains("results", doc["results"].([]any), got["results"].([]any))
+	contains("changes", doc["changes"].([]any), got["changes"].([]any))
+	contains("unassessed", obj(doc["coverage"])["unassessed"].([]any), obj(got["coverage"])["unassessed"].([]any))
+}
