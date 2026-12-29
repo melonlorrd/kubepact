@@ -461,8 +461,15 @@ func dump(in Inputs) string {
 		releases = append(releases, *in.Baseline)
 	}
 	for _, r := range releases {
+		for _, w := range r.Workloads {
+			fmt.Fprintf(&b, "%+v", w.Pod)
+			for _, c := range w.Containers {
+				fmt.Fprintf(&b, "%+v", c.Security)
+			}
+		}
 		for _, idx := range r.Indexes {
 			for _, e := range idx.Entries {
+				fmt.Fprintf(&b, "%+v", e)
 				if e.Platform != nil {
 					fmt.Fprintf(&b, "%+v", *e.Platform)
 				}
@@ -500,9 +507,11 @@ spec:
     metadata:
       annotations: {note: ` + marker + `}
     spec:
+      securityContext: {runAsNonRoot: true, runAsUser: 5, fsGroup: 7, seLinuxOptions: {user: ` + marker + `}}
       containers:
       - name: app
         image: a:1
+        securityContext: {runAsUser: 6, capabilities: {add: [` + marker + `]}}
         env:
         - {name: PASSWORD, value: ` + marker + `}
         - name: FROM_SECRET
@@ -570,6 +579,14 @@ func TestErrorsNeverContainInputValues(t *testing.T) {
 		"args element map":           pod("{name: a, image: b, args: [{" + m + ": x}]}"),
 		"args element number":        pod("{name: a, image: b, args: [5], env: [{name: x, value: " + m + "}]}"),
 		"duplicate container":        deploy("containers:\n- {name: " + m + ", image: a}\n- {name: " + m + ", image: a}\n"),
+		"pod context string":         deploy("securityContext: " + m + "\n" + podSpec),
+		"pod context user string":    deploy("securityContext: {runAsUser: " + m + "}\n" + podSpec),
+		"pod context user range":     deploy("securityContext: {runAsUser: 2147483648, seLinuxOptions: {user: " + m + "}}\n" + podSpec),
+		"pod context nonroot string": deploy("securityContext: {runAsNonRoot: " + m + "}\n" + podSpec),
+		"container context list":     pod("{name: a, image: b, securityContext: [" + m + "]}"),
+		"container context user":     pod("{name: a, image: b, securityContext: {runAsUser: -1, capabilities: {add: [" + m + "]}}}"),
+		"container context nonroot":  pod("{name: a, image: b, securityContext: {runAsNonRoot: {" + m + ": x}}}"),
+		"init context user":          deploy("initContainers:\n- {name: i, image: j, securityContext: {runAsUser: " + m + "}}\ncontainers:\n- {name: a, image: b}\n"),
 		"os string":                  deploy("os: " + m + "\n" + podSpec),
 		"nodeSelector value map":     deploy("nodeSelector: {kubernetes.io/os: {" + m + ": x}}\n" + podSpec),
 		"term scalar":                affinity(m),

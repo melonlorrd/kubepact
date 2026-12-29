@@ -21,13 +21,20 @@ type Workload struct {
 	Name       string
 	Hook       string
 	Placement  Placement
+	Pod        SecurityContext
 	Containers []Container
 }
 
 type Container struct {
-	Subject model.Subject
-	Image   string
-	Args    []string
+	Subject  model.Subject
+	Image    string
+	Args     []string
+	Security SecurityContext
+}
+
+type SecurityContext struct {
+	RunAsNonRoot *bool
+	RunAsUser    *int64
 }
 
 type Placement struct {
@@ -388,6 +395,9 @@ func (p *parser) workload(v any, path string, w Workload) error {
 	if w.Placement, err = p.placement(spec, spath); err != nil {
 		return err
 	}
+	if w.Pod, err = p.securityContext(spec, spath); err != nil {
+		return err
+	}
 	names := map[string]bool{}
 	for _, c := range []struct{ key, class string }{
 		{"containers", model.ClassApp}, {"initContainers", model.ClassInit},
@@ -420,6 +430,10 @@ func (p *parser) workload(v any, path string, w Workload) error {
 			if err != nil {
 				return err
 			}
+			security, err := p.securityContext(item, ipath)
+			if err != nil {
+				return err
+			}
 			subject := model.Subject{Namespace: w.Namespace, Kind: w.Kind, Name: w.Name, Class: c.class, Container: name}
 			if subject.Validate() != nil {
 				return p.fail(ipath, "invalid subject")
@@ -428,11 +442,55 @@ func (p *parser) workload(v any, path string, w Workload) error {
 				return p.fail(join(ipath, "name"), "duplicate container name")
 			}
 			names[name] = true
-			w.Containers = append(w.Containers, Container{Subject: subject, Image: image, Args: args})
+			w.Containers = append(w.Containers, Container{Subject: subject, Image: image, Args: args, Security: security})
 		}
 	}
 	p.workloads = append(p.workloads, w)
 	return nil
+}
+
+func (p *parser) securityContext(m any, path string) (SecurityContext, error) {
+	var sc SecurityContext
+	ctx, ok, err := p.object(m, path, "securityContext")
+	if err != nil || !ok {
+		return sc, err
+	}
+	cpath := join(path, "securityContext")
+	if v, ok := get(ctx, "runAsNonRoot"); ok {
+		b, isBool := v.(bool)
+		if !isBool {
+			return sc, p.fail(join(cpath, "runAsNonRoot"), "want a boolean")
+		}
+		sc.RunAsNonRoot = &b
+	}
+	if v, ok := get(ctx, "runAsUser"); ok {
+		uid, valid := userID(v)
+		if !valid {
+			return sc, p.fail(join(cpath, "runAsUser"), fmt.Sprintf("want an integer from 0 to %d", maxUserID))
+		}
+		sc.RunAsUser = &uid
+	}
+	return sc, nil
+}
+
+const maxUserID = 1<<31 - 1
+
+func userID(v any) (int64, bool) {
+	var n int64
+	switch t := v.(type) {
+	case int:
+		n = int64(t)
+	case int64:
+		n = t
+	case uint64:
+		if t > maxUserID {
+			return 0, false
+		}
+		n = int64(t)
+	default:
+		return 0, false
+	}
+	return n, n >= 0 && n <= maxUserID
 }
 
 func (p *parser) placement(spec any, spath string) (Placement, error) {

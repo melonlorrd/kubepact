@@ -70,7 +70,7 @@ kubepact check <candidate-dir> --baseline <baseline-dir> --profile <file> \
 - An unsupported option or value exits 3. An empty `--baseline` value is unsupported, so an unset CI variable cannot silently disable the comparison.
 - `--as-of` takes an RFC 3339 time ending in `Z`. The default is the start time in whole seconds.
 - Exit 3 leaves stdout empty in both formats and prints one error on stderr. A failed run may not know the release or profile identity that a report requires.
-- A release directory contains `release.json`, `rendered.yaml`, the index files and, once task 9 is done, the image blobs. [Inputs](spec/inputs.md#release-manifest) defines the format.
+- A release directory contains `release.json`, `rendered.yaml`, the index files and optional image blobs. [Inputs](spec/inputs.md#release-manifest) defines the format.
 - Artifact collection happens before the check, in a separate script with network access.
 
 ## Decision table
@@ -345,7 +345,7 @@ Tasks are sequential. Each ends with passing tests.
 Tasks 1–7 are done. They delivered the command, the comparison, the reports, `oci.platform` and the boundary tests.
 
 8. **Fixtures.** Done. Extend `lab/collect.sh`, collect the Dex releases and write `testdata/nonroot/cases.json`. No checker code changes.
-9. **Readers.** Read the security context fields and the [image blobs](spec/inputs.md#image-blobs). Extend the release schema. A digest mismatch, malformed blob or invalid field exits 3.
+9. **Readers.** Done. Read the security context fields and the [image blobs](spec/inputs.md#image-blobs). Extend the release schema. A digest mismatch, malformed blob or invalid field exits 3.
 10. **Resolver.** Produce the security context and image user facts, with boolean and integer fact types. Cover rows 1–5 and 8–10, every supported workload kind and init containers.
 11. **Rule and reports.** Add the Rego rule for rows 6, 7 and 11–14, and the terminal block. Match every outcome and exit code in both `cases.json` files. Add the expected reports.
 12. **Boundaries.** Run the existing boundary tests on the non-root cases as well.

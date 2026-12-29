@@ -63,11 +63,29 @@ func TestFixturesValidate(t *testing.T) {
 			t.Errorf("%s: %v", f, err)
 		}
 	}
-	release := compile(t, "release.schema.json")
-	for _, f := range glob(t, "../testdata/mvp/releases/*/release.json") {
+	for _, f := range glob(t, "../testdata/nonroot/profiles/*.json") {
 		data, _ := os.ReadFile(f)
-		if err := validate(t, release, data); err != nil {
+		if err := validate(t, profile, data); err != nil {
 			t.Errorf("%s: %v", f, err)
+		}
+	}
+	release := compile(t, "release.schema.json")
+	for _, pattern := range []string{"../testdata/mvp/releases/*/release.json", "../testdata/nonroot/releases/*/release.json"} {
+		for _, f := range glob(t, pattern) {
+			data, _ := os.ReadFile(f)
+			if err := validate(t, release, data); err != nil {
+				t.Errorf("%s: %v", f, err)
+			}
+		}
+	}
+}
+
+func TestNonrootFixturesRead(t *testing.T) {
+	for _, release := range glob(t, "../testdata/nonroot/releases/*") {
+		for _, profile := range glob(t, "../testdata/nonroot/profiles/*.json") {
+			if _, err := input.Read(release, "", profile); err != nil {
+				t.Errorf("%s %s: %v", release, profile, err)
+			}
 		}
 	}
 }
@@ -291,6 +309,10 @@ func TestInvalidReleases(t *testing.T) {
 		"short digest":   func(m map[string]any) { first(m["images"])["digest"] = "sha256:abc" },
 		"sha512 digest":  func(m map[string]any) { first(m["images"])["digest"] = "sha512:" + strings.Repeat("a", 64) },
 		"empty revision": func(m map[string]any) { m["revision"] = "" },
+		"empty blobs":    func(m map[string]any) { m["blobs"] = "" },
+		"null blobs":     func(m map[string]any) { m["blobs"] = nil },
+		"number blobs":   func(m map[string]any) { m["blobs"] = 5 },
+		"list blobs":     func(m map[string]any) { m["blobs"] = []string{"blobs"} },
 	}
 	for name, f := range tests {
 		m := base()

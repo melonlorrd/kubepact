@@ -27,6 +27,7 @@ type releaseFile struct {
 	Manifests  string      `json:"manifests"`
 	Namespace  string      `json:"namespace"`
 	Images     []imageFile `json:"images"`
+	Blobs      string      `json:"blobs,omitempty"`
 }
 
 type imageFile struct {
@@ -35,7 +36,7 @@ type imageFile struct {
 	Digest    string `json:"digest"`
 }
 
-func readRelease(dir string, objects *int) (Release, error) {
+func readRelease(dir string, platform Platform, objects *int) (Release, error) {
 	root, err := os.OpenRoot(dir)
 	if err != nil {
 		return Release{}, err
@@ -66,6 +67,10 @@ func readRelease(dir string, objects *int) (Release, error) {
 		return Release{}, fmt.Errorf("%s: %w", f.Manifests, err)
 	}
 
+	blobs, err := openBlobs(root, f.Blobs, read)
+	if err != nil {
+		return Release{}, fmt.Errorf("release.json: blobs: %s: %w", f.Blobs, err)
+	}
 	indexes := make(map[string]Index, len(f.Images))
 	for i, img := range f.Images {
 		raw, err := read(img.Index)
@@ -78,6 +83,9 @@ func readRelease(dir string, objects *int) (Release, error) {
 		idx, err := parseIndex(raw, img.Digest)
 		if err != nil {
 			return Release{}, fmt.Errorf("%s: %w", img.Index, err)
+		}
+		if err := blobs.fill(&idx, platform, img.Index); err != nil {
+			return Release{}, err
 		}
 		indexes[img.Reference] = idx
 	}

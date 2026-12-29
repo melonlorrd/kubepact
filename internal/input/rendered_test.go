@@ -51,16 +51,127 @@ func TestWorkloadKinds(t *testing.T) {
 			want := []Workload{{
 				Namespace: "rel", Kind: tt.kind, Name: "w", Hook: "test",
 				Containers: []Container{
-					{model.Subject{Namespace: "rel", Kind: tt.kind, Name: "w", Class: "app", Container: "app"},
-						"reg.example/app:1", []string{"--a", "--b=quay.io/x/y:1"}},
-					{model.Subject{Namespace: "rel", Kind: tt.kind, Name: "w", Class: "init", Container: "setup"},
-						"reg.example/setup:1", []string{}},
+					{Subject: model.Subject{Namespace: "rel", Kind: tt.kind, Name: "w", Class: "app", Container: "app"},
+						Image: "reg.example/app:1", Args: []string{"--a", "--b=quay.io/x/y:1"}},
+					{Subject: model.Subject{Namespace: "rel", Kind: tt.kind, Name: "w", Class: "init", Container: "setup"},
+						Image: "reg.example/setup:1", Args: []string{}},
 				},
 			}}
 			if !reflect.DeepEqual(ws, want) || len(objs) != 0 {
 				t.Errorf("got %+v %+v\nwant %+v", ws, objs, want)
 			}
 		})
+	}
+}
+
+func contextSpec(pod, container, init string) string {
+	spec := "containers:\n- name: app\n  image: a\n"
+	if container != "" {
+		spec += "  securityContext: " + container + "\n"
+	}
+	spec += "initContainers:\n- name: setup\n  image: b\n"
+	if init != "" {
+		spec += "  securityContext: " + init + "\n"
+	}
+	if pod != "" {
+		spec += "securityContext: " + pod + "\n"
+	}
+	return spec
+}
+
+func TestSecurityContextKinds(t *testing.T) {
+	yes, no, uid, root, top := true, false, int64(1001), int64(0), int64(2147483647)
+	for _, tt := range []struct{ apiVersion, kind string }{
+		{"v1", "Pod"}, {"apps/v1", "Deployment"}, {"apps/v1", "StatefulSet"},
+		{"apps/v1", "DaemonSet"}, {"batch/v1", "Job"}, {"batch/v1", "CronJob"},
+	} {
+		t.Run(tt.kind, func(t *testing.T) {
+			spec := contextSpec("{runAsNonRoot: false, runAsUser: 0}", "{runAsNonRoot: true, runAsUser: 1001}", "{runAsUser: 2147483647}")
+			ws, _, err := parse(t, workloadDoc(tt.apiVersion, tt.kind, spec))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got, want := ws[0].Pod, (SecurityContext{RunAsNonRoot: &no, RunAsUser: &root}); !reflect.DeepEqual(got, want) {
+				t.Errorf("pod %+v", got)
+			}
+			if got, want := ws[0].Containers[0].Security, (SecurityContext{RunAsNonRoot: &yes, RunAsUser: &uid}); !reflect.DeepEqual(got, want) {
+				t.Errorf("container %+v", got)
+			}
+			if got, want := ws[0].Containers[1].Security, (SecurityContext{RunAsUser: &top}); !reflect.DeepEqual(got, want) {
+				t.Errorf("init container %+v", got)
+			}
+		})
+	}
+}
+
+func TestSecurityContextValues(t *testing.T) {
+	yes, no, uid, root := true, false, int64(1001), int64(0)
+	tests := []struct {
+		name, ctx string
+		want      SecurityContext
+	}{
+		{"absent", "", SecurityContext{}},
+		{"null", "null", SecurityContext{}},
+		{"empty", "{}", SecurityContext{}},
+		{"null fields", "{runAsNonRoot: null, runAsUser: null}", SecurityContext{}},
+		{"other fields ignored", "{runAsGroup: 5, privileged: true, seccompProfile: {type: x}}", SecurityContext{}},
+		{"false", "{runAsNonRoot: false}", SecurityContext{RunAsNonRoot: &no}},
+		{"true", "{runAsNonRoot: true}", SecurityContext{RunAsNonRoot: &yes}},
+		{"zero", "{runAsUser: 0}", SecurityContext{RunAsUser: &root}},
+		{"uid", "{runAsUser: 1001}", SecurityContext{RunAsUser: &uid}},
+		{"hex uid", "{runAsUser: 0x3E9}", SecurityContext{RunAsUser: &uid}},
+	}
+	for _, tt := range tests {
+		for _, level := range []string{"pod", "container"} {
+			spec := contextSpec(tt.ctx, "", "")
+			if level == "container" {
+				spec = contextSpec("", tt.ctx, "")
+			}
+			ws, _, err := parse(t, workloadDoc("apps/v1", "Deployment", spec))
+			if err != nil {
+				t.Errorf("%s %s: %v", tt.name, level, err)
+				continue
+			}
+			got, other := ws[0].Pod, ws[0].Containers[0].Security
+			if level == "container" {
+				got, other = other, got
+			}
+			if !reflect.DeepEqual(got, tt.want) || other != (SecurityContext{}) {
+				t.Errorf("%s %s: got %+v, other level %+v", tt.name, level, got, other)
+			}
+		}
+	}
+}
+
+func TestSecurityContextErrors(t *testing.T) {
+	tests := []struct{ name, ctx, want string }{
+		{"string", "x", "securityContext: want an object"},
+		{"list", "[]", "securityContext: want an object"},
+		{"number", "5", "securityContext: want an object"},
+		{"bool", "true", "securityContext: want an object"},
+		{"runAsNonRoot string", `{runAsNonRoot: "true"}`, "runAsNonRoot: want a boolean"},
+		{"runAsNonRoot number", "{runAsNonRoot: 1}", "runAsNonRoot: want a boolean"},
+		{"runAsNonRoot unquoted word", "{runAsNonRoot: yes}", "runAsNonRoot: want a boolean"},
+		{"runAsNonRoot list", "{runAsNonRoot: []}", "runAsNonRoot: want a boolean"},
+		{"negative", "{runAsUser: -1}", "runAsUser: want an integer from 0 to 2147483647"},
+		{"too large", "{runAsUser: 2147483648}", "runAsUser: want an integer from 0 to 2147483647"},
+		{"beyond int64", "{runAsUser: 18446744073709551615}", "runAsUser: want an integer"},
+		{"float", "{runAsUser: 1.5}", "runAsUser: want an integer"},
+		{"whole float", "{runAsUser: 1e3}", "runAsUser: want an integer"},
+		{"string", `{runAsUser: "1001"}`, "runAsUser: want an integer"},
+		{"bool", "{runAsUser: true}", "runAsUser: want an integer"},
+		{"list", "{runAsUser: [1]}", "runAsUser: want an integer"},
+	}
+	for _, tt := range tests {
+		for _, level := range []string{"pod", "container", "init"} {
+			spec := map[string]string{
+				"pod": contextSpec(tt.ctx, "", ""), "container": contextSpec("", tt.ctx, ""), "init": contextSpec("", "", tt.ctx),
+			}[level]
+			ws, objs, err := parse(t, workloadDoc("batch/v1", "CronJob", spec))
+			if err == nil || !strings.Contains(err.Error(), tt.want) || ws != nil || objs != nil {
+				t.Errorf("%s %s: error = %v", tt.name, level, err)
+			}
+		}
 	}
 }
 
@@ -491,6 +602,9 @@ func FuzzParseRendered(f *testing.F) {
 		configMap("a") + "---\n" + configMap("a"),
 		"a: &a [x]\nb: [*a, *a]\n", "a: [\n", "---\n---\n", "",
 		configMap("c") + "data: " + marker + "\n",
+		workloadDoc("apps/v1", "Deployment", contextSpec("{runAsNonRoot: false, runAsUser: 0}", "{runAsNonRoot: true, runAsUser: 1001}", "null")),
+		workloadDoc("v1", "Pod", contextSpec("{runAsUser: 2147483648}", "{runAsNonRoot: 1}", "{runAsUser: 1.5}")),
+		workloadDoc("batch/v1", "Job", contextSpec("x", "[]", "{runAsUser: "+marker+"}")),
 	} {
 		f.Add([]byte(s))
 	}
@@ -513,6 +627,9 @@ func FuzzParseRendered(f *testing.F) {
 			for _, c := range w.Containers {
 				if err := c.Subject.Validate(); err != nil || c.Image == "" {
 					t.Fatalf("invalid container %+v", c)
+				}
+				if u := c.Security.RunAsUser; u != nil && (*u < 0 || *u > maxUserID) {
+					t.Fatalf("user out of range: %d", *u)
 				}
 			}
 		}

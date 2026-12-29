@@ -9,6 +9,7 @@
     "revision": {"type": "string", "minLength": 1},
     "manifests": {"type": "string", "minLength": 1},
     "namespace": {"type": "string", "minLength": 1},
+    "blobs": {"type": "string", "minLength": 1},
     "images": {
       "type": "array",
       "items": {

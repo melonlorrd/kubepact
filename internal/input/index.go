@@ -15,6 +15,8 @@ type Index struct {
 
 type Entry struct {
 	Platform *Platform
+	Digest   string
+	Image    Image
 }
 
 type Platform struct {
@@ -64,8 +66,9 @@ func parseEntry(raw any) (Entry, error) {
 	if !ok {
 		return Entry{}, errors.New("want an object")
 	}
+	digest, _ := m["digest"].(string)
 	if m["platform"] == nil {
-		return Entry{}, nil
+		return Entry{Digest: digest}, nil
 	}
 	pm, ok := m["platform"].(map[string]any)
 	if !ok {
@@ -83,7 +86,7 @@ func parseEntry(raw any) (Entry, error) {
 		fields[i] = s
 	}
 	if fields[0] == "" || fields[1] == "" {
-		return Entry{}, nil
+		return Entry{Digest: digest}, nil
 	}
-	return Entry{Platform: &Platform{OS: fields[0], Architecture: fields[1], Variant: fields[2]}}, nil
+	return Entry{Platform: &Platform{OS: fields[0], Architecture: fields[1], Variant: fields[2]}, Digest: digest}, nil
 }

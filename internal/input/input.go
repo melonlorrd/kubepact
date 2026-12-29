@@ -6,6 +6,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"strings"
 )
 
 const (
@@ -25,14 +26,16 @@ func Read(candidateDir, baselineDir, profilePath string) (Inputs, error) {
 	if err != nil {
 		return Inputs{}, err
 	}
+	os, arch, _ := strings.Cut(profile.Pool.Platform, "/")
+	platform := Platform{OS: os, Architecture: arch}
 	objects := 0
-	candidate, err := readRelease(candidateDir, &objects)
+	candidate, err := readRelease(candidateDir, platform, &objects)
 	if err != nil {
 		return Inputs{}, fmt.Errorf("%s: %w", candidateDir, err)
 	}
 	in := Inputs{Profile: profile, Candidate: candidate}
 	if baselineDir != "" {
-		baseline, err := readRelease(baselineDir, &objects)
+		baseline, err := readRelease(baselineDir, platform, &objects)
 		if err != nil {
 			return Inputs{}, fmt.Errorf("%s: %w", baselineDir, err)
 		}
