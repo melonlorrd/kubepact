@@ -30,6 +30,7 @@ type Container struct {
 	Image    string
 	Args     []string
 	Security SecurityContext
+	Mounts   []Mount
 }
 
 type SecurityContext struct {
@@ -398,6 +399,19 @@ func (p *parser) workload(v any, path string, w Workload) error {
 	if w.Pod, err = p.securityContext(spec, spath); err != nil {
 		return err
 	}
+	vols, err := p.volumes(spec, spath)
+	if err != nil {
+		return err
+	}
+	if w.Kind == "StatefulSet" {
+		top, tpath, err := p.descend(v, path, "spec")
+		if err != nil {
+			return err
+		}
+		if err := p.claimTemplates(top, tpath, w.Name, vols); err != nil {
+			return err
+		}
+	}
 	names := map[string]bool{}
 	for _, c := range []struct{ key, class string }{
 		{"containers", model.ClassApp}, {"initContainers", model.ClassInit},
@@ -434,6 +448,10 @@ func (p *parser) workload(v any, path string, w Workload) error {
 			if err != nil {
 				return err
 			}
+			mounts, err := p.mounts(item, ipath, vols)
+			if err != nil {
+				return err
+			}
 			subject := model.Subject{Namespace: w.Namespace, Kind: w.Kind, Name: w.Name, Class: c.class, Container: name}
 			if subject.Validate() != nil {
 				return p.fail(ipath, "invalid subject")
@@ -442,7 +460,7 @@ func (p *parser) workload(v any, path string, w Workload) error {
 				return p.fail(join(ipath, "name"), "duplicate container name")
 			}
 			names[name] = true
-			w.Containers = append(w.Containers, Container{Subject: subject, Image: image, Args: args, Security: security})
+			w.Containers = append(w.Containers, Container{Subject: subject, Image: image, Args: args, Security: security, Mounts: mounts})
 		}
 	}
 	p.workloads = append(p.workloads, w)

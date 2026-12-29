@@ -449,6 +449,9 @@ spec:
       - name: app
         image: a:1
         securityContext: {runAsUser: 6, capabilities: {add: [` + marker + `]}}
+        volumeMounts:
+        - {name: v, mountPath: /v, subPathExpr: ` + marker + `}
+        - {name: c, mountPath: /c}
         env:
         - {name: PASSWORD, value: ` + marker + `}
         - name: FROM_SECRET
@@ -456,6 +459,8 @@ spec:
       volumes:
       - name: v
         secret: {secretName: ` + marker + `}
+      - name: c
+        csi: {driver: d, volumeAttributes: {key: ` + marker + `}}
 ---
 apiVersion: example.io/v1
 kind: Thing
@@ -533,6 +538,28 @@ func TestErrorsNeverContainInputValues(t *testing.T) {
 		"list item scalar":           "apiVersion: v1\nkind: List\nitems: [" + m + "]\n",
 		"list item without name":     "apiVersion: v1\nkind: List\nitems:\n- {apiVersion: v1, kind: ConfigMap, data: {k: " + m + "}}\n",
 		"spec is a secret scalar":    "apiVersion: apps/v1\nkind: Deployment\nmetadata: {name: w}\nspec: " + m + "\n",
+		"volumes string":             deploy("containers:\n- {name: a, image: b}\nvolumes: " + m + "\n"),
+		"volume scalar":              deploy("containers:\n- {name: a, image: b}\nvolumes: [" + m + "]\n"),
+		"volume name map":            deploy("containers:\n- {name: a, image: b}\nvolumes: [{name: {" + m + ": x}}]\n"),
+		"duplicate volume":           deploy("containers:\n- {name: a, image: b}\nvolumes: [{name: " + m + "}, {name: " + m + "}]\n"),
+		"claim string":               deploy("containers:\n- {name: a, image: b}\nvolumes: [{name: v, persistentVolumeClaim: " + m + "}]\n"),
+		"claim name invalid":         deploy("containers:\n- {name: a, image: b}\nvolumes: [{name: v, persistentVolumeClaim: {claimName: " + m + "}}]\n"),
+		"claim name map":             deploy("containers:\n- {name: a, image: b}\nvolumes: [{name: v, persistentVolumeClaim: {claimName: {" + m + ": x}}}]\n"),
+		"template string":            strings.Replace(workloadDoc("apps/v1", "StatefulSet", podSpec), "spec:\n", "spec:\n  volumeClaimTemplates: "+m+"\n", 1),
+		"template name invalid":      strings.Replace(workloadDoc("apps/v1", "StatefulSet", podSpec), "spec:\n", "spec:\n  volumeClaimTemplates: [{metadata: {name: "+m+"}}]\n", 1),
+		"template name map":          strings.Replace(workloadDoc("apps/v1", "StatefulSet", podSpec), "spec:\n", "spec:\n  volumeClaimTemplates: [{metadata: {name: {"+m+": x}}}]\n", 1),
+		"mounts string":              pod("{name: a, image: b, volumeMounts: " + m + "}"),
+		"mount name unknown":         pod("{name: a, image: b, volumeMounts: [{name: " + m + ", mountPath: /d}]}"),
+		"mount name map":             pod("{name: a, image: b, volumeMounts: [{name: {" + m + ": x}, mountPath: /d}]}"),
+		"mount path map":             deploy("containers:\n- {name: a, image: b, volumeMounts: [{name: v, mountPath: {" + m + ": x}}]}\nvolumes: [{name: v}]\n"),
+		"duplicate mount path":       deploy("containers:\n- {name: a, image: b, volumeMounts: [{name: v, mountPath: /" + m + "}, {name: v, mountPath: /" + m + "/}]}\nvolumes: [{name: v}]\n"),
+		"subPath map":                deploy("containers:\n- {name: a, image: b, volumeMounts: [{name: v, mountPath: /d, subPath: {" + m + ": x}}]}\nvolumes: [{name: v}]\n"),
+		"subPath absolute":           deploy("containers:\n- {name: a, image: b, volumeMounts: [{name: v, mountPath: /d, subPath: /" + m + "}]}\nvolumes: [{name: v}]\n"),
+		"subPath parent":             deploy("containers:\n- {name: a, image: b, volumeMounts: [{name: v, mountPath: /d, subPath: " + m + "/..}]}\nvolumes: [{name: v}]\n"),
+		"subPathExpr list":           deploy("containers:\n- {name: a, image: b, volumeMounts: [{name: v, mountPath: /d, subPathExpr: [" + m + "]}]}\nvolumes: [{name: v}]\n"),
+		"subPathExpr parent":         deploy("containers:\n- {name: a, image: b, volumeMounts: [{name: v, mountPath: /d, subPathExpr: " + m + "/..}]}\nvolumes: [{name: v}]\n"),
+		"subPath conflict":           deploy("containers:\n- {name: a, image: b, volumeMounts: [{name: v, mountPath: /d, subPath: " + m + ", subPathExpr: " + m + "}]}\nvolumes: [{name: v}]\n"),
+		"init mount name unknown":    deploy("initContainers:\n- {name: i, image: j, volumeMounts: [{name: " + m + ", mountPath: /d}]}\ncontainers:\n- {name: a, image: b}\n"),
 		"template is a secret value": "apiVersion: apps/v1\nkind: Deployment\nmetadata: {name: w}\nspec: {template: " + m + "}\n",
 	}
 	for name, doc := range docs {

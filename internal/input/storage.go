@@ -1,0 +1,154 @@
+package input
+
+import (
+	"path"
+	"regexp"
+	"slices"
+	"strings"
+)
+
+type Mount struct {
+	Path   string
+	Claim  string  // empty for every other volume type
+	Folder *string // nil when set by subPathExpr
+}
+
+var claimName = regexp.MustCompile(`^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$`)
+
+// volumes maps a volume name to its claim, empty when the volume has none.
+type volumes map[string]string
+
+func (p *parser) volumes(spec any, spath string) (volumes, error) {
+	vols := volumes{}
+	list, _, err := p.list(spec, spath, "volumes")
+	if err != nil {
+		return nil, err
+	}
+	for i, item := range list {
+		ipath := index(join(spath, "volumes"), i)
+		if !isMap(item) {
+			return nil, p.fail(ipath, "want an object")
+		}
+		name, err := p.text(item, ipath, "name")
+		if err != nil {
+			return nil, err
+		}
+		if _, dup := vols[name]; dup {
+			return nil, p.fail(join(ipath, "name"), "duplicate volume name")
+		}
+		vols[name] = ""
+		source, ok, err := p.object(item, ipath, "persistentVolumeClaim")
+		if err != nil {
+			return nil, err
+		}
+		if !ok {
+			continue
+		}
+		claimPath := join(ipath, "persistentVolumeClaim")
+		claim, err := p.text(source, claimPath, "claimName")
+		if err != nil {
+			return nil, err
+		}
+		if !claimName.MatchString(claim) {
+			return nil, p.fail(join(claimPath, "claimName"), "invalid name")
+		}
+		vols[name] = claim
+	}
+	return vols, nil
+}
+
+func (p *parser) claimTemplates(statefulSet any, spath, owner string, vols volumes) error {
+	list, _, err := p.list(statefulSet, spath, "volumeClaimTemplates")
+	if err != nil {
+		return err
+	}
+	seen := map[string]bool{}
+	for i, item := range list {
+		ipath := index(join(spath, "volumeClaimTemplates"), i)
+		if !isMap(item) {
+			return p.fail(ipath, "want an object")
+		}
+		meta, mpath, err := p.descend(item, ipath, "metadata")
+		if err != nil {
+			return err
+		}
+		name, err := p.text(meta, mpath, "name")
+		if err != nil {
+			return err
+		}
+		if !claimName.MatchString(name) {
+			return p.fail(join(mpath, "name"), "invalid name")
+		}
+		if seen[name] {
+			return p.fail(join(mpath, "name"), "duplicate claim template name")
+		}
+		seen[name] = true
+		vols[name] = name + "-" + owner + "-*"
+	}
+	return nil
+}
+
+func (p *parser) mounts(container any, cpath string, vols volumes) ([]Mount, error) {
+	list, _, err := p.list(container, cpath, "volumeMounts")
+	if err != nil {
+		return nil, err
+	}
+	var mounts []Mount
+	paths := map[string]bool{}
+	for i, item := range list {
+		ipath := index(join(cpath, "volumeMounts"), i)
+		if !isMap(item) {
+			return nil, p.fail(ipath, "want an object")
+		}
+		name, err := p.text(item, ipath, "name")
+		if err != nil {
+			return nil, err
+		}
+		mountPath, err := p.text(item, ipath, "mountPath")
+		if err != nil {
+			return nil, err
+		}
+		claim, found := vols[name]
+		if !found {
+			return nil, p.fail(join(ipath, "name"), "volume not found")
+		}
+		subPath, _, err := p.str(item, ipath, "subPath")
+		if err != nil {
+			return nil, err
+		}
+		expr, _, err := p.str(item, ipath, "subPathExpr")
+		if err != nil {
+			return nil, err
+		}
+		if err := p.relative(subPath, join(ipath, "subPath")); err != nil {
+			return nil, err
+		}
+		if err := p.relative(expr, join(ipath, "subPathExpr")); err != nil {
+			return nil, err
+		}
+		if subPath != "" && expr != "" {
+			return nil, p.fail(join(ipath, "subPathExpr"), "conflicts with subPath")
+		}
+		m := Mount{Path: path.Clean("/" + mountPath), Claim: claim}
+		if paths[m.Path] {
+			return nil, p.fail(join(ipath, "mountPath"), "duplicate mount path")
+		}
+		paths[m.Path] = true
+		if expr == "" {
+			folder := path.Clean("/" + subPath)
+			m.Folder = &folder
+		}
+		mounts = append(mounts, m)
+	}
+	return mounts, nil
+}
+
+func (p *parser) relative(value, field string) error {
+	switch {
+	case strings.HasPrefix(value, "/"):
+		return p.fail(field, "must be a relative path")
+	case slices.Contains(strings.Split(value, "/"), ".."):
+		return p.fail(field, "must not contain '..'")
+	}
+	return nil
+}

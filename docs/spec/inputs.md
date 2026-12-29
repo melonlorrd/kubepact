@@ -76,6 +76,26 @@ The optional `release.json` field `blobs` names a directory with raw image manif
 - Only blobs reachable for the pool are read. Only the user is retained from an image config. Environment values, labels, commands and history are discarded.
 - Each blob is subject to the [input limits](../testing/performance.md#input-limits).
 
+### Persistent storage
+
+The reader keeps the data that [storage continuity](../mvp.md#storage-continuity) compares, for every workload kind.
+
+- Pod volumes: `spec.volumes` of the pod spec. A volume with `persistentVolumeClaim` has the claim `claimName`. Every other volume type, including `ephemeral` and `emptyDir`, has no claim, and nothing inside it is read or kept.
+- Claim templates: `spec.volumeClaimTemplates` of a StatefulSet. The claim is written `<template>-<statefulset>-*`. A template replaces a pod volume with the same name. Other kinds ignore the field.
+- Mounts: `volumeMounts` of every container and init container, in manifest order. Each mount keeps its path, its claim and its folder. `volumeDevices` is not read.
+- Path: `path.Clean("/" + mountPath)`, so a relative path resolves against `/`.
+- Folder: `/` for an unset or empty `subPath`, otherwise `path.Clean("/" + subPath)`. A non-empty `subPathExpr` leaves the folder unset and its text is discarded. An empty one is ignored.
+
+A tool error (exit 3) with the field path results from:
+
+- a volume or claim template without a name, or with a duplicate name
+- a `persistentVolumeClaim` without `claimName`
+- a `claimName` or template name outside `^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$`
+- a mount without `name` or `mountPath`, or with a `name` that matches no volume or claim template
+- two mounts of one container with the same path
+- a non-empty `subPath` together with a non-empty `subPathExpr`
+- an absolute `subPath` or `subPathExpr`, or one with a `..` element
+
 ### Layout example
 
 The following complete manifest uses a layout and a placeholder digest. A mutable image tag supports only conditional conclusions until delivery is bound to the verified digest.

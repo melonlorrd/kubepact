@@ -466,7 +466,7 @@ Tasks 15–20 add `storage.continuity`:
 
 15. **Scope.** Done. Define the [decision table](#storage-decision-table), the cases, the results and the limits.
 16. **Storage fixtures.** Done. Extend `lab/collect.sh`, render the charts and write `testdata/storage/cases.json`. No checker code changes.
-17. **Storage reader.** Read claims, claim templates and volume mounts, including `subPath` and `subPathExpr`. An invalid field exits 3.
+17. **Storage reader.** Done. Read claims, claim templates and volume mounts, including `subPath` and `subPathExpr`. An invalid field exits 3.
 18. **Storage rule.** Produce the facts, add the Rego rule and evaluate the pair of releases. Cover every row and every supported workload kind.
 19. **Storage reports.** Add the terminal block, extend the report schema and match every case. Add the expected reports. Repeat the boundary tests on the storage cases.
 20. **Storage lab.** Record predictions for `nexus3` and `pgadmin4`, then perform both upgrades in fresh VMs.
