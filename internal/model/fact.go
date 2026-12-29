@@ -7,11 +7,14 @@ import (
 	"fmt"
 	"io"
 	"slices"
+	"strconv"
 )
 
 const (
 	TypeString     = "string"
 	TypeStringList = "string list"
+	TypeBoolean    = "boolean"
+	TypeInteger    = "integer"
 )
 
 type Fact struct {
@@ -20,10 +23,28 @@ type Fact struct {
 	state  State
 	text   string
 	list   []string
+	flag   bool
+	number int64
 	origin string
 }
 
-func validType(t string) bool { return t == TypeString || t == TypeStringList }
+func validType(t string) bool {
+	return slices.Contains([]string{TypeString, TypeStringList, TypeBoolean, TypeInteger}, t)
+}
+
+func NewBool(id string, value bool, origin string) (Fact, error) {
+	if id == "" || origin == "" {
+		return Fact{}, errors.New("known fact requires an id and an origin")
+	}
+	return Fact{id: id, typ: TypeBoolean, state: StateKnown, flag: value, origin: origin}, nil
+}
+
+func NewInteger(id string, value int64, origin string) (Fact, error) {
+	if id == "" || origin == "" {
+		return Fact{}, errors.New("known fact requires an id and an origin")
+	}
+	return Fact{id: id, typ: TypeInteger, state: StateKnown, number: value, origin: origin}, nil
+}
 
 func NewString(id, value, origin string) (Fact, error) {
 	if id == "" || origin == "" {
@@ -83,6 +104,20 @@ func (f Fact) List() ([]string, bool) {
 	return slices.Clone(f.list), true
 }
 
+func (f Fact) Bool() (bool, bool) {
+	if f.state != StateKnown || f.typ != TypeBoolean {
+		return false, false
+	}
+	return f.flag, true
+}
+
+func (f Fact) Integer() (int64, bool) {
+	if f.state != StateKnown || f.typ != TypeInteger {
+		return 0, false
+	}
+	return f.number, true
+}
+
 func (f Fact) valid() error {
 	if f.id == "" || !validType(f.typ) || !f.state.valid() {
 		return errors.New("invalid fact")
@@ -104,9 +139,14 @@ func (f Fact) MarshalJSON() ([]byte, error) {
 	}
 	w := factJSON{ID: f.id, Type: f.typ, State: f.state, Origin: f.origin}
 	if f.state == StateKnown {
-		if f.typ == TypeString {
+		switch f.typ {
+		case TypeString:
 			w.Value = f.text
-		} else {
+		case TypeBoolean:
+			w.Value = f.flag
+		case TypeInteger:
+			w.Value = f.number
+		default:
 			w.Value = f.list
 		}
 	}
@@ -171,6 +211,18 @@ func (f *Fact) UnmarshalJSON(data []byte) error {
 			return errors.New("fact: list is not sorted and unique")
 		}
 		v, err = NewStringList(id, l, origin)
+	case typ == TypeBoolean:
+		var b bool
+		if err := json.Unmarshal(raw, &b); err != nil {
+			return fmt.Errorf("fact: value is not a boolean: %w", err)
+		}
+		v, err = NewBool(id, b, origin)
+	case typ == TypeInteger:
+		n, perr := strconv.ParseInt(string(raw), 10, 64)
+		if perr != nil {
+			return errors.New("fact: value is not an integer within the int64 range")
+		}
+		v, err = NewInteger(id, n, origin)
 	default:
 		return fmt.Errorf("fact: invalid type %q", typ)
 	}

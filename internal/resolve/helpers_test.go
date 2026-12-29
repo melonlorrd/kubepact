@@ -21,8 +21,8 @@ const (
 
 func profile(platform string) input.Profile {
 	return input.Profile{
-		File: "site.json", Site: "s", Revision: "1", AdmissionUnchanged: []string{"image"},
-		Pool: input.Pool{ID: "general", Platform: platform},
+		File: "site.json", Site: "s", Revision: "1", AdmissionUnchanged: []string{"image", "securityContext"},
+		Pool: input.Pool{ID: "general", Platform: platform, Kubelet: "1.37.0", Runtime: "containerd"},
 	}
 }
 
@@ -80,14 +80,12 @@ func resolveOne(t *testing.T, p input.Profile, w input.Workload, idx *input.Inde
 
 func ptr[T any](v T) *T { return &v }
 
-func unknown(reason model.ReasonCode) *Decision {
-	return &Decision{model.DispositionEvaluated, model.VerdictUnknown, reason}
-}
-
 type factWant struct {
 	state  model.State
 	text   string
 	list   []string
+	flag   *bool
+	number *int64
 	origin string
 }
 
@@ -111,10 +109,20 @@ func checkEvidence(t *testing.T, c Container, want map[string]factWant) {
 		}
 		text, isText := f.Text()
 		list, isList := f.List()
+		flag, isFlag := f.Bool()
+		number, isNumber := f.Integer()
 		switch {
 		case w.state != model.StateKnown:
-			if isText || isList {
+			if isText || isList || isFlag || isNumber {
 				t.Errorf("%s: unresolved fact has a value", f.ID())
+			}
+		case w.flag != nil:
+			if !isFlag || flag != *w.flag {
+				t.Errorf("%s: bool %v (%v), want %v", f.ID(), flag, isFlag, *w.flag)
+			}
+		case w.number != nil:
+			if !isNumber || number != *w.number {
+				t.Errorf("%s: integer %v (%v), want %v", f.ID(), number, isNumber, *w.number)
 			}
 		case w.list != nil:
 			if !isList || !slices.Equal(list, w.list) {

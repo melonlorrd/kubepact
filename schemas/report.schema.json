@@ -94,7 +94,7 @@
       "required": ["id", "type", "state"],
       "properties": {
         "id": {"type": "string", "minLength": 1},
-        "type": {"enum": ["string", "string list"]},
+        "type": {"enum": ["string", "string list", "boolean", "integer"]},
         "state": {
           "enum": [
             "known",
@@ -116,6 +116,18 @@
           {
             "if": {"properties": {"type": {"const": "string"}}, "required": ["type"]},
             "then": {"properties": {"value": {"type": "string", "minLength": 1}}}
+          },
+          {
+            "if": {"properties": {"type": {"const": "boolean"}}, "required": ["type"]},
+            "then": {"properties": {"value": {"type": "boolean"}}}
+          },
+          {
+            "if": {"properties": {"type": {"const": "integer"}}, "required": ["type"]},
+            "then": {
+              "properties": {
+                "value": {"type": "integer", "minimum": -9223372036854775808, "maximum": 9223372036854775807}
+              }
+            }
           },
           {
             "if": {"properties": {"type": {"const": "string list"}}, "required": ["type"]},
@@ -150,7 +162,16 @@
             "INDEX_UNSUPPORTED",
             "PLATFORM_MATCH",
             "PLATFORM_AMBIGUOUS",
-            "PLATFORM_MISSING"
+            "PLATFORM_MISSING",
+            "NONROOT_NOT_REQUIRED",
+            "RUNTIME_UNSUPPORTED",
+            "RUN_AS_ROOT",
+            "NONROOT_UID",
+            "IMAGE_CONFIG_MISSING",
+            "IMAGE_UNSELECTED",
+            "IMAGE_USER_ROOT",
+            "IMAGE_USER_NAMED",
+            "IMAGE_USER_INVALID"
           ]
         },
         "evidenceRefs": {"type": "array", "items": {"type": "string", "minLength": 1}},

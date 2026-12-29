@@ -60,11 +60,22 @@ const (
 	ReasonPlatformMatch
 	ReasonPlatformAmbiguous
 	ReasonPlatformMissing
+	ReasonNonrootNotRequired
+	ReasonRuntimeUnsupported
+	ReasonRunAsRoot
+	ReasonNonrootUID
+	ReasonImageConfigMissing
+	ReasonImageUnselected
+	ReasonImageUserRoot
+	ReasonImageUserNamed
+	ReasonImageUserInvalid
 )
 
 var reasonNames = []string{
 	"HELM_TEST_HOOK", "ADMISSION_UNRESOLVED", "PLACEMENT_UNSUPPORTED", "INDEX_MISSING",
 	"INDEX_UNSUPPORTED", "PLATFORM_MATCH", "PLATFORM_AMBIGUOUS", "PLATFORM_MISSING",
+	"NONROOT_NOT_REQUIRED", "RUNTIME_UNSUPPORTED", "RUN_AS_ROOT", "NONROOT_UID", "IMAGE_CONFIG_MISSING",
+	"IMAGE_UNSELECTED", "IMAGE_USER_ROOT", "IMAGE_USER_NAMED", "IMAGE_USER_INVALID",
 }
 
 func enumString(names []string, v int) string {

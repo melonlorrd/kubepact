@@ -2,6 +2,7 @@ package model
 
 import (
 	"encoding/json"
+	"math"
 	"reflect"
 	"strings"
 	"testing"
@@ -64,6 +65,10 @@ func TestFactConstructorErrors(t *testing.T) {
 		{"list without origin", func() (Fact, error) { return NewStringList("id", []string{"a"}, "") }},
 		{"list without id", func() (Fact, error) { return NewStringList("", []string{"a"}, "o") }},
 		{"list with empty element", func() (Fact, error) { return NewStringList("id", []string{"a", ""}, "o") }},
+		{"bool without id", func() (Fact, error) { return NewBool("", true, "o") }},
+		{"bool without origin", func() (Fact, error) { return NewBool("id", false, "") }},
+		{"integer without id", func() (Fact, error) { return NewInteger("", 0, "o") }},
+		{"integer without origin", func() (Fact, error) { return NewInteger("id", 0, "") }},
 		{"unresolved known", func() (Fact, error) { return NewUnresolved("id", TypeString, StateKnown, "o") }},
 		{"unresolved zero state", func() (Fact, error) { return NewUnresolved("id", TypeString, 0, "o") }},
 		{"unresolved bad state", func() (Fact, error) { return NewUnresolved("id", TypeString, State(99), "o") }},
@@ -79,7 +84,7 @@ func TestFactConstructorErrors(t *testing.T) {
 
 func TestFactUnresolvedStates(t *testing.T) {
 	for _, st := range []State{StateAbsent, StateMissing, StateInaccessible, StateStale, StateConflicting, StateUnsupported} {
-		for _, typ := range []string{TypeString, TypeStringList} {
+		for _, typ := range []string{TypeString, TypeStringList, TypeBoolean, TypeInteger} {
 			f, err := NewUnresolved("id", typ, st, "")
 			if err != nil {
 				t.Fatalf("%v %s: %v", st, typ, err)
@@ -168,6 +173,23 @@ func TestFactUnmarshalErrors(t *testing.T) {
 		{"empty state", `{"id":"a","type":"string","state":""}`},
 		{"null state", `{"id":"a","type":"string","state":null}`},
 		{"null id", `{"id":null,"type":"string","state":"missing"}`},
+		{"bool with string", `{"id":"a","type":"boolean","state":"known","value":"true","origin":"o"}`},
+		{"bool with number", `{"id":"a","type":"boolean","state":"known","value":1,"origin":"o"}`},
+		{"bool with null", `{"id":"a","type":"boolean","state":"known","value":null,"origin":"o"}`},
+		{"bool without value", `{"id":"a","type":"boolean","state":"known","origin":"o"}`},
+		{"integer with string", `{"id":"a","type":"integer","state":"known","value":"1","origin":"o"}`},
+		{"integer with bool", `{"id":"a","type":"integer","state":"known","value":false,"origin":"o"}`},
+		{"integer with null", `{"id":"a","type":"integer","state":"known","value":null,"origin":"o"}`},
+		{"integer with list", `{"id":"a","type":"integer","state":"known","value":[1],"origin":"o"}`},
+		{"integer fraction", `{"id":"a","type":"integer","state":"known","value":1.5,"origin":"o"}`},
+		{"integer with zero fraction", `{"id":"a","type":"integer","state":"known","value":1.0,"origin":"o"}`},
+		{"integer exponent", `{"id":"a","type":"integer","state":"known","value":1e2,"origin":"o"}`},
+		{"integer above int64", `{"id":"a","type":"integer","state":"known","value":9223372036854775808,"origin":"o"}`},
+		{"integer below int64", `{"id":"a","type":"integer","state":"known","value":-9223372036854775809,"origin":"o"}`},
+		{"boolean without origin", `{"id":"a","type":"boolean","state":"known","value":false}`},
+		{"integer without origin", `{"id":"a","type":"integer","state":"known","value":0}`},
+		{"boolean unresolved with value", `{"id":"a","type":"boolean","state":"absent","value":false}`},
+		{"integer unresolved with value", `{"id":"a","type":"integer","state":"absent","value":0}`},
 		{"not an object", `[]`},
 		{"null", `null`},
 	}
@@ -176,5 +198,67 @@ func TestFactUnmarshalErrors(t *testing.T) {
 		if err := f.UnmarshalJSON([]byte(tt.in)); err == nil {
 			t.Errorf("%s: accepted %+v", tt.name, f)
 		}
+	}
+}
+
+func TestBoolAndIntegerFacts(t *testing.T) {
+	var facts []Fact
+	for _, v := range []bool{true, false} {
+		f, err := NewBool("b", v, "o")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, ok := f.Bool(); !ok || got != v {
+			t.Errorf("Bool = %v, %v", got, ok)
+		}
+		if _, ok := f.Integer(); ok {
+			t.Error("Integer of a boolean")
+		}
+		if _, ok := f.Text(); ok {
+			t.Error("Text of a boolean")
+		}
+		facts = append(facts, f)
+	}
+	for _, v := range []int64{0, 1, -1, 2147483647, math.MaxInt64, math.MinInt64} {
+		f, err := NewInteger("i", v, "o")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, ok := f.Integer(); !ok || got != v {
+			t.Errorf("Integer = %v, %v", got, ok)
+		}
+		if _, ok := f.Bool(); ok {
+			t.Error("Bool of an integer")
+		}
+		if _, ok := f.List(); ok {
+			t.Error("List of an integer")
+		}
+		facts = append(facts, f)
+	}
+	for _, f := range facts {
+		b, err := json.Marshal(f)
+		if err != nil || !strings.Contains(string(b), `"value":`) {
+			t.Fatalf("encode %+v: %s, %v", f, b, err)
+		}
+		var back Fact
+		if err := json.Unmarshal(b, &back); err != nil || !reflect.DeepEqual(back, f) {
+			t.Errorf("round trip %s: %+v, %v", b, back, err)
+		}
+	}
+	for _, typ := range []string{TypeBoolean, TypeInteger} {
+		f, _ := NewUnresolved("a", typ, StateAbsent, "o")
+		if _, ok := f.Bool(); ok {
+			t.Error("Bool of an unresolved fact")
+		}
+		if _, ok := f.Integer(); ok {
+			t.Error("Integer of an unresolved fact")
+		}
+	}
+	var zero Fact
+	if v, ok := zero.Bool(); ok || v {
+		t.Error("zero Bool")
+	}
+	if v, ok := zero.Integer(); ok || v != 0 {
+		t.Error("zero Integer")
 	}
 }

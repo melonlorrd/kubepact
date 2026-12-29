@@ -97,7 +97,8 @@ Rows for `kubelet.nonroot` are evaluated in order for each container. The first 
 - A container value of `runAsNonRoot` or `runAsUser` overrides the Pod value. The two fields are resolved independently.
 - The image user is the part of `config.User` before the first colon. It is a name when it does not parse as a 64-bit integer. The group is ignored.
 - `runAsNonRoot` that is not a boolean, or `runAsUser` that is not an integer from 0 to 2147483647, is a tool error.
-- Row 10 covers an index without a match, several matching entries with different digests, ambiguous variants, a supplied single-image manifest and a matching entry that is not an image manifest.
+- An index entry matches when its OS and architecture equal the pool and its variant is absent or the default of the [platform check](spec/checks.md#platform-decision-table).
+- Row 10 covers an index without a match, several matching entries with different digests, an entry without a platform, an entry with another variant of the pool architecture, a supplied single-image manifest and a matching entry that is not an image manifest.
 - Go resolves rows 1–5 and 8–10. Rego decides rows 6, 7 and 11–14.
 
 The rows follow the [kubelet check](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kuberuntime/security_context_others.go) and the [containerd image status](https://github.com/containerd/containerd/blob/v2.1.0/internal/cri/server/images/image_status.go). The kubelet treats an image without a user as root.
@@ -279,6 +280,7 @@ The example shows one container of the platform case `broken`. Angle brackets ma
   | `profile#admissionUnchanged` | string list | 2, 8 | `known`, or `missing` when the profile omits the list |
   | `<release>/<subject>#securityContext.runAsNonRoot` | boolean | 3–14 | `known`, or `absent` when neither level sets it |
   | `pool/<id>#kubelet`, `pool/<id>#runtime` | string | 4 | `known` or `missing` |
+  | `pool/<id>#platform` | string | 5, 9–14 | `known` |
   | `<release>/<subject>#placement` | string list | 5 | `unsupported` |
   | `<release>/<subject>#securityContext.runAsUser` | integer | 6–14 | `known`, or `absent` when neither level sets it |
   | `<release>/<subject>#image.user` | string | 9–14 | `missing` in row 9, `unsupported` in row 10, `absent` when the config sets no user, otherwise `known` |
@@ -330,8 +332,8 @@ The example shows one container of the platform case `broken`. Angle brackets ma
 
 - The chart generates a random Grafana password on each render, which also changes a Pod template checksum. The script sets a fixed marker to keep renders comparable.
 - Every nonempty Secret value is the base64 form of `KUBEPACT_SECRET_MARKER`.
-- `cases.json` was derived from the artifacts before the checker existed. It stays unchanged when `kubelet.nonroot` is added.
-- `reports/` gains `kubelet.nonroot` results in task 11. The `oci.platform` results and the exit codes stay the same.
+- `cases.json` was derived from the artifacts before the checker existed.
+- Task 12 removes this directory.
 
 ### Collection
 
@@ -346,12 +348,13 @@ Tasks 1–7 are done. They delivered the command, the comparison, the reports, `
 
 8. **Fixtures.** Done. Extend `lab/collect.sh`, collect the Dex releases and write `testdata/nonroot/cases.json`. No checker code changes.
 9. **Readers.** Done. Read the security context fields and the [image blobs](spec/inputs.md#image-blobs). Extend the release schema. A digest mismatch, malformed blob or invalid field exits 3.
-10. **Resolver.** Produce the security context and image user facts, with boolean and integer fact types. Cover rows 1–5 and 8–10, every supported workload kind and init containers.
-11. **Rule and reports.** Add the Rego rule for rows 6, 7 and 11–14, and the terminal block. Match every outcome and exit code in both `cases.json` files. Add the expected reports.
-12. **Boundaries.** Run the existing boundary tests on the non-root cases as well.
-13. **Lab.** Run the [lab protocol](testing/lab.md) on ARM64.
+10. **Resolver.** Done. Produce the security context and image user facts, with boolean and integer fact types. Cover rows 1–5 and 8–10, every supported workload kind and init containers.
+11. **Rule and reports.** Add the Rego rule for rows 6, 7 and 11–14, and the terminal block. Match every outcome and exit code in `testdata/nonroot/cases.json`. Add the expected reports.
+12. **Cleanup.** Move the remaining tests from `testdata/mvp` to the non-root cases or inline inputs. Then remove `testdata/mvp`, its part of `lab/collect.sh` and the platform cases in the docs. `oci.platform` and its rule tests stay. Coverage does not drop.
+13. **Boundaries.** Run the boundary tests on the non-root cases. Automate exit 3 for a corrupted image blob.
+14. **Lab.** Run the [lab protocol](testing/lab.md) on ARM64.
 
-Task 8 requires Helm, curl, jq and network access. Tasks 9–12 require Go. Task 13 requires kind, a container engine and network access.
+Task 8 requires Helm, curl, jq and network access. Tasks 9–13 require Go. Task 14 requires kind, a container engine and network access.
 
 The boundary tests block networking with `sandbox-exec` on macOS and with user and network namespaces on Linux. They skip where neither is available.
 

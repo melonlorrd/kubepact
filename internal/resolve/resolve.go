@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"reflect"
 	"slices"
 	"strings"
 
@@ -12,7 +13,10 @@ import (
 	"github.com/melonlorrd/kubepact/internal/model"
 )
 
-const Assertion = "oci.platform"
+const (
+	Assertion        = "oci.platform"
+	NonrootAssertion = "kubelet.nonroot"
+)
 
 type Decision struct {
 	Disposition model.Disposition
@@ -35,25 +39,51 @@ type Resolution struct {
 }
 
 type resolver struct {
-	poolID    string
-	os, arch  string
-	pool      model.Fact
-	admission model.Fact
-	admitted  bool
-	facts     map[string]model.Fact
+	poolID           string
+	os, arch         string
+	pool             model.Fact
+	kubelet          model.Fact
+	runtime          model.Fact
+	kubeletSupported bool
+	runtimeSupported bool
+	admission        model.Fact
+	imageAdmitted    bool
+	securityAdmitted bool
+	facts            map[string]model.Fact
 }
 
+type target struct {
+	release string
+	rel     input.Release
+	w       input.Workload
+	c       input.Container
+}
+
+func (t target) factID(name string) string {
+	return t.release + "/" + t.c.Subject.String() + "#" + name
+}
+
+func (t target) manifest() string {
+	return fmt.Sprintf("%s#%s/%s/%s", t.rel.Manifests, t.w.Namespace, t.w.Kind, t.w.Name)
+}
+
+type check func(*resolver, target) (Container, error)
+
 func Resolve(in input.Inputs) (Resolution, error) {
+	return resolve(in, []check{(*resolver).platform})
+}
+
+func resolve(in input.Inputs, checks []check) (Resolution, error) {
 	r, err := newResolver(in.Profile)
 	if err != nil {
 		return Resolution{}, err
 	}
 	var res Resolution
-	if res.Candidate, err = r.release("candidate", in.Candidate); err != nil {
+	if res.Candidate, err = r.release("candidate", in.Candidate, checks); err != nil {
 		return Resolution{}, fmt.Errorf("candidate: %w", err)
 	}
 	if in.Baseline != nil {
-		if res.Baseline, err = r.release("baseline", *in.Baseline); err != nil {
+		if res.Baseline, err = r.release("baseline", *in.Baseline, checks); err != nil {
 			return Resolution{}, fmt.Errorf("baseline: %w", err)
 		}
 	}
@@ -76,70 +106,89 @@ func newResolver(p input.Profile) (*resolver, error) {
 		return nil, fmt.Errorf("pool platform %q: want linux/amd64 or linux/arm64", p.Pool.Platform)
 	}
 	var err error
-	if r.pool, err = model.NewString("pool/"+p.Pool.ID+"#platform", p.Pool.Platform, p.File+"#pools[0].platform"); err != nil {
-		return nil, err
+	poolFact := func(field, value string) (model.Fact, error) {
+		id, origin := "pool/"+p.Pool.ID+"#"+field, p.File+"#pools[0]."+field
+		if value == "" {
+			return model.NewUnresolved(id, model.TypeString, model.StateMissing, origin)
+		}
+		return model.NewString(id, value, origin)
 	}
+	for _, f := range []struct {
+		dst          *model.Fact
+		field, value string
+	}{{&r.pool, "platform", p.Pool.Platform}, {&r.kubelet, "kubelet", p.Pool.Kubelet}, {&r.runtime, "runtime", p.Pool.Runtime}} {
+		if *f.dst, err = poolFact(f.field, f.value); err != nil {
+			return nil, err
+		}
+	}
+	r.kubeletSupported = p.Pool.Kubelet == "1.37" || strings.HasPrefix(p.Pool.Kubelet, "1.37.")
+	r.runtimeSupported = p.Pool.Runtime == "containerd"
 	id, origin := "profile#admissionUnchanged", p.File+"#admissionUnchanged"
 	if p.AdmissionUnchanged == nil {
 		r.admission, err = model.NewUnresolved(id, model.TypeStringList, model.StateMissing, origin)
 	} else {
 		r.admission, err = model.NewStringList(id, p.AdmissionUnchanged, origin)
 	}
-	r.admitted = slices.Contains(p.AdmissionUnchanged, "image")
+	r.imageAdmitted = slices.Contains(p.AdmissionUnchanged, "image")
+	r.securityAdmitted = slices.Contains(p.AdmissionUnchanged, "securityContext")
 	return r, err
 }
 
-func (r *resolver) release(name string, rel input.Release) ([]Container, error) {
+func (r *resolver) release(name string, rel input.Release, checks []check) ([]Container, error) {
 	if rel.Manifests == "" {
 		return nil, errors.New("manifests path must not be empty")
 	}
 	var out []Container
 	for _, w := range rel.Workloads {
 		for _, c := range w.Containers {
-			ctr, err := r.container(name, rel, w, c)
-			if err != nil {
-				return nil, fmt.Errorf("%s: %w", c.Subject, err)
+			if err := c.Subject.Validate(); err != nil {
+				return nil, err
 			}
-			out = append(out, ctr)
+			for _, check := range checks {
+				ctr, err := check(r, target{name, rel, w, c})
+				if err != nil {
+					return nil, fmt.Errorf("%s: %w", c.Subject, err)
+				}
+				out = append(out, ctr)
+			}
 		}
 	}
 	slices.SortFunc(out, func(a, b Container) int { return a.Key.Compare(b.Key) })
 	return out, nil
 }
 
-func (r *resolver) container(release string, rel input.Release, w input.Workload, c input.Container) (Container, error) {
-	if err := c.Subject.Validate(); err != nil {
-		return Container{}, err
+func (r *resolver) container(t target, assertion string) Container {
+	return Container{
+		Key:   model.Key{Subject: t.c.Subject, Pool: r.poolID, Assertion: assertion, Requirement: "_"},
+		Image: t.c.Image,
 	}
-	out := Container{
-		Key:   model.Key{Subject: c.Subject, Pool: r.poolID, Assertion: Assertion, Requirement: "_"},
-		Image: c.Image,
-	}
-	factID := func(name string) string { return release + "/" + c.Subject.String() + "#" + name }
-	manifest := fmt.Sprintf("%s#%s/%s/%s", rel.Manifests, w.Namespace, w.Kind, w.Name)
-	unknown := func(reason model.ReasonCode) *Decision {
-		return &Decision{model.DispositionEvaluated, model.VerdictUnknown, reason}
-	}
+}
 
-	if onlyTestHook(w.Hook) {
-		f, err := model.NewString(factID("helm.hook"), "test", manifest)
+func unknown(reason model.ReasonCode) *Decision {
+	return &Decision{model.DispositionEvaluated, model.VerdictUnknown, reason}
+}
+
+func (r *resolver) platform(t target) (Container, error) {
+	out := r.container(t, Assertion)
+	if onlyTestHook(t.w.Hook) {
+		f, err := model.NewString(t.factID("helm.hook"), "test", t.manifest())
 		return r.finish(out, &Decision{Disposition: model.DispositionInapplicable, Reason: model.ReasonHelmTestHook}, err, f)
 	}
-	if !r.admitted {
+	if !r.imageAdmitted {
 		return r.finish(out, unknown(model.ReasonAdmissionUnresolved), nil, r.admission)
 	}
-	if r.excludes(w.Placement) {
-		f, err := model.NewUnresolved(factID("placement"), model.TypeStringList, model.StateUnsupported, manifest)
+	if r.excludes(t.w.Placement) {
+		f, err := model.NewUnresolved(t.factID("placement"), model.TypeStringList, model.StateUnsupported, t.manifest())
 		return r.finish(out, unknown(model.ReasonPlacementUnsupported), err, f, r.pool)
 	}
 
-	idx, ok := rel.Indexes[c.Image]
+	idx, ok := t.rel.Indexes[t.c.Image]
 	if !ok {
-		f, err := model.NewUnresolved(factID("image.platforms"), model.TypeStringList, model.StateMissing, "")
+		f, err := model.NewUnresolved(t.factID("image.platforms"), model.TypeStringList, model.StateMissing, "")
 		return r.finish(out, unknown(model.ReasonIndexMissing), err, f, r.pool)
 	}
 	if idx.SingleImage {
-		f, err := model.NewUnresolved(factID("image.platforms"), model.TypeStringList, model.StateUnsupported, idx.Digest)
+		f, err := model.NewUnresolved(t.factID("image.platforms"), model.TypeStringList, model.StateUnsupported, idx.Digest)
 		return r.finish(out, unknown(model.ReasonIndexUnsupported), err, f, r.pool)
 	}
 
@@ -147,9 +196,9 @@ func (r *resolver) container(release string, rel input.Release, w input.Workload
 	var f model.Fact
 	var err error
 	if a.complete || a.matched {
-		f, err = model.NewStringList(factID("image.platforms"), a.list, idx.Digest)
+		f, err = model.NewStringList(t.factID("image.platforms"), a.list, idx.Digest)
 	} else {
-		f, err = model.NewUnresolved(factID("image.platforms"), model.TypeStringList, model.StateUnsupported, idx.Digest)
+		f, err = model.NewUnresolved(t.factID("image.platforms"), model.TypeStringList, model.StateUnsupported, idx.Digest)
 	}
 	var d *Decision
 	if !a.matched && a.ambiguous {
@@ -161,6 +210,11 @@ func (r *resolver) container(release string, rel input.Release, w input.Workload
 func (r *resolver) finish(c Container, d *Decision, err error, facts ...model.Fact) (Container, error) {
 	if err != nil {
 		return Container{}, err
+	}
+	for _, f := range facts {
+		if prev, ok := r.facts[f.ID()]; ok && !reflect.DeepEqual(prev, f) {
+			return Container{}, fmt.Errorf("conflicting facts for %s", f.ID())
+		}
 	}
 	c.Decision = d
 	c.Evidence = slices.SortedFunc(slices.Values(facts), func(a, b model.Fact) int { return cmp.Compare(a.ID(), b.ID()) })

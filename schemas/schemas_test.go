@@ -190,6 +190,34 @@ var invalidReports = map[string]func(m map[string]any){
 		f["state"] = "missing"
 		f["value"] = "linux/arm64"
 	},
+	"boolean as string": func(m map[string]any) {
+		f := obj(m["facts"].([]any)[2])
+		f["type"], f["value"] = "boolean", "true"
+	},
+	"boolean as number": func(m map[string]any) {
+		f := obj(m["facts"].([]any)[2])
+		f["type"], f["value"] = "boolean", 1
+	},
+	"integer as string": func(m map[string]any) {
+		f := obj(m["facts"].([]any)[2])
+		f["type"], f["value"] = "integer", "1"
+	},
+	"integer fraction": func(m map[string]any) {
+		f := obj(m["facts"].([]any)[2])
+		f["type"], f["value"] = "integer", 1.5
+	},
+	"integer above int64": func(m map[string]any) {
+		f := obj(m["facts"].([]any)[2])
+		f["type"], f["value"] = "integer", float64(1<<63)
+	},
+	"integer null": func(m map[string]any) {
+		f := obj(m["facts"].([]any)[2])
+		f["type"], f["value"] = "integer", nil
+	},
+	"value on absent integer": func(m map[string]any) {
+		f := obj(m["facts"].([]any)[2])
+		f["type"], f["state"], f["value"] = "integer", "absent", 0
+	},
 	"extra fact field":     func(m map[string]any) { first(m["facts"])["extra"] = 1 },
 	"bad disposition":      func(m map[string]any) { first(m["results"])["disposition"] = "skipped" },
 	"zero disposition":     func(m map[string]any) { first(m["results"])["disposition"] = "" },
@@ -250,6 +278,55 @@ var invalidReports = map[string]func(m map[string]any){
 		m["errors"] = []any{""}
 	},
 	"null errors": func(m map[string]any) { m["errors"] = nil },
+}
+
+func TestScalarFactsAndReasonCodes(t *testing.T) {
+	report := compile(t, "report.schema.json")
+	ok := map[string]func(m map[string]any){
+		"false": func(m map[string]any) {
+			f := obj(m["facts"].([]any)[2])
+			f["type"], f["value"] = "boolean", false
+		},
+		"zero": func(m map[string]any) {
+			f := obj(m["facts"].([]any)[2])
+			f["type"], f["value"] = "integer", 0
+		},
+		"absent integer": func(m map[string]any) {
+			f := obj(m["facts"].([]any)[2])
+			f["type"], f["state"] = "integer", "absent"
+			delete(f, "value")
+		},
+	}
+	for name, f := range ok {
+		t.Run(name, func(t *testing.T) {
+			data := edit(t, f)
+			if err := validate(t, report, data); err != nil {
+				t.Errorf("schema: %v", err)
+			}
+			if _, err := model.Decode(data); err != nil {
+				t.Errorf("Decode: %v", err)
+			}
+		})
+	}
+	wrong := map[string]string{
+		"NONROOT_NOT_REQUIRED": "pass", "RUNTIME_UNSUPPORTED": "fail", "RUN_AS_ROOT": "pass", "NONROOT_UID": "fail",
+		"IMAGE_CONFIG_MISSING": "pass", "IMAGE_UNSELECTED": "fail", "IMAGE_USER_ROOT": "pass",
+		"IMAGE_USER_NAMED": "unknown", "IMAGE_USER_INVALID": "pass",
+	}
+	for code, verdict := range wrong {
+		t.Run(code, func(t *testing.T) {
+			data := edit(t, func(m map[string]any) {
+				r := first(m["results"])
+				r["reasonCode"], r["verdict"] = code, verdict
+			})
+			if err := validate(t, report, data); err != nil {
+				t.Errorf("schema rejects the reason code: %v", err)
+			}
+			if _, err := model.Decode(data); err == nil {
+				t.Error("Decode accepted a verdict that does not match the reason code")
+			}
+		})
+	}
 }
 
 func TestInvalidReports(t *testing.T) {

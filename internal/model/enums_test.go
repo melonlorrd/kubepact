@@ -69,11 +69,15 @@ func enumCases() []enumCase {
 		{
 			name: "ReasonCode",
 			valid: []encoding.TextMarshaler{ReasonHelmTestHook, ReasonAdmissionUnresolved, ReasonPlacementUnsupported, ReasonIndexMissing,
-				ReasonIndexUnsupported, ReasonPlatformMatch, ReasonPlatformAmbiguous, ReasonPlatformMissing},
+				ReasonIndexUnsupported, ReasonPlatformMatch, ReasonPlatformAmbiguous, ReasonPlatformMissing,
+				ReasonNonrootNotRequired, ReasonRuntimeUnsupported, ReasonRunAsRoot, ReasonNonrootUID, ReasonImageConfigMissing,
+				ReasonImageUnselected, ReasonImageUserRoot, ReasonImageUserNamed, ReasonImageUserInvalid},
 			zero: ReasonCode(0),
-			over: ReasonCode(9),
+			over: ReasonCode(18),
 			values: []string{"HELM_TEST_HOOK", "ADMISSION_UNRESOLVED", "PLACEMENT_UNSUPPORTED", "INDEX_MISSING",
-				"INDEX_UNSUPPORTED", "PLATFORM_MATCH", "PLATFORM_AMBIGUOUS", "PLATFORM_MISSING"},
+				"INDEX_UNSUPPORTED", "PLATFORM_MATCH", "PLATFORM_AMBIGUOUS", "PLATFORM_MISSING",
+				"NONROOT_NOT_REQUIRED", "RUNTIME_UNSUPPORTED", "RUN_AS_ROOT", "NONROOT_UID", "IMAGE_CONFIG_MISSING",
+				"IMAGE_UNSELECTED", "IMAGE_USER_ROOT", "IMAGE_USER_NAMED", "IMAGE_USER_INVALID"},
 			parse: func(s string) (encoding.TextMarshaler, error) {
 				var v ReasonCode
 				err := v.UnmarshalText([]byte(s))

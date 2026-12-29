@@ -120,7 +120,7 @@ func TestFixtureProfiles(t *testing.T) {
 			t.Fatal(err)
 		}
 		p := in.Profile
-		if p.Pool != (Pool{ID: "general", Platform: platform}) ||
+		if p.Pool != (Pool{ID: "general", Platform: platform, Kubelet: "1.37.0", Runtime: "containerd"}) ||
 			!slices.Equal(p.AdmissionUnchanged, []string{"image"}) || p.Site == "" || p.Revision != "1" || p.File != name {
 			t.Errorf("%s: %+v", name, p)
 		}
@@ -162,6 +162,9 @@ func TestProfileErrors(t *testing.T) {
 	if p, err := parseProfile([]byte(good)); err != nil || p.AdmissionUnchanged != nil {
 		t.Fatalf("minimal profile: %v %+v", err, p)
 	}
+	if p, err := parseProfile([]byte(good)); err != nil || p.Pool.Kubelet != "" || p.Pool.Runtime != "" {
+		t.Fatalf("omitted kubelet and runtime: %v %+v", err, p.Pool)
+	}
 	empty := strings.Replace(good, `"revision"`, `"admissionUnchanged":[],"revision"`, 1)
 	if p, err := parseProfile([]byte(empty)); err != nil || p.AdmissionUnchanged == nil || len(p.AdmissionUnchanged) != 0 {
 		t.Fatalf("empty admission list: %v %+v", err, p)
@@ -190,6 +193,7 @@ func TestProfileErrors(t *testing.T) {
 		{"windows", sub("linux/arm64", "windows/amd64"), "pools[0].platform"},
 		{"necessity", sub("required", "optional"), "pools[0].necessity"},
 		{"kubelet number", sub(`"necessity"`, `"kubelet":1,"necessity"`), "cannot unmarshal"},
+		{"empty kubelet", sub(`"necessity"`, `"kubelet":"","necessity"`), "empty"},
 		{"empty runtime", sub(`"necessity"`, `"runtime":"","necessity"`), "empty"},
 	}
 	for _, tt := range tests {

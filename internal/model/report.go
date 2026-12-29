@@ -239,6 +239,15 @@ var reasonOutcome = map[ReasonCode]Outcome{
 	ReasonPlatformMatch:        OutcomePass,
 	ReasonPlatformAmbiguous:    OutcomeUnknown,
 	ReasonPlatformMissing:      OutcomeFail,
+	ReasonNonrootNotRequired:   OutcomeInapplicable,
+	ReasonRuntimeUnsupported:   OutcomeUnknown,
+	ReasonRunAsRoot:            OutcomeFail,
+	ReasonNonrootUID:           OutcomePass,
+	ReasonImageConfigMissing:   OutcomeUnknown,
+	ReasonImageUnselected:      OutcomeUnknown,
+	ReasonImageUserRoot:        OutcomeFail,
+	ReasonImageUserNamed:       OutcomeFail,
+	ReasonImageUserInvalid:     OutcomeFail,
 }
 
 func (r Result) validate(ids map[string]bool) error {

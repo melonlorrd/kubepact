@@ -21,6 +21,8 @@ type Profile struct {
 type Pool struct {
 	ID       string
 	Platform string
+	Kubelet  string
+	Runtime  string
 }
 
 type profileFile struct {
@@ -90,6 +92,6 @@ func parseProfile(data []byte) (Profile, error) {
 		Site:               f.Site,
 		Revision:           f.Revision,
 		AdmissionUnchanged: f.AdmissionUnchanged,
-		Pool:               Pool{ID: pool.ID, Platform: pool.Platform},
+		Pool:               Pool{ID: pool.ID, Platform: pool.Platform, Kubelet: pool.Kubelet, Runtime: pool.Runtime},
 	}, nil
 }
