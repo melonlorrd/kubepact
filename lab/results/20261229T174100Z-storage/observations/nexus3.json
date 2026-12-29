@@ -1,0 +1,50 @@
+{
+  "case": "nexus3",
+  "container": "nexus3",
+  "path": "/nexus-data",
+  "node": {
+    "kubeletVersion": "v1.37.0+k3s1",
+    "containerRuntimeVersion": "containerd://2.3.4-k3s1",
+    "kernelVersion": "6.12.95+deb13-cloud-arm64",
+    "osImage": "Debian GNU/Linux 13 (trixie)",
+    "architecture": "arm64"
+  },
+  "baseline": {
+    "image": "sha256:4be94ecad14af757054cc9ff4de713f367e6c83e1de771b0ab1042116f6372a9",
+    "imageID": "docker.io/xenomorphism/nexus3@sha256:41aa0e45c60885f2712aa3b90832ef1f2c88db45f8d1f39bc9d24fdb3adb269c",
+    "claim": "app-nexus3-data",
+    "marker": "present",
+    "application": true
+  },
+  "restart": {
+    "marker": "present",
+    "application": true
+  },
+  "candidate": {
+    "image": "docker.io/sonatype/nexus3:3.98.3-ubi",
+    "imageID": "docker.io/sonatype/nexus3@sha256:964775bda7ae53e649857880e66f6628aaa9bf60198db8a026f1b16281103aa1",
+    "claim": "data-app-nexus3-0",
+    "ready": true,
+    "marker": "missing",
+    "application": false
+  },
+  "upgradeExit": 0,
+  "oldClaim": "deleted",
+  "warnings": [
+    {
+      "reason": "BackOff",
+      "message": "Back-off restarting failed container nexus3 in pod app-nexus3-5586d566d8-xshs9_apps(<uid>)"
+    },
+    {
+      "reason": "Unhealthy",
+      "message": "Startup probe failed: Get \"http://<ip>:8081/\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+    },
+    {
+      "reason": "Unhealthy",
+      "message": "Startup probe failed: Get \"http://<ip>:8081/\": dial tcp <ip>:8081: connect: connection refused"
+    }
+  ],
+  "inconclusive": null,
+  "startedAt": "2026-12-29T17:41:16Z",
+  "endedAt": "2026-12-29T17:47:37Z"
+}

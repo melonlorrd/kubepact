@@ -1,0 +1,195 @@
+{
+  "apiVersion": "kubepact.dev/v1alpha1",
+  "run": {
+    "evaluatorID": "kubepact/0.3.0 opa/1.23.3",
+    "releaseID": "pgadmin4-1.72.0",
+    "baselineID": "pgadmin4-1.62.0",
+    "profileID": "lab-arm64",
+    "profileRevision": "1",
+    "asOf": "2026-12-29T17:41:15Z",
+    "policyID": "builtin",
+    "assumptions": [
+      "admissionUnchanged:image",
+      "admissionUnchanged:securityContext",
+      "admissionUnchanged:volumes",
+      "tagsResolveToSuppliedDigests"
+    ]
+  },
+  "facts": [
+    {
+      "id": "baseline/apps/Deployment/app-pgadmin4/app/pgadmin4#image.platforms",
+      "type": "string list",
+      "state": "missing"
+    },
+    {
+      "id": "baseline/apps/Deployment/app-pgadmin4/app/pgadmin4#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "absent",
+      "origin": "rendered.yaml#apps/Deployment/app-pgadmin4"
+    },
+    {
+      "id": "baseline/apps/Deployment/app-pgadmin4/app/pgadmin4#storage[/var/lib/pgadmin].claim",
+      "type": "string",
+      "state": "known",
+      "value": "app-pgadmin4",
+      "origin": "rendered.yaml#apps/Deployment/app-pgadmin4"
+    },
+    {
+      "id": "baseline/apps/Deployment/app-pgadmin4/app/pgadmin4#storage[/var/lib/pgadmin].folder",
+      "type": "string",
+      "state": "known",
+      "value": "/",
+      "origin": "rendered.yaml#apps/Deployment/app-pgadmin4"
+    },
+    {
+      "id": "baseline/apps/Pod/app-pgadmin4-test-connection/app/wget#helm.hook",
+      "type": "string",
+      "state": "known",
+      "value": "test",
+      "origin": "rendered.yaml#apps/Pod/app-pgadmin4-test-connection"
+    },
+    {
+      "id": "candidate/apps/Deployment/app-pgadmin4/app/pgadmin4#image.platforms",
+      "type": "string list",
+      "state": "missing"
+    },
+    {
+      "id": "candidate/apps/Deployment/app-pgadmin4/app/pgadmin4#present",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "rendered.yaml"
+    },
+    {
+      "id": "candidate/apps/Deployment/app-pgadmin4/app/pgadmin4#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "absent",
+      "origin": "rendered.yaml#apps/Deployment/app-pgadmin4"
+    },
+    {
+      "id": "candidate/apps/Pod/app-pgadmin4-test-connection/app/wget#helm.hook",
+      "type": "string",
+      "state": "known",
+      "value": "test",
+      "origin": "rendered.yaml#apps/Pod/app-pgadmin4-test-connection"
+    },
+    {
+      "id": "candidate/apps/app-pgadmin4#found[/var/lib/pgadmin]",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "apps/Deployment/app-pgadmin4/app/pgadmin4 /var/lib/pgadmin /"
+      ],
+      "origin": "rendered.yaml"
+    },
+    {
+      "id": "candidate/apps/app-pgadmin4#mounts",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "apps/Deployment/app-pgadmin4/app/pgadmin4 /var/lib/pgadmin /"
+      ],
+      "origin": "rendered.yaml"
+    },
+    {
+      "id": "pool/general#platform",
+      "type": "string",
+      "state": "known",
+      "value": "linux/arm64",
+      "origin": "arm64.json#pools[0].platform"
+    }
+  ],
+  "results": [
+    {
+      "key": {
+        "subject": "apps/Deployment/app-pgadmin4/app/pgadmin4",
+        "pool": "_",
+        "assertion": "storage.continuity",
+        "requirement": "/var/lib/pgadmin"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "STORAGE_KEPT",
+      "evidenceRefs": [
+        "baseline/apps/Deployment/app-pgadmin4/app/pgadmin4#storage[/var/lib/pgadmin].claim",
+        "baseline/apps/Deployment/app-pgadmin4/app/pgadmin4#storage[/var/lib/pgadmin].folder",
+        "candidate/apps/Deployment/app-pgadmin4/app/pgadmin4#present",
+        "candidate/apps/app-pgadmin4#found[/var/lib/pgadmin]",
+        "candidate/apps/app-pgadmin4#mounts"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "apps/Deployment/app-pgadmin4/app/pgadmin4",
+        "pool": "general",
+        "assertion": "kubelet.nonroot",
+        "requirement": "_"
+      },
+      "disposition": "inapplicable",
+      "reasonCode": "NONROOT_NOT_REQUIRED",
+      "evidenceRefs": [
+        "candidate/apps/Deployment/app-pgadmin4/app/pgadmin4#securityContext.runAsNonRoot"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "apps/Deployment/app-pgadmin4/app/pgadmin4",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "unknown",
+      "reasonCode": "INDEX_MISSING",
+      "evidenceRefs": [
+        "candidate/apps/Deployment/app-pgadmin4/app/pgadmin4#image.platforms",
+        "pool/general#platform"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "apps/Pod/app-pgadmin4-test-connection/app/wget",
+        "pool": "general",
+        "assertion": "kubelet.nonroot",
+        "requirement": "_"
+      },
+      "disposition": "inapplicable",
+      "reasonCode": "HELM_TEST_HOOK",
+      "evidenceRefs": [
+        "candidate/apps/Pod/app-pgadmin4-test-connection/app/wget#helm.hook"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "apps/Pod/app-pgadmin4-test-connection/app/wget",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "disposition": "inapplicable",
+      "reasonCode": "HELM_TEST_HOOK",
+      "evidenceRefs": [
+        "candidate/apps/Pod/app-pgadmin4-test-connection/app/wget#helm.hook"
+      ],
+      "blockingPrerequisites": []
+    }
+  ],
+  "changes": [],
+  "coverage": {
+    "pass": 1,
+    "fail": 0,
+    "unknown": 1,
+    "blocked": 0,
+    "inapplicable": 3,
+    "unassessed": []
+  },
+  "gate": {
+    "strict": false,
+    "exitCode": 0
+  },
+  "errors": []
+}

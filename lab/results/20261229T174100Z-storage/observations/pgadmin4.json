@@ -1,0 +1,42 @@
+{
+  "case": "pgadmin4",
+  "container": "pgadmin4",
+  "path": "/var/lib/pgadmin",
+  "node": {
+    "kubeletVersion": "v1.37.0+k3s1",
+    "containerRuntimeVersion": "containerd://2.3.4-k3s1",
+    "kernelVersion": "6.12.95+deb13-cloud-arm64",
+    "osImage": "Debian GNU/Linux 13 (trixie)",
+    "architecture": "arm64"
+  },
+  "baseline": {
+    "image": "docker.io/dpage/pgadmin4:9.13",
+    "imageID": "docker.io/dpage/pgadmin4@sha256:d243a4bcc02d2ee6b447c601692813531d2d0fbca18b583d9f7f9658da835d81",
+    "claim": "app-pgadmin4",
+    "marker": "present",
+    "application": true
+  },
+  "restart": {
+    "marker": "present",
+    "application": true
+  },
+  "candidate": {
+    "image": "docker.io/dpage/pgadmin4:9.19",
+    "imageID": "docker.io/dpage/pgadmin4@sha256:3591b3d02910dcd817dec6fcaa681c278ba6966945283dd0ea0042731c330c83",
+    "claim": "app-pgadmin4",
+    "ready": true,
+    "marker": "present",
+    "application": true
+  },
+  "upgradeExit": 0,
+  "oldClaim": "Bound",
+  "warnings": [
+    {
+      "reason": "Unhealthy",
+      "message": "Startup probe failed: Get \"http://<ip>:80/misc/ping\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+    }
+  ],
+  "inconclusive": null,
+  "startedAt": "2026-12-29T17:47:37Z",
+  "endedAt": "2026-12-29T17:49:59Z"
+}

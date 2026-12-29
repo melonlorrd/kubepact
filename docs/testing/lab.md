@@ -1,6 +1,6 @@
 # Lab protocol
 
-The lab compares the four [MVP acceptance cases](../mvp.md#acceptance-cases) with real upgrades in disposable single-node k3s VMs. One run is [recorded](#recorded-run). The [storage protocol](#storage-protocol) covers `storage.continuity`. It has not been run.
+The lab compares the four [MVP acceptance cases](../mvp.md#acceptance-cases) with real upgrades in disposable single-node k3s VMs. One run is [recorded](#recorded-run). The [storage protocol](#storage-protocol) covers `storage.continuity`, also with one [recorded run](#recorded-storage-run).
 
 `sh lab/run.sh [output-dir]` runs the protocol for the acceptance cases. The default output directory is `lab/results/<UTC timestamp>`. An existing directory is refused.
 
@@ -148,6 +148,22 @@ The official image of the `nexus3` baseline, `3.70.2-java11-ubi`, exists only fo
 - The application data, readiness, the Helm exit code and the fate of the old claim are recorded and do not decide the comparison.
 - The application data is the generated administrator login for `nexus3` and a saved server entry for `pgadmin4`. The password stays inside the VM.
 - The storage gate passes when both cases match and every VM is confirmed deleted.
+
+### Recorded storage run
+
+The run is in `lab/results/20261229T174100Z-storage`. The storage gate passed.
+
+| Case | Predicted | Marker after the upgrade | Old claim | Application data | Result |
+|---|---|---|---|---|---|
+| `nexus3` | fail | Missing | Deleted by the upgrade | Lost. The previous administrator login was refused. | match |
+| `pgadmin4` | pass | Present | Bound | Kept | match |
+
+- Both markers survived the plain restart, and the application data was still readable after it.
+- Both upgrades ended with Helm exit code 0 and a ready Pod. Neither Helm nor readiness reported the loss in `nexus3`.
+- The new `nexus3` Pod mounts the claim `data-app-nexus3-0` in place of `app-nexus3-data`.
+- A container of the `nexus3` baseline restarted with a `BackOff` event. The cause is not recorded. The Pod was ready, and its marker and login were confirmed, before the upgrade.
+- Tested: kubelet `v1.37.0+k3s1`, `containerd://2.3.4-k3s1`, Debian 13, kernel `6.12.95`, ARM64, Helm `4.3.3`, local-path storage.
+- Not tested: AMD64, the official image of the `nexus3` baseline, other storage drivers and other charts.
 
 ## Tests
 

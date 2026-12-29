@@ -1,0 +1,46 @@
+{
+  "rows": [
+    {
+      "case": "nexus3",
+      "predicted": "fail",
+      "reasonCode": "STORAGE_UNUSED",
+      "observed": "missing",
+      "oldClaim": "deleted",
+      "applicationBefore": true,
+      "applicationAfter": false,
+      "result": "match"
+    },
+    {
+      "case": "pgadmin4",
+      "predicted": "pass",
+      "reasonCode": "STORAGE_KEPT",
+      "observed": "present",
+      "oldClaim": "Bound",
+      "applicationBefore": true,
+      "applicationAfter": true,
+      "result": "match"
+    }
+  ],
+  "skipped": [
+    "linux/amd64"
+  ],
+  "toolCommit": "d9bae288d96eeeaa7e0eac8441cbc551b79c28a4",
+  "tested": [
+    {
+      "kubeletVersion": "v1.37.0+k3s1",
+      "containerRuntimeVersion": "containerd://2.3.4-k3s1",
+      "kernelVersion": "6.12.95+deb13-cloud-arm64",
+      "osImage": "Debian GNU/Linux 13 (trixie)",
+      "architecture": "arm64"
+    }
+  ],
+  "imageOverrides": [
+    {
+      "case": "nexus3",
+      "release": "nexus3-4.45.1",
+      "replaces": "docker.io/sonatype/nexus3:3.70.2-java11-ubi",
+      "image": "docker.io/xenomorphism/nexus3:3.70.1@sha256:41aa0e45c60885f2712aa3b90832ef1f2c88db45f8d1f39bc9d24fdb3adb269c"
+    }
+  ],
+  "gate": true
+}

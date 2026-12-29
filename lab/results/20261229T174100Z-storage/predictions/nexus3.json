@@ -1,0 +1,557 @@
+{
+  "apiVersion": "kubepact.dev/v1alpha1",
+  "run": {
+    "evaluatorID": "kubepact/0.3.0 opa/1.23.3",
+    "releaseID": "nexus3-5.28.0",
+    "baselineID": "nexus3-4.45.1",
+    "profileID": "lab-arm64",
+    "profileRevision": "1",
+    "asOf": "2026-12-29T17:41:15Z",
+    "policyID": "builtin",
+    "assumptions": [
+      "admissionUnchanged:image",
+      "admissionUnchanged:securityContext",
+      "admissionUnchanged:volumes",
+      "tagsResolveToSuppliedDigests"
+    ]
+  },
+  "facts": [
+    {
+      "id": "baseline/apps/Deployment/app-nexus3/app/nexus3#image.platforms",
+      "type": "string list",
+      "state": "missing"
+    },
+    {
+      "id": "baseline/apps/Deployment/app-nexus3/app/nexus3#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "absent",
+      "origin": "rendered.yaml#apps/Deployment/app-nexus3"
+    },
+    {
+      "id": "baseline/apps/Deployment/app-nexus3/app/nexus3#storage[/nexus-data].claim",
+      "type": "string",
+      "state": "known",
+      "value": "app-nexus3-data",
+      "origin": "rendered.yaml#apps/Deployment/app-nexus3"
+    },
+    {
+      "id": "baseline/apps/Deployment/app-nexus3/app/nexus3#storage[/nexus-data].folder",
+      "type": "string",
+      "state": "known",
+      "value": "/",
+      "origin": "rendered.yaml#apps/Deployment/app-nexus3"
+    },
+    {
+      "id": "baseline/apps/Deployment/app-nexus3/init/volume-mount#image.platforms",
+      "type": "string list",
+      "state": "missing"
+    },
+    {
+      "id": "baseline/apps/Deployment/app-nexus3/init/volume-mount#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "absent",
+      "origin": "rendered.yaml#apps/Deployment/app-nexus3"
+    },
+    {
+      "id": "candidate/apps/Deployment/app-nexus3/app/nexus3#present",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "rendered.yaml"
+    },
+    {
+      "id": "candidate/apps/StatefulSet/app-nexus3/app/nexus3#image.platforms",
+      "type": "string list",
+      "state": "missing"
+    },
+    {
+      "id": "candidate/apps/StatefulSet/app-nexus3/app/nexus3#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "rendered.yaml#apps/StatefulSet/app-nexus3"
+    },
+    {
+      "id": "candidate/apps/StatefulSet/app-nexus3/app/nexus3#securityContext.runAsUser",
+      "type": "integer",
+      "state": "known",
+      "value": 200,
+      "origin": "rendered.yaml#apps/StatefulSet/app-nexus3"
+    },
+    {
+      "id": "candidate/apps/StatefulSet/app-nexus3/init/chown-data-dir#image.platforms",
+      "type": "string list",
+      "state": "missing"
+    },
+    {
+      "id": "candidate/apps/StatefulSet/app-nexus3/init/chown-data-dir#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "rendered.yaml#apps/StatefulSet/app-nexus3"
+    },
+    {
+      "id": "candidate/apps/StatefulSet/app-nexus3/init/tail-audit-log#image.platforms",
+      "type": "string list",
+      "state": "missing"
+    },
+    {
+      "id": "candidate/apps/StatefulSet/app-nexus3/init/tail-audit-log#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "rendered.yaml#apps/StatefulSet/app-nexus3"
+    },
+    {
+      "id": "candidate/apps/StatefulSet/app-nexus3/init/tail-audit-log#securityContext.runAsUser",
+      "type": "integer",
+      "state": "known",
+      "value": 200,
+      "origin": "rendered.yaml#apps/StatefulSet/app-nexus3"
+    },
+    {
+      "id": "candidate/apps/StatefulSet/app-nexus3/init/tail-request-log#image.platforms",
+      "type": "string list",
+      "state": "missing"
+    },
+    {
+      "id": "candidate/apps/StatefulSet/app-nexus3/init/tail-request-log#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "rendered.yaml#apps/StatefulSet/app-nexus3"
+    },
+    {
+      "id": "candidate/apps/StatefulSet/app-nexus3/init/tail-request-log#securityContext.runAsUser",
+      "type": "integer",
+      "state": "known",
+      "value": 200,
+      "origin": "rendered.yaml#apps/StatefulSet/app-nexus3"
+    },
+    {
+      "id": "candidate/apps/StatefulSet/app-nexus3/init/tail-tasks-log#image.platforms",
+      "type": "string list",
+      "state": "missing"
+    },
+    {
+      "id": "candidate/apps/StatefulSet/app-nexus3/init/tail-tasks-log#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "rendered.yaml#apps/StatefulSet/app-nexus3"
+    },
+    {
+      "id": "candidate/apps/StatefulSet/app-nexus3/init/tail-tasks-log#securityContext.runAsUser",
+      "type": "integer",
+      "state": "known",
+      "value": 200,
+      "origin": "rendered.yaml#apps/StatefulSet/app-nexus3"
+    },
+    {
+      "id": "candidate/apps/app-nexus3-data#found[/nexus-data]",
+      "type": "string list",
+      "state": "absent",
+      "origin": "rendered.yaml"
+    },
+    {
+      "id": "candidate/apps/app-nexus3-data#mounts",
+      "type": "string list",
+      "state": "absent",
+      "origin": "rendered.yaml"
+    },
+    {
+      "id": "pool/general#platform",
+      "type": "string",
+      "state": "known",
+      "value": "linux/arm64",
+      "origin": "arm64.json#pools[0].platform"
+    }
+  ],
+  "results": [
+    {
+      "key": {
+        "subject": "apps/Deployment/app-nexus3/app/nexus3",
+        "pool": "_",
+        "assertion": "storage.continuity",
+        "requirement": "/nexus-data"
+      },
+      "disposition": "evaluated",
+      "verdict": "fail",
+      "reasonCode": "STORAGE_UNUSED",
+      "evidenceRefs": [
+        "baseline/apps/Deployment/app-nexus3/app/nexus3#storage[/nexus-data].claim",
+        "baseline/apps/Deployment/app-nexus3/app/nexus3#storage[/nexus-data].folder",
+        "candidate/apps/Deployment/app-nexus3/app/nexus3#present",
+        "candidate/apps/app-nexus3-data#found[/nexus-data]",
+        "candidate/apps/app-nexus3-data#mounts"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "apps/StatefulSet/app-nexus3/app/nexus3",
+        "pool": "general",
+        "assertion": "kubelet.nonroot",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "NONROOT_UID",
+      "evidenceRefs": [
+        "candidate/apps/StatefulSet/app-nexus3/app/nexus3#securityContext.runAsNonRoot",
+        "candidate/apps/StatefulSet/app-nexus3/app/nexus3#securityContext.runAsUser"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "apps/StatefulSet/app-nexus3/app/nexus3",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "unknown",
+      "reasonCode": "INDEX_MISSING",
+      "evidenceRefs": [
+        "candidate/apps/StatefulSet/app-nexus3/app/nexus3#image.platforms",
+        "pool/general#platform"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "apps/StatefulSet/app-nexus3/init/chown-data-dir",
+        "pool": "general",
+        "assertion": "kubelet.nonroot",
+        "requirement": "_"
+      },
+      "disposition": "inapplicable",
+      "reasonCode": "NONROOT_NOT_REQUIRED",
+      "evidenceRefs": [
+        "candidate/apps/StatefulSet/app-nexus3/init/chown-data-dir#securityContext.runAsNonRoot"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "apps/StatefulSet/app-nexus3/init/chown-data-dir",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "unknown",
+      "reasonCode": "INDEX_MISSING",
+      "evidenceRefs": [
+        "candidate/apps/StatefulSet/app-nexus3/init/chown-data-dir#image.platforms",
+        "pool/general#platform"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "apps/StatefulSet/app-nexus3/init/tail-audit-log",
+        "pool": "general",
+        "assertion": "kubelet.nonroot",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "NONROOT_UID",
+      "evidenceRefs": [
+        "candidate/apps/StatefulSet/app-nexus3/init/tail-audit-log#securityContext.runAsNonRoot",
+        "candidate/apps/StatefulSet/app-nexus3/init/tail-audit-log#securityContext.runAsUser"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "apps/StatefulSet/app-nexus3/init/tail-audit-log",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "unknown",
+      "reasonCode": "INDEX_MISSING",
+      "evidenceRefs": [
+        "candidate/apps/StatefulSet/app-nexus3/init/tail-audit-log#image.platforms",
+        "pool/general#platform"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "apps/StatefulSet/app-nexus3/init/tail-request-log",
+        "pool": "general",
+        "assertion": "kubelet.nonroot",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "NONROOT_UID",
+      "evidenceRefs": [
+        "candidate/apps/StatefulSet/app-nexus3/init/tail-request-log#securityContext.runAsNonRoot",
+        "candidate/apps/StatefulSet/app-nexus3/init/tail-request-log#securityContext.runAsUser"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "apps/StatefulSet/app-nexus3/init/tail-request-log",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "unknown",
+      "reasonCode": "INDEX_MISSING",
+      "evidenceRefs": [
+        "candidate/apps/StatefulSet/app-nexus3/init/tail-request-log#image.platforms",
+        "pool/general#platform"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "apps/StatefulSet/app-nexus3/init/tail-tasks-log",
+        "pool": "general",
+        "assertion": "kubelet.nonroot",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "NONROOT_UID",
+      "evidenceRefs": [
+        "candidate/apps/StatefulSet/app-nexus3/init/tail-tasks-log#securityContext.runAsNonRoot",
+        "candidate/apps/StatefulSet/app-nexus3/init/tail-tasks-log#securityContext.runAsUser"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "apps/StatefulSet/app-nexus3/init/tail-tasks-log",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "unknown",
+      "reasonCode": "INDEX_MISSING",
+      "evidenceRefs": [
+        "candidate/apps/StatefulSet/app-nexus3/init/tail-tasks-log#image.platforms",
+        "pool/general#platform"
+      ],
+      "blockingPrerequisites": []
+    }
+  ],
+  "changes": [
+    {
+      "key": {
+        "subject": "apps/Deployment/app-nexus3/app/nexus3",
+        "pool": "general",
+        "assertion": "kubelet.nonroot",
+        "requirement": "_"
+      },
+      "from": "inapplicable",
+      "to": "absent",
+      "evidenceRefs": [
+        "baseline/apps/Deployment/app-nexus3/app/nexus3#securityContext.runAsNonRoot"
+      ]
+    },
+    {
+      "key": {
+        "subject": "apps/Deployment/app-nexus3/app/nexus3",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "from": "unknown",
+      "to": "absent",
+      "evidenceRefs": [
+        "baseline/apps/Deployment/app-nexus3/app/nexus3#image.platforms",
+        "pool/general#platform"
+      ]
+    },
+    {
+      "key": {
+        "subject": "apps/Deployment/app-nexus3/init/volume-mount",
+        "pool": "general",
+        "assertion": "kubelet.nonroot",
+        "requirement": "_"
+      },
+      "from": "inapplicable",
+      "to": "absent",
+      "evidenceRefs": [
+        "baseline/apps/Deployment/app-nexus3/init/volume-mount#securityContext.runAsNonRoot"
+      ]
+    },
+    {
+      "key": {
+        "subject": "apps/Deployment/app-nexus3/init/volume-mount",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "from": "unknown",
+      "to": "absent",
+      "evidenceRefs": [
+        "baseline/apps/Deployment/app-nexus3/init/volume-mount#image.platforms",
+        "pool/general#platform"
+      ]
+    },
+    {
+      "key": {
+        "subject": "apps/StatefulSet/app-nexus3/app/nexus3",
+        "pool": "general",
+        "assertion": "kubelet.nonroot",
+        "requirement": "_"
+      },
+      "from": "absent",
+      "to": "pass",
+      "evidenceRefs": [
+        "candidate/apps/StatefulSet/app-nexus3/app/nexus3#securityContext.runAsNonRoot",
+        "candidate/apps/StatefulSet/app-nexus3/app/nexus3#securityContext.runAsUser"
+      ]
+    },
+    {
+      "key": {
+        "subject": "apps/StatefulSet/app-nexus3/app/nexus3",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "from": "absent",
+      "to": "unknown",
+      "evidenceRefs": [
+        "candidate/apps/StatefulSet/app-nexus3/app/nexus3#image.platforms",
+        "pool/general#platform"
+      ]
+    },
+    {
+      "key": {
+        "subject": "apps/StatefulSet/app-nexus3/init/chown-data-dir",
+        "pool": "general",
+        "assertion": "kubelet.nonroot",
+        "requirement": "_"
+      },
+      "from": "absent",
+      "to": "inapplicable",
+      "evidenceRefs": [
+        "candidate/apps/StatefulSet/app-nexus3/init/chown-data-dir#securityContext.runAsNonRoot"
+      ]
+    },
+    {
+      "key": {
+        "subject": "apps/StatefulSet/app-nexus3/init/chown-data-dir",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "from": "absent",
+      "to": "unknown",
+      "evidenceRefs": [
+        "candidate/apps/StatefulSet/app-nexus3/init/chown-data-dir#image.platforms",
+        "pool/general#platform"
+      ]
+    },
+    {
+      "key": {
+        "subject": "apps/StatefulSet/app-nexus3/init/tail-audit-log",
+        "pool": "general",
+        "assertion": "kubelet.nonroot",
+        "requirement": "_"
+      },
+      "from": "absent",
+      "to": "pass",
+      "evidenceRefs": [
+        "candidate/apps/StatefulSet/app-nexus3/init/tail-audit-log#securityContext.runAsNonRoot",
+        "candidate/apps/StatefulSet/app-nexus3/init/tail-audit-log#securityContext.runAsUser"
+      ]
+    },
+    {
+      "key": {
+        "subject": "apps/StatefulSet/app-nexus3/init/tail-audit-log",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "from": "absent",
+      "to": "unknown",
+      "evidenceRefs": [
+        "candidate/apps/StatefulSet/app-nexus3/init/tail-audit-log#image.platforms",
+        "pool/general#platform"
+      ]
+    },
+    {
+      "key": {
+        "subject": "apps/StatefulSet/app-nexus3/init/tail-request-log",
+        "pool": "general",
+        "assertion": "kubelet.nonroot",
+        "requirement": "_"
+      },
+      "from": "absent",
+      "to": "pass",
+      "evidenceRefs": [
+        "candidate/apps/StatefulSet/app-nexus3/init/tail-request-log#securityContext.runAsNonRoot",
+        "candidate/apps/StatefulSet/app-nexus3/init/tail-request-log#securityContext.runAsUser"
+      ]
+    },
+    {
+      "key": {
+        "subject": "apps/StatefulSet/app-nexus3/init/tail-request-log",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "from": "absent",
+      "to": "unknown",
+      "evidenceRefs": [
+        "candidate/apps/StatefulSet/app-nexus3/init/tail-request-log#image.platforms",
+        "pool/general#platform"
+      ]
+    },
+    {
+      "key": {
+        "subject": "apps/StatefulSet/app-nexus3/init/tail-tasks-log",
+        "pool": "general",
+        "assertion": "kubelet.nonroot",
+        "requirement": "_"
+      },
+      "from": "absent",
+      "to": "pass",
+      "evidenceRefs": [
+        "candidate/apps/StatefulSet/app-nexus3/init/tail-tasks-log#securityContext.runAsNonRoot",
+        "candidate/apps/StatefulSet/app-nexus3/init/tail-tasks-log#securityContext.runAsUser"
+      ]
+    },
+    {
+      "key": {
+        "subject": "apps/StatefulSet/app-nexus3/init/tail-tasks-log",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "from": "absent",
+      "to": "unknown",
+      "evidenceRefs": [
+        "candidate/apps/StatefulSet/app-nexus3/init/tail-tasks-log#image.platforms",
+        "pool/general#platform"
+      ]
+    }
+  ],
+  "coverage": {
+    "pass": 4,
+    "fail": 1,
+    "unknown": 5,
+    "blocked": 0,
+    "inapplicable": 1,
+    "unassessed": []
+  },
+  "gate": {
+    "strict": false,
+    "exitCode": 1
+  },
+  "errors": []
+}

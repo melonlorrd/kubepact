@@ -2,7 +2,7 @@
 
 KubePact is an offline checker for Kubernetes releases. It compares a candidate release with the last healthy one, for a specific target cluster, and reports requirements the candidate would break. Each finding includes its evidence. Missing evidence is reported as unknown.
 
-**Status:** the command, the non-root check, the platform check and the storage check are implemented. The non-root predictions matched real upgrades on one [tested environment](docs/testing/lab.md#recorded-run). The platform check is not confirmed on a cluster. The storage rules agree with two upgrades, `mail` and `uptime-kuma`, that were observed in the lab before the check existed. The predictions of the check itself are not yet confirmed.
+**Status:** the command, the non-root check, the platform check and the storage check are implemented. The non-root predictions matched real upgrades on one [tested environment](docs/testing/lab.md#recorded-run). The storage predictions for two charts, `nexus3` and `pgadmin4`, matched [real upgrades](docs/testing/lab.md#recorded-storage-run) on the same platform. The platform check is not confirmed on a cluster.
 
 ## Example
 

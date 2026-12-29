@@ -5,8 +5,8 @@ The MVP predicts published upgrade failures from release artifacts, before rollo
 | Part | Status |
 |---|---|
 | Command, comparison, reports, `kubelet.nonroot` and `oci.platform` | Implemented |
-| `storage.continuity` | Implemented. See [storage continuity](#storage-continuity). Its predictions are not yet confirmed on a cluster. |
-| Lab harness | Implemented. One [run](testing/lab.md#recorded-run) recorded. |
+| `storage.continuity` | Implemented. See [storage continuity](#storage-continuity). |
+| Lab harness | Implemented. One [non-root run](testing/lab.md#recorded-run) and one [storage run](testing/lab.md#recorded-storage-run) recorded. |
 
 ## Reference incident
 
@@ -478,7 +478,7 @@ Tasks 15–20 add `storage.continuity`:
 17. **Storage reader.** Done. Read claims, claim templates and volume mounts, including `subPath` and `subPathExpr`. An invalid field exits 3.
 18. **Storage rule.** Done. Produce the facts, add the Rego rule and evaluate the pair of releases. Cover every row and every supported workload kind.
 19. **Storage reports.** Done. Add the terminal block, extend the report schema and match every case. Add the expected reports. Repeat the boundary tests on the storage cases.
-20. **Storage lab.** Record predictions for `nexus3` and `pgadmin4`, then perform both upgrades in fresh VMs. The [harness](testing/lab.md#storage-protocol) is written. The run is pending.
+20. **Storage lab.** Done. Record predictions for `nexus3` and `pgadmin4`, then perform both upgrades in fresh VMs with the [storage protocol](testing/lab.md#storage-protocol).
 
 Task 8 requires Helm, curl, jq and network access. Tasks 9–13 and 17–19 require Go. Task 16 has the requirements of task 8. Tasks 14 and 20 require an Apple silicon Mac, Nix, Go, Helm, jq and network access. They use [vfkit-nix](https://github.com/melonlorrd/vfkit-nix) at a pinned commit. Task 14 runs `lab/run.sh` and task 20 runs `lab/storage.sh`.
 
@@ -490,11 +490,11 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 |---|---|---|
 | Correctness | All four `kubelet.nonroot` predictions match the observed ARM64 clusters. The report names tested versions and skipped work. | [Passed](testing/lab.md#recorded-run) |
 | Usefulness | At least 3 of 10 [public failure reports](background/incidents.md#usefulness-gate) are detectable from release artifacts and are not identified by a manifest diff, Kyverno or Conftest. | Not passed: [1 of 10](background/incidents.md#evaluation) |
-| Storage correctness | Every [storage case](#storage-cases) matches, and the predictions for `nexus3` and `pgadmin4` match the observed upgrades. | Open |
+| Storage correctness | Every [storage case](#storage-cases) matches, and the predictions for `nexus3` and `pgadmin4` match the observed upgrades. | [Passed](testing/lab.md#recorded-storage-run) |
 
 The usefulness gate did not pass, and the first [proposed scope change](background/image-scope.md#result) did not pass its demand test. `storage.continuity` was added on 2026-12-29 as an explicit [decision](background/decisions.md#storage-continuity). It does not satisfy the usefulness gate:
 
 - Its reports come from a targeted scan and not from the random sample.
 - A manifest diff shows the changed lines, although not their consequence.
 
-The upgrades of `mail` and `uptime-kuma` were [observed](background/data-scan.md#lab-confirmation) before the check existed. They are regression cases and do not confirm its predictions. No other check is added before the storage gate passes.
+The upgrades of `mail` and `uptime-kuma` were [observed](background/data-scan.md#lab-confirmation) before the check existed. They are regression cases and do not confirm its predictions. The storage gate rests on `nexus3` and `pgadmin4`, whose predictions were recorded before the upgrades.
