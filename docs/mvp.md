@@ -6,7 +6,7 @@ The MVP predicts published upgrade failures from release artifacts, before rollo
 |---|---|
 | Command, comparison, reports, `kubelet.nonroot` and `oci.platform` | Implemented |
 | `storage.continuity` | Implemented. See [storage continuity](#storage-continuity). |
-| [Plain files](#plain-files) as input | Implemented. The [trial](#trial) is planned. |
+| [Plain files](#plain-files) as input | Implemented. The [trial](background/plain-trial.md) passed. |
 | Lab harness | Implemented. One [non-root run](testing/lab.md#recorded-run) and one [storage run](testing/lab.md#recorded-storage-run) recorded. |
 
 ## Reference incident
@@ -118,7 +118,7 @@ Missing evidence
 
 ### Trial
 
-The trial runs the checker on published charts through plain files. These rules are fixed before any chart is rendered.
+The trial runs the checker on published charts through plain files. These rules were fixed before any chart was rendered. The [result](background/plain-trial.md) is recorded separately.
 
 - Source: the [list](background/data-scan.md#selection) of the data survival scan, read from position 191. Charts that the scan read and charts used in fixtures or lab runs are skipped.
 - Sample: the first 10 charts that render both versions with default values, at most 2 from one repository. Once 5 charts without a claim in a regular container are included, further ones are skipped. Each skipped chart is recorded with a reason.
@@ -543,7 +543,7 @@ Tasks 21–24 add [plain files](#plain-files):
 21. **Plain file scope.** Done. Define the input form, the results without image evidence, the report change and the trial.
 22. **Plain file input.** Done. Accept a YAML file as candidate and as baseline, and add `--namespace`. A plain file gives the same results as a release directory with the same objects and no images. Cover the combination of both forms, a missing namespace, invalid options and invalid files. Repeat the boundary tests with plain files.
 23. **Missing indexes.** Done. Replace the blocks with one line. Update the expected terminal reports of the storage cases. The JSON reports do not change.
-24. **Trial.** Run the [trial](#trial) and record the result.
+24. **Trial.** Done. Run the [trial](#trial) and record the result.
 
 Task 8 requires Helm, curl, jq and network access. Tasks 9–13, 17–19, 22 and 23 require Go. Task 16 has the requirements of task 8. Tasks 14 and 20 require an Apple silicon Mac, Nix, Go, Helm, jq and network access. They use [vfkit-nix](https://github.com/melonlorrd/vfkit-nix) at a pinned commit. Task 14 runs `lab/run.sh` and task 20 runs `lab/storage.sh`. Task 24 requires Go, Helm and network access and runs nothing on a cluster.
 
@@ -556,7 +556,7 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 | Correctness | All four `kubelet.nonroot` predictions match the observed ARM64 clusters. The report names tested versions and skipped work. | [Passed](testing/lab.md#recorded-run) |
 | Usefulness | At least 3 of 10 [public failure reports](background/incidents.md#usefulness-gate) are detectable from release artifacts and are not identified by a manifest diff, Kyverno or Conftest. | Not passed: [1 of 10](background/incidents.md#evaluation) |
 | Storage correctness | Every [storage case](#storage-cases) matches, and the predictions for `nexus3` and `pgadmin4` match the observed upgrades. | [Passed](testing/lab.md#recorded-storage-run) |
-| Plain files | The [trial](#trial) of 10 published charts passes. | Open |
+| Plain files | The [trial](#trial) of 10 published charts passes. | [Passed](background/plain-trial.md) |
 
 The usefulness gate did not pass, and the first [proposed scope change](background/image-scope.md#result) did not pass its demand test. `storage.continuity` was added on 2026-12-29 as an explicit [decision](background/decisions.md#storage-continuity). It does not satisfy the usefulness gate:
 
@@ -565,4 +565,4 @@ The usefulness gate did not pass, and the first [proposed scope change](backgrou
 
 The upgrades of `mail` and `uptime-kuma` were [observed](background/data-scan.md#lab-confirmation) before the check existed. They are regression cases and do not confirm its predictions. The storage gate rests on `nexus3` and `pgadmin4`, whose predictions were recorded before the upgrades.
 
-No other check is added before the trial is complete. The [decision](background/decisions.md#plain-files) gives the reasons.
+Plain files came before another check. The [decision](background/decisions.md#plain-files) gives the reasons. The trial left [open points](background/plain-trial.md#open-points).

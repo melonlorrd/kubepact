@@ -54,6 +54,7 @@ helm template myapp repo/chart --version 2.0.0 -n apps \
 
 - `helm get manifest` omits hooks. Without the second command, every hook workload of the candidate appears as new.
 - `--kube-version` is the version of the target cluster. A chart that tests for installed APIs also needs `--api-versions`.
+- With `--is-upgrade`, some charts require the passwords of the installed release and otherwise do not render. A placeholder value is sufficient for the check.
 - `helm template` does not query the cluster. A chart that uses `lookup` can render differently in the real upgrade.
 - Both files can contain Secret values. The reader discards them. The files themselves need restrictive permissions and are deleted after the check.
 
