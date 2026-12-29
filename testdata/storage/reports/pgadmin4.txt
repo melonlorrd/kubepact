@@ -1,11 +1,5 @@
-WARN   oci.platform   apps/Deployment/app-pgadmin4/app/pgadmin4
-       unknown → unknown pool=general   INDEX_MISSING
-
-       Required       linux/arm64
-       Baseline       docker.io/dpage/pgadmin4:9.13
-                      platforms missing
-       Candidate      docker.io/dpage/pgadmin4:9.19
-                      platforms missing
+Missing evidence
+  oci.platform   1 result unknown, no image index
 
 Assumptions
   admissionUnchanged:image

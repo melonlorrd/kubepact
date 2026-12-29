@@ -3,14 +3,8 @@ WARN   storage.continuity   apps/StatefulSet/app-mail/app/mail
 
        Path           /var/spool/postfix
 
-WARN   oci.platform   apps/StatefulSet/app-mail/app/mail
-       unknown → unknown pool=general   INDEX_MISSING
-
-       Required       linux/arm64
-       Baseline       boky/postfix:v3.6.1
-                      platforms missing
-       Candidate      ghcr.io/bokysan/postfix:5.2.1
-                      platforms missing
+Missing evidence
+  oci.platform   1 result unknown, no image index
 
 Assumptions
   admissionUnchanged:image

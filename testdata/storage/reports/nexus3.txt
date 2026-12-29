@@ -13,27 +13,11 @@ GONE   kubelet.nonroot   apps/Deployment/app-nexus3/app/nexus3
                       runAsNonRoot not set
        Candidate      not present
 
-GONE   oci.platform   apps/Deployment/app-nexus3/app/nexus3
-       unknown → absent pool=general   INDEX_MISSING
-
-       Required       linux/arm64
-       Baseline       docker.io/sonatype/nexus3:3.70.2-java11-ubi
-                      platforms missing
-       Candidate      not present
-
 GONE   kubelet.nonroot   apps/Deployment/app-nexus3/init/volume-mount
        inapplicable → absent pool=general   NONROOT_NOT_REQUIRED
 
        Baseline       alpine:3
                       runAsNonRoot not set
-       Candidate      not present
-
-GONE   oci.platform   apps/Deployment/app-nexus3/init/volume-mount
-       unknown → absent pool=general   INDEX_MISSING
-
-       Required       linux/arm64
-       Baseline       alpine:3
-                      platforms missing
        Candidate      not present
 
 PASS   kubelet.nonroot   apps/StatefulSet/app-nexus3/app/nexus3
@@ -44,28 +28,12 @@ PASS   kubelet.nonroot   apps/StatefulSet/app-nexus3/app/nexus3
        Candidate      docker.io/sonatype/nexus3:3.98.3-ubi
                       runAsUser 200
 
-WARN   oci.platform   apps/StatefulSet/app-nexus3/app/nexus3
-       absent → unknown pool=general   INDEX_MISSING
-
-       Required       linux/arm64
-       Baseline       not present
-       Candidate      docker.io/sonatype/nexus3:3.98.3-ubi
-                      platforms missing
-
 SKIP   kubelet.nonroot   apps/StatefulSet/app-nexus3/init/chown-data-dir
        absent → inapplicable pool=general   NONROOT_NOT_REQUIRED
 
        Baseline       not present
        Candidate      cgr.dev/chainguard/bash:latest
                       runAsNonRoot false
-
-WARN   oci.platform   apps/StatefulSet/app-nexus3/init/chown-data-dir
-       absent → unknown pool=general   INDEX_MISSING
-
-       Required       linux/arm64
-       Baseline       not present
-       Candidate      cgr.dev/chainguard/bash:latest
-                      platforms missing
 
 PASS   kubelet.nonroot   apps/StatefulSet/app-nexus3/init/tail-audit-log
        absent → pass  pool=general   NONROOT_UID
@@ -75,14 +43,6 @@ PASS   kubelet.nonroot   apps/StatefulSet/app-nexus3/init/tail-audit-log
        Candidate      cgr.dev/chainguard/bash:latest
                       runAsUser 200
 
-WARN   oci.platform   apps/StatefulSet/app-nexus3/init/tail-audit-log
-       absent → unknown pool=general   INDEX_MISSING
-
-       Required       linux/arm64
-       Baseline       not present
-       Candidate      cgr.dev/chainguard/bash:latest
-                      platforms missing
-
 PASS   kubelet.nonroot   apps/StatefulSet/app-nexus3/init/tail-request-log
        absent → pass  pool=general   NONROOT_UID
 
@@ -90,14 +50,6 @@ PASS   kubelet.nonroot   apps/StatefulSet/app-nexus3/init/tail-request-log
        Baseline       not present
        Candidate      cgr.dev/chainguard/bash:latest
                       runAsUser 200
-
-WARN   oci.platform   apps/StatefulSet/app-nexus3/init/tail-request-log
-       absent → unknown pool=general   INDEX_MISSING
-
-       Required       linux/arm64
-       Baseline       not present
-       Candidate      cgr.dev/chainguard/bash:latest
-                      platforms missing
 
 PASS   kubelet.nonroot   apps/StatefulSet/app-nexus3/init/tail-tasks-log
        absent → pass  pool=general   NONROOT_UID
@@ -107,13 +59,8 @@ PASS   kubelet.nonroot   apps/StatefulSet/app-nexus3/init/tail-tasks-log
        Candidate      cgr.dev/chainguard/bash:latest
                       runAsUser 200
 
-WARN   oci.platform   apps/StatefulSet/app-nexus3/init/tail-tasks-log
-       absent → unknown pool=general   INDEX_MISSING
-
-       Required       linux/arm64
-       Baseline       not present
-       Candidate      cgr.dev/chainguard/bash:latest
-                      platforms missing
+Missing evidence
+  oci.platform   5 results unknown, no image index
 
 Assumptions
   admissionUnchanged:image

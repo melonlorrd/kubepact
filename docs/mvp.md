@@ -6,7 +6,7 @@ The MVP predicts published upgrade failures from release artifacts, before rollo
 |---|---|
 | Command, comparison, reports, `kubelet.nonroot` and `oci.platform` | Implemented |
 | `storage.continuity` | Implemented. See [storage continuity](#storage-continuity). |
-| [Plain files](#plain-files) as input | Implemented. The [shorter report](#missing-indexes-in-the-terminal-report) and the [trial](#trial) are planned. |
+| [Plain files](#plain-files) as input | Implemented. The [trial](#trial) is planned. |
 | Lab harness | Implemented. One [non-root run](testing/lab.md#recorded-run) and one [storage run](testing/lab.md#recorded-storage-run) recorded. |
 
 ## Reference incident
@@ -104,16 +104,14 @@ Strict mode never returns 0 for a plain file, because required evidence is missi
 
 ### Missing indexes in the terminal report
 
-Status: planned in task 23.
-
-Without image evidence, almost every container produces an `oci.platform` block that states only the missing index. For `nexus3`, 7 of 15 blocks are of this kind. One line replaces them:
+Without image evidence, `oci.platform` is unknown for almost every container. One line replaces the blocks that would state only the missing index. For `nexus3` it replaces 7 of 15 blocks:
 
 ```text
 Missing evidence
   oci.platform   5 results unknown, no image index
 ```
 
-- A block is omitted when its result is unknown with `INDEX_MISSING` in every release that contains the container.
+- An `oci.platform` block is omitted when its result is unknown with `INDEX_MISSING` in every release that contains the container.
 - The block remains when one of the two releases has any other result, so lost coverage stays visible.
 - The number counts the omitted results of the candidate. The line is absent when there are none.
 - The rule also applies to release directories. Counts, exit codes and the JSON report do not change.
@@ -305,10 +303,10 @@ The `oci.platform` block has the same layout, with the pool platform, such as `l
 
 An effective `runAsUser` replaces the image user line, such as `runAsUser 1001`. When the check does not apply, the line shows `runAsNonRoot false` or `runAsNonRoot not set`.
 
-- One block appears for each failed, unknown or changed result. Unchanged passes and exclusions appear only in the counts.
+- One block appears for each failed, unknown or changed result, except for [missing indexes](#missing-indexes-in-the-terminal-report). Unchanged passes and exclusions appear only in the counts.
 - The label is `FAIL`, `WARN` for unknown, `PASS`, `SKIP` for inapplicable or `GONE` for a container absent from the candidate.
 - Without a baseline, the second line shows only the current outcome and the `Baseline` entry is omitted.
-- After the blocks, the report lists the unassessed images, the assumptions, the compared releases with the profile, the counts and the exit code.
+- After the blocks, the report lists the missing evidence, the unassessed images, the assumptions, the compared releases with the profile, the counts and the exit code.
 - Control characters from the inputs are replaced, so a release cannot alter the terminal.
 
 ### JSON
@@ -544,7 +542,7 @@ Tasks 21–24 add [plain files](#plain-files):
 
 21. **Plain file scope.** Done. Define the input form, the results without image evidence, the report change and the trial.
 22. **Plain file input.** Done. Accept a YAML file as candidate and as baseline, and add `--namespace`. A plain file gives the same results as a release directory with the same objects and no images. Cover the combination of both forms, a missing namespace, invalid options and invalid files. Repeat the boundary tests with plain files.
-23. **Missing indexes.** Replace the blocks with one line. Update the expected terminal reports of the storage cases. The JSON reports do not change.
+23. **Missing indexes.** Done. Replace the blocks with one line. Update the expected terminal reports of the storage cases. The JSON reports do not change.
 24. **Trial.** Run the [trial](#trial) and record the result.
 
 Task 8 requires Helm, curl, jq and network access. Tasks 9–13, 17–19, 22 and 23 require Go. Task 16 has the requirements of task 8. Tasks 14 and 20 require an Apple silicon Mac, Nix, Go, Helm, jq and network access. They use [vfkit-nix](https://github.com/melonlorrd/vfkit-nix) at a pinned commit. Task 14 runs `lab/run.sh` and task 20 runs `lab/storage.sh`. Task 24 requires Go, Helm and network access and runs nothing on a cluster.

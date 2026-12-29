@@ -31,7 +31,7 @@ type spec struct {
 var specs = map[model.Outcome]spec{
 	model.OutcomePass:         {model.DispositionEvaluated, model.VerdictPass, model.ReasonPlatformMatch},
 	model.OutcomeFail:         {model.DispositionEvaluated, model.VerdictFail, model.ReasonPlatformMissing},
-	model.OutcomeUnknown:      {model.DispositionEvaluated, model.VerdictUnknown, model.ReasonIndexMissing},
+	model.OutcomeUnknown:      {model.DispositionEvaluated, model.VerdictUnknown, model.ReasonIndexUnsupported},
 	model.OutcomeBlocked:      {model.DispositionBlocked, 0, model.ReasonIndexMissing},
 	model.OutcomeInapplicable: {model.DispositionInapplicable, 0, model.ReasonHelmTestHook},
 }

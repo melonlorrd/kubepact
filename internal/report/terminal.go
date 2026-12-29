@@ -64,8 +64,16 @@ func Terminal(w io.Writer, r model.Report, res resolve.Resolution, baseline []mo
 	}
 
 	var sections []string
+	omitted := 0
 	for _, key := range v.blockKeys() {
-		sections = append(sections, v.block(key))
+		if !v.onlyMissingIndex(key) {
+			sections = append(sections, v.block(key))
+		} else if _, ok := v.candidate[key]; ok {
+			omitted++
+		}
+	}
+	if omitted > 0 {
+		sections = append(sections, missingEvidence(omitted))
 	}
 	sections = append(sections, v.summary()...)
 
@@ -90,6 +98,30 @@ func (v view) blockKeys() []model.Key {
 	}
 	slices.SortFunc(keys, func(a, b model.Key) int { return a.Compare(b) })
 	return slices.CompactFunc(keys, func(a, b model.Key) bool { return a == b })
+}
+
+func (v view) onlyMissingIndex(key model.Key) bool {
+	if key.Assertion != resolve.Assertion {
+		return false
+	}
+	for _, results := range []map[model.Key]model.Result{v.candidate, v.baseline} {
+		x, ok := results[key]
+		if !ok {
+			continue
+		}
+		if o, _ := x.Outcome(); o != model.OutcomeUnknown || x.ReasonCode != model.ReasonIndexMissing {
+			return false
+		}
+	}
+	return true
+}
+
+func missingEvidence(n int) string {
+	noun := "results"
+	if n == 1 {
+		noun = "result"
+	}
+	return fmt.Sprintf("Missing evidence\n  %s   %d %s unknown, no image index", resolve.Assertion, n, noun)
 }
 
 func outcomeOf(m map[model.Key]model.Result, key model.Key) model.Outcome {

@@ -3,6 +3,7 @@ package report
 import (
 	"bytes"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"unicode"
@@ -131,7 +132,7 @@ func TestLabelsWithBaseline(t *testing.T) {
 	out := render(t, r, res, base)
 	for _, want := range []string{
 		"FAIL   oci.platform   ns/Deployment/a/app/c\n       pass → fail    pool=general   PLATFORM_MISSING\n",
-		"WARN   oci.platform   ns/Deployment/b/app/c\n       unknown → unknown pool=general   INDEX_MISSING\n",
+		"WARN   oci.platform   ns/Deployment/b/app/c\n       unknown → unknown pool=general   INDEX_UNSUPPORTED\n",
 		"PASS   oci.platform   ns/Deployment/c/app/c\n       fail → pass    pool=general   PLATFORM_MATCH\n",
 		"SKIP   oci.platform   ns/Deployment/d/app/c\n       pass → inapplicable pool=general   HELM_TEST_HOOK\n",
 		"GONE   oci.platform   ns/Deployment/e/app/c\n       pass → absent  pool=general   PLATFORM_MATCH\n",
@@ -208,7 +209,7 @@ func TestWithoutBaseline(t *testing.T) {
 	}
 	for _, want := range []string{
 		"FAIL   oci.platform   ns/Deployment/a/app/c\n       fail           pool=general   PLATFORM_MISSING\n",
-		"WARN   oci.platform   ns/Deployment/b/app/c\n       unknown        pool=general   INDEX_MISSING\n",
+		"WARN   oci.platform   ns/Deployment/b/app/c\n       unknown        pool=general   INDEX_UNSUPPORTED\n",
 		"Release        2.0.0\n",
 	} {
 		if !strings.Contains(out, want) {
@@ -343,5 +344,174 @@ func TestWriteError(t *testing.T) {
 	r := build(t, inputs(false), resolve.Resolution{}, nil, nil, false)
 	if err := Terminal(failingWriter{}, r, resolve.Resolution{}, nil); err == nil {
 		t.Error("write error ignored")
+	}
+}
+
+type indexCase struct {
+	name       string
+	base, cand *model.Result
+	omitted    bool
+	unchanged  bool
+}
+
+func indexResult(name string, o model.Outcome, reason model.ReasonCode) *model.Result {
+	r := result(name, o)
+	r.ReasonCode = reason
+	return &r
+}
+
+func missingIndex(name string) *model.Result {
+	return indexResult(name, model.OutcomeUnknown, model.ReasonIndexMissing)
+}
+
+func renderIndexCases(t *testing.T, withBaseline bool, cases []indexCase) string {
+	t.Helper()
+	var res resolve.Resolution
+	var base, cand []model.Result
+	for _, c := range cases {
+		if c.base != nil {
+			base = append(base, *c.base)
+			res.Baseline = append(res.Baseline, container(c.name, "r.io/baseline/"+c.name+":1"))
+		}
+		if c.cand != nil {
+			cand = append(cand, *c.cand)
+			res.Candidate = append(res.Candidate, container(c.name, "r.io/candidate/"+c.name+":1"))
+		}
+	}
+	res.Facts = []model.Fact{poolFact(t)}
+	if !withBaseline {
+		base = nil
+	}
+	byKey := func(a, b model.Result) int { return a.Key.Compare(b.Key) }
+	slices.SortFunc(base, byKey)
+	slices.SortFunc(cand, byKey)
+	r := build(t, inputs(withBaseline), res, base, cand, false)
+	return render(t, r, res, base)
+}
+
+func TestMissingIndexBlocksAreOmitted(t *testing.T) {
+	other := model.ReasonIndexUnsupported
+	withBaseline := []indexCase{
+		{"both", missingIndex("both"), missingIndex("both"), true, false},
+		{"new", nil, missingIndex("new"), true, false},
+		{"passToMissing", indexResult("passToMissing", model.OutcomePass, model.ReasonPlatformMatch), missingIndex("passToMissing"), false, false},
+		{"missingToPass", missingIndex("missingToPass"), indexResult("missingToPass", model.OutcomePass, model.ReasonPlatformMatch), false, false},
+		{"missingToFail", missingIndex("missingToFail"), indexResult("missingToFail", model.OutcomeFail, model.ReasonPlatformMissing), false, false},
+		{"missingToOther", missingIndex("missingToOther"), indexResult("missingToOther", model.OutcomeUnknown, other), false, false},
+		{"otherToMissing", indexResult("otherToMissing", model.OutcomeUnknown, other), missingIndex("otherToMissing"), false, false},
+		{"otherToOther", indexResult("otherToOther", model.OutcomeUnknown, other), indexResult("otherToOther", model.OutcomeUnknown, other), false, false},
+		{"missingToInapplicable", missingIndex("missingToInapplicable"), indexResult("missingToInapplicable", model.OutcomeInapplicable, model.ReasonHelmTestHook), false, false},
+		{"blockedToBlocked", indexResult("blockedToBlocked", model.OutcomeBlocked, model.ReasonIndexMissing), indexResult("blockedToBlocked", model.OutcomeBlocked, model.ReasonIndexMissing), false, true},
+		{"missingToBlocked", missingIndex("missingToBlocked"), indexResult("missingToBlocked", model.OutcomeBlocked, model.ReasonIndexMissing), false, false},
+		{"blockedToMissing", indexResult("blockedToMissing", model.OutcomeBlocked, model.ReasonIndexMissing), missingIndex("blockedToMissing"), false, false},
+		{"unchangedPass", indexResult("unchangedPass", model.OutcomePass, model.ReasonPlatformMatch), indexResult("unchangedPass", model.OutcomePass, model.ReasonPlatformMatch), false, true},
+	}
+	out := renderIndexCases(t, true, withBaseline)
+	assertOmitted(t, out, withBaseline)
+	if !strings.Contains(out, "\n\nMissing evidence\n  oci.platform   2 results unknown, no image index\n\nAssumptions") {
+		t.Errorf("section:\n%s", out)
+	}
+
+	withoutBaseline := []indexCase{
+		{"missing", nil, missingIndex("missing"), true, false},
+		{"other", nil, indexResult("other", model.OutcomeUnknown, other), false, false},
+		{"blocked", nil, indexResult("blocked", model.OutcomeBlocked, model.ReasonIndexMissing), false, true},
+		{"fail", nil, indexResult("fail", model.OutcomeFail, model.ReasonPlatformMissing), false, false},
+	}
+	out = renderIndexCases(t, false, withoutBaseline)
+	assertOmitted(t, out, withoutBaseline)
+	if !strings.Contains(out, "\n\nMissing evidence\n  oci.platform   1 result unknown, no image index\n\nAssumptions") {
+		t.Errorf("section:\n%s", out)
+	}
+}
+
+func assertOmitted(t *testing.T, out string, cases []indexCase) {
+	t.Helper()
+	for _, c := range cases {
+		has := strings.Contains(out, "Deployment/"+c.name+"/app/c\n")
+		if want := !c.omitted && !c.unchanged; has != want {
+			t.Errorf("%s: block present %v, want %v", c.name, has, want)
+		}
+	}
+}
+
+func TestMissingIndexOfRemovedContainerOnly(t *testing.T) {
+	cases := []indexCase{{"gone", missingIndex("gone"), nil, true, false}}
+	out := renderIndexCases(t, true, cases)
+	assertOmitted(t, out, cases)
+	if strings.Contains(out, "Missing evidence") {
+		t.Errorf("section for a removed container:\n%s", out)
+	}
+	if !strings.HasPrefix(out, "Assumptions\n") {
+		t.Errorf("output does not start with the summary:\n%s", out)
+	}
+}
+
+func TestMissingIndexCountsOnlyTheCandidate(t *testing.T) {
+	cases := []indexCase{
+		{"gone", missingIndex("gone"), nil, true, false},
+		{"kept", missingIndex("kept"), missingIndex("kept"), true, false},
+	}
+	out := renderIndexCases(t, true, cases)
+	if !strings.Contains(out, "Missing evidence\n  oci.platform   1 result unknown, no image index\n") {
+		t.Errorf("section:\n%s", out)
+	}
+}
+
+func TestMissingIndexSectionFollowsBlocksAndPrecedesUnassessed(t *testing.T) {
+	cases := []indexCase{
+		{"a", nil, indexResult("a", model.OutcomeFail, model.ReasonPlatformMissing), false, false},
+		{"z", nil, missingIndex("z"), true, false},
+	}
+	var res resolve.Resolution
+	var cand []model.Result
+	for _, c := range cases {
+		cand = append(cand, *c.cand)
+		res.Candidate = append(res.Candidate, container(c.name, "r.io/"+c.name+":1"))
+	}
+	res.Facts = []model.Fact{poolFact(t)}
+	res.Unassessed = []model.Unassessed{unassessedEntry()}
+	r := build(t, inputs(false), res, nil, cand, false)
+	out := render(t, r, res, nil)
+	if !inOrder(out, []string{"/a/"}) || !strings.Contains(out, "\n\nMissing evidence\n") ||
+		strings.Index(out, "Deployment/a/") > strings.Index(out, "Missing evidence") ||
+		strings.Index(out, "Missing evidence") > strings.Index(out, "Unassessed images") {
+		t.Errorf("order:\n%s", out)
+	}
+}
+
+func TestMissingIndexSeveralResults(t *testing.T) {
+	cases := []indexCase{
+		{"a", nil, missingIndex("a"), true, false},
+		{"b", nil, missingIndex("b"), true, false},
+		{"c", nil, missingIndex("c"), true, false},
+	}
+	if out := renderIndexCases(t, false, cases); !strings.Contains(out, "  oci.platform   3 results unknown, no image index\n") {
+		t.Errorf("section:\n%s", out)
+	}
+}
+
+func TestMissingIndexRuleIgnoresOtherAssertions(t *testing.T) {
+	for _, reason := range []model.ReasonCode{model.ReasonImageConfigMissing, model.ReasonIndexMissing} {
+		k := key("n")
+		k.Assertion = resolve.NonrootAssertion
+		x := model.Result{Key: k, Disposition: model.DispositionEvaluated, Verdict: model.VerdictUnknown, ReasonCode: reason}
+		res := resolve.Resolution{Candidate: []resolve.Container{{Key: k, Image: "r.io/n:1"}}}
+		r := build(t, inputs(false), res, nil, []model.Result{x}, false)
+		out := render(t, r, res, nil)
+		if !strings.Contains(out, "WARN   kubelet.nonroot   ns/Deployment/n/app/c\n") || strings.Contains(out, "Missing evidence") {
+			t.Errorf("%s:\n%s", reason, out)
+		}
+	}
+}
+
+func TestDocumentedMissingEvidence(t *testing.T) {
+	var cases []indexCase
+	for _, name := range []string{"a", "b", "c", "d", "e"} {
+		cases = append(cases, indexCase{name, nil, missingIndex(name), true, false})
+	}
+	out := renderIndexCases(t, false, cases)
+	if want := docBlock(t, "### Missing indexes in the terminal report"); !strings.HasPrefix(out, want+"\n\n") {
+		t.Errorf("output differs from docs/mvp.md:\n%s\nwant:\n%s", out, want)
 	}
 }
