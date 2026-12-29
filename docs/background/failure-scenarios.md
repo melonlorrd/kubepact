@@ -1,6 +1,6 @@
 # Failure scenarios
 
-Status: research, not scheduled. The [MVP](../mvp.md) remains the implemented scope.
+Status: research. One check from this catalog is [planned in the MVP](../mvp.md#storage-continuity). The rest is not scheduled.
 
 This catalog lists failures in which two inputs contradict each other although each is valid alone, such as an image and a Pod, or an old and a new release.
 
@@ -159,4 +159,4 @@ Data survival is the strongest group: the damage is severe, the release looks he
 | Is the false alarm rate acceptable? | 4 of 7 flagged charts had a real finding in the same scan |
 | Do users need the check? | Interviews or accepted fixes from chart maintainers |
 
-No check in this catalog is implemented or scheduled by its inclusion.
+Part of this group is planned as [`storage.continuity`](../mvp.md#storage-continuity). No other scenario is scheduled by its inclusion.

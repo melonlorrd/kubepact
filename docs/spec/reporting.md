@@ -33,6 +33,8 @@ Evaluate both inputs with the same evaluator, rule revisions, target and evaluat
 | Fail → pass | Resolved under comparable assumptions |
 | Added, removed or renamed subject or requirement | Inventory change. Require mapping or approval before claiming resolution. |
 
+A check that evaluates both releases together, such as `storage.continuity`, reports the transition as one result. It has no separate baseline outcome.
+
 ## Conflicting evidence
 
 | Situation | Response |

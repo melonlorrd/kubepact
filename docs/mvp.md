@@ -1,10 +1,11 @@
 # MVP
 
-The MVP predicts one published upgrade failure from release artifacts, before rollout. This page defines its scope, contracts, tasks and acceptance criteria.
+The MVP predicts published upgrade failures from release artifacts, before rollout. This page defines its scope, contracts, tasks and acceptance criteria.
 
 | Part | Status |
 |---|---|
 | Command, comparison, reports, `kubelet.nonroot` and `oci.platform` | Implemented |
+| `storage.continuity` | Planned. See [storage continuity](#storage-continuity). |
 | Lab harness | Implemented. One [run](testing/lab.md#recorded-run) recorded. |
 
 ## Reference incident
@@ -44,7 +45,7 @@ The baseline is chart `0.24.1` with `runAsNonRoot: true` in every case. Outcomes
 
 | Included | Excluded |
 |---|---|
-| `kubelet.nonroot` and `oci.platform` checks | All other checks |
+| `kubelet.nonroot`, `oci.platform` and `storage.continuity` checks | All other checks |
 | Baseline and candidate comparison | Stored reports as baselines |
 | Pod, Deployment, StatefulSet, DaemonSet, Job and CronJob | Custom resource interpretation |
 | Regular and init containers | Injected and ephemeral containers |
@@ -52,6 +53,7 @@ The baseline is chart `0.24.1` with `runAsNonRoot: true` in every case. Outcomes
 | Image indexes, manifests and the user in image configs | Layers, passwd files and registry access |
 | Kubelet 1.37 with containerd for `kubelet.nonroot` | Other kubelet versions and runtimes |
 | Terminal and JSON reports | Exceptions, contracts and external packs |
+| Claims mounted by regular containers, for `storage.continuity` | Other volume types and the content of volumes |
 | Embedded Rego v2 rules | Additional policy engines |
 
 `oci.platform` remains in the checker with its [decision table](spec/checks.md#platform-decision-table) and rule tests. Its predictions are not confirmed on clusters and are not part of the exit criteria.
@@ -101,6 +103,96 @@ Rows for `kubelet.nonroot` are evaluated in order for each container. The first 
 - Go resolves rows 1–5 and 8–10. Rego decides rows 6, 7 and 11–14.
 
 The rows follow the [kubelet check](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kuberuntime/security_context_others.go) and the [containerd image status](https://github.com/containerd/containerd/blob/v2.1.0/internal/cri/server/images/image_status.go). The kubelet treats an image without a user as root.
+
+## Storage continuity
+
+`storage.continuity` answers one question for each persistent path of the baseline: does the application still find the same folder on the same claim after the upgrade?
+
+It compares the two releases directly. It needs only their manifests and the profile. Without a baseline it produces no results.
+
+| Term | Meaning |
+|---|---|
+| Claim | A PersistentVolumeClaim, identified by namespace and name. The claims of a StatefulSet template are written `<template>-<statefulset>-*`. A claim named directly with a number in place of `*` is the same claim. |
+| Folder | The part of the claim that a mount exposes: its `subPath`, or `/` when unset |
+| Persistent path | The mount path of a claim in a regular container of the baseline |
+| Found folder | The claim and folder that a path leads to in a container. The deepest mount that contains the path decides. A path below that mount adds the remaining directories to the folder. |
+
+Mounts of init containers are ignored in both releases. A StatefulSet claim template replaces a Pod volume with the same name.
+
+### Storage decision table
+
+Rows are evaluated in order for each baseline container and persistent path. The first match applies.
+
+| # | Condition | Result | Reason code |
+|---|---|---|---|
+| 1 | Baseline object has the Helm hook `test` as its only hook | inapplicable | `HELM_TEST_HOOK` |
+| 2 | Profile does not list `volumes` in `admissionUnchanged` | unknown | `ADMISSION_UNRESOLVED` |
+| 3 | Baseline mount uses `subPathExpr` | unknown | `STORAGE_FOLDER_UNRESOLVED` |
+| 4 | The same container finds the same folder of the claim at the path | pass | `STORAGE_KEPT` |
+| 5 | The container does not exist in the candidate, and another container finds the same folder of the claim at the path | pass | `STORAGE_KEPT` |
+| 6 | The candidate mounts the same folder of the claim at another path or in another container | unknown | `STORAGE_PATH_CHANGED` |
+| 7 | The candidate mounts the claim with `subPathExpr` | unknown | `STORAGE_FOLDER_UNRESOLVED` |
+| 8 | The candidate mounts the claim, but not the folder | fail | `STORAGE_FOLDER_CHANGED` |
+| 9 | The candidate does not mount the claim | fail | `STORAGE_UNUSED` |
+
+- "The same container" has the same subject: namespace, workload kind and name, and container name.
+- `volumes` in `admissionUnchanged` states that admission changes no Pod volume, claim template or volume mount.
+- Row 6 is unknown because the application setting for its data directory decides whether the data is found.
+- Go resolves rows 1–3 and the found folders. Rego decides rows 4–9.
+
+### Storage cases
+
+The baseline and candidate are rendered from published charts with the listed values. The expected results were derived from the manifests before the check existed.
+
+| Case | Chart | Values | Container and path | Result | Reason code | Exit codes |
+|---|---|---|---|---|---|---|
+| `mail` | `3.6.1` to `5.2.1` | Defaults | `mail`, `/var/spool/postfix` | fail | `STORAGE_FOLDER_CHANGED` | 1 / 1 |
+| `uptime-kuma` | `3.0.0` to `4.0.0` | `mariadb.enabled=true` | `mariadb`, `/bitnami/mariadb` | fail | `STORAGE_UNUSED` | 1 / 1 |
+| | | | `uptime-kuma`, `/app/data` | pass | `STORAGE_KEPT` | |
+| `nexus3` | `4.45.1` to `5.28.0` | `persistence.enabled=true` | `nexus3`, `/nexus-data` | fail | `STORAGE_UNUSED` | 1 / 1 |
+| `pgadmin4` | `1.62.0` to `1.72.0` | Defaults | `pgadmin4`, `/var/lib/pgadmin` | pass | `STORAGE_KEPT` | 0 / 2 |
+| `mail-withheld` | As `mail`, profile without `volumes` | Defaults | `mail`, `/var/spool/postfix` | unknown | `ADMISSION_UNRESOLVED` | 0 / 2 |
+
+- Exit codes are ordered as default and strict. The cases supply no image evidence, so `oci.platform` is unknown and strict mode never returns 0.
+- Before this check, KubePact exits 0 for `mail`, `uptime-kuma` and `nexus3`.
+- Rows 1, 3, 5, 6 and 7 are tested with small inline releases.
+
+### Storage results
+
+- The key uses the baseline container as subject, `_` as pool and the persistent path as requirement.
+- Each result is already a comparison. It appears in `results` and never in `changes`.
+- A result cites only the facts that decide it:
+
+  | Fact | Type | Rows | State |
+  |---|---|---|---|
+  | `baseline/<subject>#helm.hook` | string | 1 | `known` |
+  | `profile#admissionUnchanged` | string list | 2 | `known`, or `missing` when the profile omits the list |
+  | `baseline/<subject>#storage[<path>].claim` | string | 3–9 | `known` |
+  | `baseline/<subject>#storage[<path>].folder` | string | 3–9 | `unsupported` in row 3, otherwise `known` |
+  | `candidate/<subject>#present` | boolean | 4–9 | `known` |
+  | `candidate/<namespace>/<claim>#mounts` | string list | 4–9 | `known`, or `absent` when no container mounts the claim |
+
+- An entry in `mounts` contains the container, the mount path and the folder. The terminal block shows the path, the baseline claim and folder, and the mounts of that claim in the candidate:
+
+```text
+FAIL   storage.continuity   apps/StatefulSet/app-mail/app/mail
+       fail            STORAGE_FOLDER_CHANGED
+
+       Path           /var/spool/postfix
+       Baseline       claim app-mail-app-mail-*
+                      folder /
+       Candidate      apps/StatefulSet/app-mail/app/mail
+                      /var/spool/postfix, folder /spool
+```
+
+When no container mounts the claim, the candidate entry is `claim not mounted`.
+
+### Storage limits
+
+- A failure means that the candidate no longer reaches the earlier folder. It does not mean that the data is deleted or that it matters. The check cannot tell a cache from a database.
+- In the [scan](background/data-scan.md#result) of 50 charts, the table fails 6 charts and 4 of them had a real finding. It returns unknown for one more.
+- Not covered: volumes other than claims, raw block devices, claims mounted by Pods that an operator creates, fewer StatefulSet replicas, new mounts below a persistent path, a changed data directory inside an unchanged mount, and claims that Helm deletes.
+- Row 5 can pass when a container is renamed and loses its claim while a second container keeps the same path.
 
 ## Unassessed images
 
@@ -271,7 +363,7 @@ The example shows the `kubelet.nonroot` result of the `broken` case for one cont
 ```
 
 - `verdict` is present only when the disposition is `evaluated`. `value` is present only when the fact is `known`.
-- `results` describes the candidate. `changes` lists every key whose outcome differs from the baseline.
+- `results` describes the candidate. `changes` lists every key whose outcome differs from the baseline. [Storage results](#storage-results) are the exception.
 - An outcome is the verdict of an evaluated result, otherwise its disposition. A key present in only one release has the outcome `absent` in the other.
 - A change cites the facts that only one of its two results uses. Shared facts, such as the pool platform, are left out.
 - `errors` is always empty in the MVP, because a run with an error prints no report.
@@ -309,7 +401,7 @@ The example shows the `kubelet.nonroot` result of the `broken` case for one cont
 | `cmd/kubepact` | Flags, streams and exit code |
 | `internal/model` | Fact, subject, key, result and report types |
 | `internal/input` | Release, profile, manifest and index readers |
-| `internal/resolve` | Image platforms, image users, security contexts, unassessed images and fact states |
+| `internal/resolve` | Image platforms, image users, security contexts, storage locations, unassessed images and fact states |
 | `internal/policy` | Embedded Rego and response validation |
 | `internal/compare` | Baseline and candidate matching |
 | `internal/report` | Coverage, gate, terminal and JSON output |
@@ -334,6 +426,10 @@ The example shows the `kubelet.nonroot` result of the `broken` case for one cont
 - `withheld` keeps the image manifests and omits the image configs.
 - Secret values in the renders are replaced with the base64 form of `KUBEPACT_SECRET_MARKER`.
 
+### Storage fixtures
+
+Planned in `testdata/storage`, with the same layout as `testdata/nonroot`: `cases.json`, `profiles/`, `releases/` and `reports/`. The releases contain only `release.json` and `rendered.yaml`. Passwords are synthetic and masked in the render.
+
 ### Collection
 
 - `sh lab/collect.sh` regenerates `releases/`. It requires Helm, curl, jq and network access.
@@ -355,7 +451,16 @@ Tasks 1–7 are done. They delivered the command, the comparison, the reports, `
 13. **Boundaries.** Done. Run the boundary tests on the non-root cases. Automate exit 3 for a corrupted image blob.
 14. **Lab.** Done. Run the [lab protocol](testing/lab.md) on ARM64.
 
-Task 8 requires Helm, curl, jq and network access. Tasks 9–13 require Go. Task 14 requires an Apple silicon Mac, Nix, Go, Helm, jq and network access. It uses [vfkit-nix](https://github.com/melonlorrd/vfkit-nix) at a pinned commit and runs `lab/run.sh`.
+Tasks 15–20 add `storage.continuity`:
+
+15. **Scope.** Done. Define the [decision table](#storage-decision-table), the cases, the results and the limits.
+16. **Storage fixtures.** Extend `lab/collect.sh`, render the charts and write `testdata/storage/cases.json`. No checker code changes.
+17. **Storage reader.** Read claims, claim templates and volume mounts, including `subPath` and `subPathExpr`. An invalid field exits 3.
+18. **Storage rule.** Produce the facts, add the Rego rule and evaluate the pair of releases. Cover every row and every supported workload kind.
+19. **Storage reports.** Add the terminal block, extend the report schema and match every case. Add the expected reports. Repeat the boundary tests on the storage cases.
+20. **Storage lab.** Record predictions for `nexus3` and `pgadmin4`, then perform both upgrades in fresh VMs.
+
+Task 8 requires Helm, curl, jq and network access. Tasks 9–13 and 17–19 require Go. Task 16 has the requirements of task 8. Tasks 14 and 20 require an Apple silicon Mac, Nix, Go, Helm, jq and network access. They use [vfkit-nix](https://github.com/melonlorrd/vfkit-nix) at a pinned commit and run `lab/run.sh`.
 
 The boundary tests block networking with `sandbox-exec` on macOS and with user and network namespaces on Linux. They skip where neither is available.
 
@@ -365,5 +470,11 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 |---|---|---|
 | Correctness | All four `kubelet.nonroot` predictions match the observed ARM64 clusters. The report names tested versions and skipped work. | [Passed](testing/lab.md#recorded-run) |
 | Usefulness | At least 3 of 10 [public failure reports](background/incidents.md#usefulness-gate) are detectable from release artifacts and are not identified by a manifest diff, Kyverno or Conftest. | Not passed: [1 of 10](background/incidents.md#evaluation) |
+| Storage correctness | Every [storage case](#storage-cases) matches, and the predictions for `nexus3` and `pgadmin4` match the observed upgrades. | Open |
 
-Report selection can start immediately. No further check is implemented before both gates pass. If the usefulness gate fails, the project stops or changes scope. The [proposed scope change](background/image-scope.md#result) did not pass its demand test, so the MVP is the final state.
+The usefulness gate did not pass, and the first [proposed scope change](background/image-scope.md#result) did not pass its demand test. `storage.continuity` was added on 2026-12-29 as an explicit [decision](background/decisions.md#storage-continuity). It does not satisfy the usefulness gate:
+
+- Its reports come from a targeted scan and not from the random sample.
+- A manifest diff shows the changed lines, although not their consequence.
+
+The upgrades of `mail` and `uptime-kuma` were [observed](background/data-scan.md#lab-confirmation) before the check existed. They are regression cases and do not confirm its predictions. No other check is added before the storage gate passes.

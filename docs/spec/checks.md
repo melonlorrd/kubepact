@@ -1,6 +1,12 @@
 # Built-in checks
 
-The v1alpha1 design defines four assertions. The [MVP](../mvp.md) implements only `oci.platform`. No assertion predicts the success of an entire rollout.
+The v1alpha1 design defines five assertions. No assertion predicts the success of an entire rollout.
+
+| Assertion | Status |
+|---|---|
+| `kubelet.nonroot`, `oci.platform` | Implemented |
+| `storage.continuity` | Planned in the [MVP](../mvp.md#storage-continuity) |
+| `config.env-refresh`, `linux.dac.read` | Not scheduled |
 
 ```mermaid
 flowchart TD
@@ -11,6 +17,7 @@ flowchart TD
     C -->|Startup allowed| F["Evaluate required file reads"]
     C -->|Startup rejected| D
     R["Compare release objects"] --> G["Check ConfigMap consumers independently"]
+    R --> S["Check persistent paths independently"]
 ```
 
 ## Platform coverage
@@ -76,6 +83,14 @@ The following rules apply under effective `runAsNonRoot`, in order. They were ch
 | Any other numeric image UID | pass |
 
 Keep the [CRI image status](https://github.com/containerd/containerd/blob/v2.1.0/internal/cri/server/images/image_status.go#L65-L90) distinct from later process credentials. An explicit UID may solve the first failure while leaving the working directory inaccessible. Recheck dependent assumptions.
+
+## Storage continuity
+
+`storage.continuity` checks whether each persistent path of the baseline still leads to the same folder on the same claim in the candidate. The [MVP](../mvp.md#storage-continuity) defines the decision table, the cases and the limits.
+
+- It evaluates the pair of releases and does not depend on a pool, image or node.
+- A failure describes unreachable data. Whether the data matters remains a decision of the operator.
+- The [data survival scan](../background/data-scan.md) contains the supporting evidence.
 
 ## ConfigMap refresh
 

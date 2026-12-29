@@ -32,6 +32,19 @@ The first release tackles the release-change branch. A stable assertion key keep
 | Start with one published incident | The Prometheus Operator platform failure has public artifacts, a healthy baseline and a clear dependence on the target. It needs only manifests and index files. | The [usefulness gate](incidents.md#usefulness-gate) fails or the artifacts become unavailable. |
 | Start with a real Pod comparison | Synthetic results can validate a report format while missing kubelet or runtime behavior. A lab costs more setup and tests one specific environment. | Each new behavior needs a control on its actual component version. |
 
+## Storage continuity
+
+Decided on 2026-12-29: `storage.continuity` is added to the MVP although the [usefulness gate](incidents.md#evaluation) did not pass.
+
+| For | Against |
+|---|---|
+| The [scan](data-scan.md#result) found 4 real problems in 50 popular charts, 2 of them without a known report. | The scan searched for this mechanism. It does not show how often users are affected. |
+| Two problems were [reproduced](data-scan.md#lab-confirmation). Helm reported success without a warning in both. | In both cases the data could be recovered by a rollback. |
+| No reviewed tool states the consequence. | A manifest diff shows the changed lines. |
+| The check needs only manifests, which the reader already parses. | It cannot tell a cache from a database, so some failures are harmless. |
+
+Revisit when the predictions do not match the lab, or when harmless failures outnumber real ones on further charts.
+
 ## Existing tools
 
 | Existing capability | Design choice |
