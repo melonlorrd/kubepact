@@ -46,6 +46,8 @@ type testCase struct {
 	Set       string
 	Report    string
 	Storage   []storageOutcome
+
+	PlainNamespace string
 }
 
 type storageOutcome struct{ Subject, Path, Result, ReasonCode string }

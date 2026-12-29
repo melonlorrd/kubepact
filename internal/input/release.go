@@ -99,6 +99,19 @@ func readRelease(dir string, platform Platform, objects *int) (Release, error) {
 	}, nil
 }
 
+func readPlain(path, namespace string, objects *int) (Release, error) {
+	data, err := readRegular(os.Stat, os.Open, path)
+	if err != nil {
+		return Release{}, err
+	}
+	workloads, objs, err := parseRendered(data, namespace, objects)
+	if err != nil {
+		return Release{}, err
+	}
+	name := filepath.Base(path)
+	return Release{Revision: name, Manifests: name, Namespace: namespace, Indexes: map[string]Index{}, Workloads: workloads, Objects: objs}, nil
+}
+
 func parseRelease(data []byte) (releaseFile, error) {
 	var f releaseFile
 	if err := model.DecodeStrict(data, &f); err != nil {

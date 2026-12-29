@@ -6,7 +6,7 @@ The MVP predicts published upgrade failures from release artifacts, before rollo
 |---|---|
 | Command, comparison, reports, `kubelet.nonroot` and `oci.platform` | Implemented |
 | `storage.continuity` | Implemented. See [storage continuity](#storage-continuity). |
-| [Plain files](#plain-files) as input | Planned |
+| [Plain files](#plain-files) as input | Implemented. The [shorter report](#missing-indexes-in-the-terminal-report) and the [trial](#trial) are planned. |
 | Lab harness | Implemented. One [non-root run](testing/lab.md#recorded-run) and one [storage run](testing/lab.md#recorded-storage-run) recorded. |
 
 ## Reference incident
@@ -48,7 +48,7 @@ The baseline is chart `0.24.1` with `runAsNonRoot: true` in every case. Outcomes
 |---|---|
 | `kubelet.nonroot`, `oci.platform` and `storage.continuity` checks | All other checks |
 | Baseline and candidate comparison | Stored reports as baselines |
-| Release directories and [plain files](#plain-files) (planned) | Chart rendering, standard input and image downloads |
+| Release directories and [plain files](#plain-files) | Chart rendering, standard input and image downloads |
 | Pod, Deployment, StatefulSet, DaemonSet, Job and CronJob | Custom resource interpretation |
 | Regular and init containers | Injected and ephemeral containers |
 | One required Linux pool, amd64 or arm64 | Multiple pools and scheduling |
@@ -65,20 +65,19 @@ A `kubelet.nonroot` pass means that the kubelet non-root check accepts the conta
 ## Command
 
 ```sh
-kubepact check <candidate-dir> --baseline <baseline-dir> --profile <file> \
-  [--format terminal|json] [--as-of <UTC time>] [--strict]
+kubepact check <candidate-dir|file> --baseline <dir|file> --profile <file> \
+  [--namespace <name>] [--format terminal|json] [--as-of <UTC time>] [--strict]
 ```
 
 - `--profile` is required. `--baseline` is optional. Without it, the report contains no changes.
 - An unsupported option or value exits 3. An empty `--baseline` value is unsupported, so an unset CI variable cannot silently disable the comparison.
 - `--as-of` takes an RFC 3339 time ending in `Z`. The default is the start time in whole seconds.
 - Exit 3 leaves stdout empty in both formats and prints one error on stderr. A failed run may not know the release or profile identity that a report requires.
+- The candidate and the baseline are each a release directory or a [plain file](#plain-files). `--namespace` applies only to plain files.
 - A release directory contains `release.json`, `rendered.yaml`, the index files and optional image blobs. [Inputs](spec/inputs.md#release-manifest) defines the format.
 - Artifact collection happens before the check, in a separate script with network access.
 
 ## Plain files
-
-Status: planned in tasks 22 and 23.
 
 The candidate and the baseline can each be one YAML file with rendered objects in place of a release directory. [Inputs](spec/inputs.md#plain-rendered-file) shows how Helm produces the files.
 
@@ -89,7 +88,7 @@ kubepact check new.yaml --baseline old.yaml --namespace apps --profile site.json
 - A plain file supplies no image evidence. A file and a release directory can be combined.
 - The release ID and the origin of its facts use the base name of the file. The report contains no hash of the file, because the file can contain Secret values.
 - `--namespace` applies to workloads of plain files that set no namespace. It corresponds to `namespace` in `release.json`. Without the option, such a workload exits 3 with an error that names the option.
-- An empty `--namespace` exits 3. So does the option when neither input is a plain file.
+- `--namespace` takes a valid Kubernetes namespace name. Any other value, an empty value and the option without a plain file exit 3.
 - An input that is neither a directory nor a regular file exits 3. Standard input and pipes are not read.
 - The [input limits](testing/performance.md#input-limits) apply. The behavior of release directories does not change.
 
@@ -104,6 +103,8 @@ kubepact check new.yaml --baseline old.yaml --namespace apps --profile site.json
 Strict mode never returns 0 for a plain file, because required evidence is missing.
 
 ### Missing indexes in the terminal report
+
+Status: planned in task 23.
 
 Without image evidence, almost every container produces an `oci.platform` block that states only the missing index. For `nexus3`, 7 of 15 blocks are of this kind. One line replaces them:
 
@@ -542,7 +543,7 @@ Tasks 15–20 add `storage.continuity`:
 Tasks 21–24 add [plain files](#plain-files):
 
 21. **Plain file scope.** Done. Define the input form, the results without image evidence, the report change and the trial.
-22. **Plain file input.** Accept a YAML file as candidate and as baseline, and add `--namespace`. A plain file gives the same results as a release directory with the same objects and no images. Cover the combination of both forms, a missing namespace, invalid options and invalid files. Repeat the boundary tests with plain files.
+22. **Plain file input.** Done. Accept a YAML file as candidate and as baseline, and add `--namespace`. A plain file gives the same results as a release directory with the same objects and no images. Cover the combination of both forms, a missing namespace, invalid options and invalid files. Repeat the boundary tests with plain files.
 23. **Missing indexes.** Replace the blocks with one line. Update the expected terminal reports of the storage cases. The JSON reports do not change.
 24. **Trial.** Run the [trial](#trial) and record the result.
 

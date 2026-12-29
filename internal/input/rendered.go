@@ -315,6 +315,9 @@ func (p *parser) resource(v any, path, kind string) error {
 	workloadGroup, known := workloadGroups[kind]
 	isWorkload := known && workloadGroup == group
 	if isWorkload && namespace == "" {
+		if p.namespace == "" {
+			return p.fail(join(mpath, "namespace"), "workload sets none, pass --namespace")
+		}
 		namespace = p.namespace
 	}
 

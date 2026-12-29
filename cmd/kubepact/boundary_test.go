@@ -17,6 +17,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -166,9 +167,16 @@ func minimalEnv(home, tmp string, extra ...string) []string {
 
 func caseArgs(dir string, c testCase, format string, strict, baseline bool) []string {
 	dir += c.Set + "/"
-	args := []string{"check", dir + c.Candidate, "--profile", dir + c.Profile, "--format", format, "--as-of", fixedAt}
+	candidate, base := dir+c.Candidate, dir+c.Baseline
+	if c.PlainNamespace != "" {
+		candidate, base = candidate+"/rendered.yaml", base+"/rendered.yaml"
+	}
+	args := []string{"check", candidate, "--profile", dir + c.Profile, "--format", format, "--as-of", fixedAt}
+	if c.PlainNamespace != "" {
+		args = append(args, "--namespace", c.PlainNamespace)
+	}
 	if baseline {
-		args = append(args, "--baseline", dir+c.Baseline)
+		args = append(args, "--baseline", base)
 	}
 	if strict {
 		args = append(args, "--strict")
@@ -183,6 +191,11 @@ func boundaryCases(t *testing.T) []testCase {
 		if c.Profile == "profiles/arm64.json" {
 			out = append(out, c)
 		}
+	}
+	for _, c := range slices.Clone(out) {
+		c.Name += " plain"
+		c.PlainNamespace = map[string]string{"nonroot": "dex", "storage": "apps"}[c.Set]
+		out = append(out, c)
 	}
 	return out
 }
@@ -224,7 +237,7 @@ func reference(t *testing.T, c testCase, format string, strict bool) result {
 		return r
 	}
 	r := execute(t, binary, args, spec{env: minimalEnv(t.TempDir(), t.TempDir()), dir: t.TempDir()})
-	if r.code != wantCode(c, strict) || r.stderr != "" || r.stdout == "" {
+	if c.PlainNamespace == "" && r.code != wantCode(c, strict) || r.code == 3 || r.stderr != "" || r.stdout == "" {
 		t.Fatalf("reference run: exit %d, stdout %d bytes, stderr %q", r.code, len(r.stdout), r.stderr)
 	}
 	references[key] = r
@@ -357,7 +370,7 @@ func TestMarkersAreAbsent(t *testing.T) {
 	eachRun(t, func(t *testing.T, c testCase, format string, strict bool) {
 		for _, baseline := range []bool{true, false} {
 			r := execute(t, binary, caseArgs(fixtures, c, format, strict, baseline), spec{env: minimalEnv(t.TempDir(), t.TempDir()), dir: t.TempDir()})
-			if baseline && r.code != wantCode(c, strict) || !baseline && r.code == 3 {
+			if baseline && c.PlainNamespace == "" && r.code != wantCode(c, strict) || r.code == 3 {
 				t.Errorf("baseline %v: exit %d", baseline, r.code)
 			}
 			assertNoMarker(t, r)

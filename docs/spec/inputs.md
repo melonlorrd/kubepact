@@ -43,9 +43,7 @@ flowchart TD
 
 ## Plain rendered file
 
-Status: planned in the [MVP](../mvp.md#plain-files).
-
-A single YAML file with rendered objects can replace a release directory. Helm runs outside the checker, with the access of the operator:
+A single YAML file with rendered objects can replace a release directory. The [MVP](../mvp.md#plain-files) defines the behavior. Helm runs outside the checker, with the access of the operator:
 
 ```sh
 helm get manifest myapp -n apps > old.yaml

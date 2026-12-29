@@ -21,14 +21,14 @@ import (
 )
 
 const (
-	usage   = "usage: kubepact check <candidate-dir> --profile <file> [--baseline <dir>] [--format terminal|json] [--as-of <UTC time>] [--strict]"
+	usage   = "usage: kubepact check <candidate-dir|file> --profile <file> [--baseline <dir|file>] [--namespace <name>] [--format terminal|json] [--as-of <UTC time>] [--strict]"
 	timeout = 60 * time.Second
 )
 
 type options struct {
-	candidate, baseline, profile, format string
-	asOf                                 time.Time
-	strict                               bool
+	candidate, baseline, profile, format, namespace string
+	asOf                                            time.Time
+	strict                                          bool
 }
 
 type usageError struct{ error }
@@ -76,7 +76,7 @@ func check(args []string, now func() time.Time) (output, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 
-	in, err := input.Read(opts.candidate, opts.baseline, opts.profile)
+	in, err := input.ReadWithNamespace(opts.candidate, opts.baseline, opts.profile, opts.namespace)
 	if err != nil {
 		return output{}, err
 	}
@@ -135,6 +135,7 @@ func parse(args []string, now func() time.Time) (options, error) {
 	fs.SetOutput(io.Discard)
 	fs.StringVar(&opts.baseline, "baseline", "", "")
 	fs.StringVar(&opts.profile, "profile", "", "")
+	fs.StringVar(&opts.namespace, "namespace", "", "")
 	fs.StringVar(&opts.format, "format", "terminal", "")
 	fs.StringVar(&asOf, "as-of", "", "")
 	fs.BoolVar(&opts.strict, "strict", false, "")
@@ -156,7 +157,7 @@ func parse(args []string, now func() time.Time) (options, error) {
 		}
 	}
 	if len(positional) != 1 {
-		return options{}, fmt.Errorf("want one candidate directory, got %d arguments", len(positional))
+		return options{}, fmt.Errorf("want one candidate, got %d arguments", len(positional))
 	}
 	opts.candidate = positional[0]
 
@@ -167,6 +168,8 @@ func parse(args []string, now func() time.Time) (options, error) {
 		return options{}, errors.New("--profile is required and must not be empty")
 	case set["baseline"] && opts.baseline == "":
 		return options{}, errors.New("--baseline must not be empty")
+	case set["namespace"] && opts.namespace == "":
+		return options{}, errors.New("--namespace must not be empty")
 	case opts.format != "terminal" && opts.format != "json":
 		return options{}, fmt.Errorf("unknown format %q, want terminal or json", opts.format)
 	}
