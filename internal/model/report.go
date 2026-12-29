@@ -248,6 +248,12 @@ var reasonOutcome = map[ReasonCode]Outcome{
 	ReasonImageUserRoot:        OutcomeFail,
 	ReasonImageUserNamed:       OutcomeFail,
 	ReasonImageUserInvalid:     OutcomeFail,
+
+	ReasonStorageKept:             OutcomePass,
+	ReasonStoragePathChanged:      OutcomeUnknown,
+	ReasonStorageFolderUnresolved: OutcomeUnknown,
+	ReasonStorageFolderChanged:    OutcomeFail,
+	ReasonStorageUnused:           OutcomeFail,
 }
 
 func (r Result) validate(ids map[string]bool) error {

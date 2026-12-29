@@ -71,13 +71,15 @@ func enumCases() []enumCase {
 			valid: []encoding.TextMarshaler{ReasonHelmTestHook, ReasonAdmissionUnresolved, ReasonPlacementUnsupported, ReasonIndexMissing,
 				ReasonIndexUnsupported, ReasonPlatformMatch, ReasonPlatformAmbiguous, ReasonPlatformMissing,
 				ReasonNonrootNotRequired, ReasonRuntimeUnsupported, ReasonRunAsRoot, ReasonNonrootUID, ReasonImageConfigMissing,
-				ReasonImageUnselected, ReasonImageUserRoot, ReasonImageUserNamed, ReasonImageUserInvalid},
+				ReasonImageUnselected, ReasonImageUserRoot, ReasonImageUserNamed, ReasonImageUserInvalid,
+				ReasonStorageKept, ReasonStoragePathChanged, ReasonStorageFolderUnresolved, ReasonStorageFolderChanged, ReasonStorageUnused},
 			zero: ReasonCode(0),
-			over: ReasonCode(18),
+			over: ReasonCode(23),
 			values: []string{"HELM_TEST_HOOK", "ADMISSION_UNRESOLVED", "PLACEMENT_UNSUPPORTED", "INDEX_MISSING",
 				"INDEX_UNSUPPORTED", "PLATFORM_MATCH", "PLATFORM_AMBIGUOUS", "PLATFORM_MISSING",
 				"NONROOT_NOT_REQUIRED", "RUNTIME_UNSUPPORTED", "RUN_AS_ROOT", "NONROOT_UID", "IMAGE_CONFIG_MISSING",
-				"IMAGE_UNSELECTED", "IMAGE_USER_ROOT", "IMAGE_USER_NAMED", "IMAGE_USER_INVALID"},
+				"IMAGE_UNSELECTED", "IMAGE_USER_ROOT", "IMAGE_USER_NAMED", "IMAGE_USER_INVALID",
+				"STORAGE_KEPT", "STORAGE_PATH_CHANGED", "STORAGE_FOLDER_UNRESOLVED", "STORAGE_FOLDER_CHANGED", "STORAGE_UNUSED"},
 			parse: func(s string) (encoding.TextMarshaler, error) {
 				var v ReasonCode
 				err := v.UnmarshalText([]byte(s))

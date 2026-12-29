@@ -23,6 +23,9 @@ var platformRego string
 //go:embed nonroot.rego
 var nonrootRego string
 
+//go:embed storage.rego
+var storageRego string
+
 type outcome struct {
 	verdict model.Verdict
 	reason  model.ReasonCode
@@ -67,6 +70,22 @@ var nonrootSpec = spec{
 	input: nonrootInput,
 }
 
+var storageSpec = spec{
+	assertion: resolve.StorageAssertion,
+	file:      "storage.rego",
+	source:    storageRego,
+	query:     "data.kubepact.storage.continuity.decision",
+	builtins:  []string{"eq", "equal", "is_array", "is_boolean", "is_string"},
+	allowed: []outcome{
+		{model.VerdictPass, model.ReasonStorageKept},
+		{model.VerdictUnknown, model.ReasonStoragePathChanged},
+		{model.VerdictUnknown, model.ReasonStorageFolderUnresolved},
+		{model.VerdictFail, model.ReasonStorageFolderChanged},
+		{model.VerdictFail, model.ReasonStorageUnused},
+	},
+	input: storageInput,
+}
+
 type rule struct {
 	spec  spec
 	query rego.PreparedEvalQuery
@@ -77,7 +96,7 @@ type Evaluator struct {
 }
 
 func New(ctx context.Context) (*Evaluator, error) {
-	return prepare(ctx, platformSpec, nonrootSpec)
+	return prepare(ctx, platformSpec, nonrootSpec, storageSpec)
 }
 
 func capabilities(builtins []string) (*ast.Capabilities, error) {

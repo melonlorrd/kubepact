@@ -171,7 +171,12 @@
             "IMAGE_UNSELECTED",
             "IMAGE_USER_ROOT",
             "IMAGE_USER_NAMED",
-            "IMAGE_USER_INVALID"
+            "IMAGE_USER_INVALID",
+            "STORAGE_KEPT",
+            "STORAGE_PATH_CHANGED",
+            "STORAGE_FOLDER_UNRESOLVED",
+            "STORAGE_FOLDER_CHANGED",
+            "STORAGE_UNUSED"
           ]
         },
         "evidenceRefs": {"type": "array", "items": {"type": "string", "minLength": 1}},

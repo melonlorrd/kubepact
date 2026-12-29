@@ -106,7 +106,7 @@ func TestRegoV2SyntaxIsEnforced(t *testing.T) {
 }
 
 func TestCapabilitiesAreAnAllowlist(t *testing.T) {
-	for _, sp := range []spec{platformSpec, nonrootSpec} {
+	for _, sp := range []spec{platformSpec, nonrootSpec, storageSpec} {
 		t.Run(sp.assertion, func(t *testing.T) {
 			caps, err := capabilities(sp.builtins)
 			if err != nil {

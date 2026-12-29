@@ -117,7 +117,7 @@ It compares the two releases directly. It needs only their manifests and the pro
 | Persistent path | The mount path of a claim in a regular container of the baseline |
 | Found folder | The claim and folder that a path leads to in a container. The deepest mount that contains the path decides. A path below that mount adds the remaining directories to the folder. |
 
-Mounts of init containers are ignored in both releases. A StatefulSet claim template replaces a Pod volume with the same name.
+Mounts of init containers are ignored in both releases. Containers of a candidate object whose only Helm hook is `test` are ignored as well. A StatefulSet claim template replaces a Pod volume with the same name.
 
 ### Storage decision table
 
@@ -171,8 +171,9 @@ The baseline and candidate are rendered from published charts with the listed va
   | `baseline/<subject>#storage[<path>].folder` | string | 3–9 | `unsupported` in row 3, otherwise `known` |
   | `candidate/<subject>#present` | boolean | 4–9 | `known` |
   | `candidate/<namespace>/<claim>#mounts` | string list | 4–9 | `known`, or `absent` when no container mounts the claim |
+  | `candidate/<namespace>/<claim>#found[<path>]` | string list | 4–9 | `known`, or `absent` when no container finds the claim at the path |
 
-- An entry in `mounts` contains the container, the mount path and the folder. The terminal block shows the path, the baseline claim and folder, and the mounts of that claim in the candidate:
+- An entry in `mounts` or `found` is `<container> <path> <folder>`, where the container is the subject. A folder set by `subPathExpr` is written `subPathExpr`. A space in the path or folder is written `%20` and `%` is written `%25`. The terminal block shows the path, the baseline claim and folder, and the mounts of that claim in the candidate:
 
 ```text
 FAIL   storage.continuity   apps/StatefulSet/app-mail/app/mail
@@ -189,9 +190,10 @@ When no container mounts the claim, the candidate entry is `claim not mounted`.
 
 ### Storage limits
 
-- A failure means that the candidate no longer reaches the earlier folder. It does not mean that the data is deleted or that it matters. The check cannot tell a cache from a database.
+- A failure means that the candidate no longer mounts the earlier folder. It does not mean that the data is deleted or that it matters. The check cannot tell a cache from a database.
 - In the [scan](background/data-scan.md#result) of 50 charts, the table fails 6 charts and 4 of them had a real finding. It returns unknown for one more.
 - Not covered: volumes other than claims, raw block devices, claims mounted by Pods that an operator creates, fewer StatefulSet replicas, new mounts below a persistent path, a changed data directory inside an unchanged mount, and claims that Helm deletes.
+- A candidate that mounts a parent of the folder at another path fails with `STORAGE_FOLDER_CHANGED`, although the folder is reachable below that mount.
 - Row 5 can pass when a container is renamed and loses its claim while a second container keeps the same path.
 
 ## Unassessed images
@@ -467,7 +469,7 @@ Tasks 15–20 add `storage.continuity`:
 15. **Scope.** Done. Define the [decision table](#storage-decision-table), the cases, the results and the limits.
 16. **Storage fixtures.** Done. Extend `lab/collect.sh`, render the charts and write `testdata/storage/cases.json`. No checker code changes.
 17. **Storage reader.** Done. Read claims, claim templates and volume mounts, including `subPath` and `subPathExpr`. An invalid field exits 3.
-18. **Storage rule.** Produce the facts, add the Rego rule and evaluate the pair of releases. Cover every row and every supported workload kind.
+18. **Storage rule.** Done. Produce the facts, add the Rego rule and evaluate the pair of releases. Cover every row and every supported workload kind.
 19. **Storage reports.** Add the terminal block, extend the report schema and match every case. Add the expected reports. Repeat the boundary tests on the storage cases.
 20. **Storage lab.** Record predictions for `nexus3` and `pgadmin4`, then perform both upgrades in fresh VMs.
 

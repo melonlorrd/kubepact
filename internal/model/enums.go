@@ -69,6 +69,11 @@ const (
 	ReasonImageUserRoot
 	ReasonImageUserNamed
 	ReasonImageUserInvalid
+	ReasonStorageKept
+	ReasonStoragePathChanged
+	ReasonStorageFolderUnresolved
+	ReasonStorageFolderChanged
+	ReasonStorageUnused
 )
 
 var reasonNames = []string{
@@ -76,6 +81,7 @@ var reasonNames = []string{
 	"INDEX_UNSUPPORTED", "PLATFORM_MATCH", "PLATFORM_AMBIGUOUS", "PLATFORM_MISSING",
 	"NONROOT_NOT_REQUIRED", "RUNTIME_UNSUPPORTED", "RUN_AS_ROOT", "NONROOT_UID", "IMAGE_CONFIG_MISSING",
 	"IMAGE_UNSELECTED", "IMAGE_USER_ROOT", "IMAGE_USER_NAMED", "IMAGE_USER_INVALID",
+	"STORAGE_KEPT", "STORAGE_PATH_CHANGED", "STORAGE_FOLDER_UNRESOLVED", "STORAGE_FOLDER_CHANGED", "STORAGE_UNUSED",
 }
 
 func enumString(names []string, v int) string {
