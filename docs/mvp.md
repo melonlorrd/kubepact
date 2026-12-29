@@ -7,6 +7,7 @@ The MVP predicts published upgrade failures from release artifacts, before rollo
 | Command, comparison, reports, `kubelet.nonroot` and `oci.platform` | Implemented |
 | `storage.continuity` | Implemented. See [storage continuity](#storage-continuity). |
 | [Plain files](#plain-files) as input | Implemented. The [trial](background/plain-trial.md) passed. |
+| [Image data](#image-data) for plain files | Planned |
 | Lab harness | Implemented. One [non-root run](testing/lab.md#recorded-run) and one [storage run](testing/lab.md#recorded-storage-run) recorded. |
 
 ## Reference incident
@@ -48,11 +49,12 @@ The baseline is chart `0.24.1` with `runAsNonRoot: true` in every case. Outcomes
 |---|---|
 | `kubelet.nonroot`, `oci.platform` and `storage.continuity` checks | All other checks |
 | Baseline and candidate comparison | Stored reports as baselines |
-| Release directories and [plain files](#plain-files) | Chart rendering, standard input and image downloads |
+| Release directories and [plain files](#plain-files) | Chart rendering and standard input |
+| Planned: [image data](#image-data) from public registries, collected by a separate program | Private registries and network access of the checker |
 | Pod, Deployment, StatefulSet, DaemonSet, Job and CronJob | Custom resource interpretation |
 | Regular and init containers | Injected and ephemeral containers |
 | One required Linux pool, amd64 or arm64 | Multiple pools and scheduling |
-| Image indexes, manifests and the user in image configs | Layers, passwd files and registry access |
+| Image indexes, manifests and the user in image configs | Layers and passwd files |
 | Kubelet 1.37 with containerd for `kubelet.nonroot` | Other kubelet versions and runtimes |
 | Terminal and JSON reports | Exceptions, contracts and external packs |
 | Claims mounted by regular containers, for `storage.continuity` | Other volume types and the content of volumes |
@@ -75,7 +77,7 @@ kubepact check <candidate-dir|file> --baseline <dir|file> --profile <file> \
 - Exit 3 leaves stdout empty in both formats and prints one error on stderr. A failed run may not know the release or profile identity that a report requires.
 - The candidate and the baseline are each a release directory or a [plain file](#plain-files). `--namespace` applies only to plain files.
 - A release directory contains `release.json`, `rendered.yaml`, the index files and optional image blobs. [Inputs](spec/inputs.md#release-manifest) defines the format.
-- Artifact collection happens before the check, in a separate script with network access.
+- Artifact collection happens before the check, outside the checker. The fixtures use a script. The program for [image data](#image-data) is planned.
 
 ## Plain files
 
@@ -85,7 +87,7 @@ The candidate and the baseline can each be one YAML file with rendered objects i
 kubepact check new.yaml --baseline old.yaml --namespace apps --profile site.json
 ```
 
-- A plain file supplies no image evidence. A file and a release directory can be combined.
+- A plain file supplies no image evidence. The planned option [`--images`](#images-in-the-checker) adds it. A file and a release directory can be combined.
 - The release ID and the origin of its facts use the base name of the file. The report contains no hash of the file, because the file can contain Secret values.
 - `--namespace` applies to workloads of plain files that set no namespace. It corresponds to `namespace` in `release.json`. Without the option, such a workload exits 3 with an error that names the option.
 - `--namespace` takes a valid Kubernetes namespace name. Any other value, an empty value and the option without a plain file exit 3.
@@ -131,6 +133,76 @@ The trial passes when both conditions hold:
 2. No reviewed result is a wrong pass or a wrong failure.
 
 Unclear report blocks are recorded and do not decide the trial. Results that are unknown for lack of image evidence are counted. The count informs a later decision about collecting image data. The trial predicts nothing about a cluster and does not count toward the usefulness gate.
+
+## Image data
+
+Status: planned in tasks 28–31. A separate program collects the image data that plain files lack. The checker reads the result and stays offline.
+
+```sh
+kubepact-images --profile site.json --out images new.yaml old.yaml
+kubepact check new.yaml --baseline old.yaml --namespace apps \
+  --images images --profile site.json
+```
+
+### Image collection
+
+```sh
+kubepact-images --profile <file> --out <new-dir> <file>...
+```
+
+- Every file is a [plain file](#plain-files). The program reads the image references of all containers and init containers of the supported workload kinds. It needs no namespace.
+- For each reference it requests the index or manifest, the manifest for the platform of the profile, and the image config. It requests no layers.
+- All content is verified against its digest. The digest of a tag is computed from the content that the registry returns.
+- Access is anonymous and uses HTTPS only. The program reads no registry credentials, so a private image stays without data.
+- `--out` names a directory that does not exist. It appears only when it is complete and is readable only by its owner.
+- An image without data is named on stderr with one of the reasons `not found`, `access denied`, `rate limited`, `unreachable`, `unsupported` or `invalid content`. The checker reports it as missing evidence.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | Every image has data |
+| 2 | The directory is written, and at least one image has no data |
+| 3 | Invalid option, unreadable input or failed write. No directory is written. |
+
+### Images in the checker
+
+- `--images` names a directory in the [image directory format](spec/inputs.md#image-directory). It applies to plain files only. An empty value and the option without a plain file exit 3.
+- The candidate and the baseline share the directory, so a tag has the same digest in both. An image that was published again under the same tag between the two releases is not visible. The report lists `tagsResolveToSuppliedDigests`.
+- A reference that the directory does not contain is missing evidence. References that no file uses are ignored.
+- A malformed directory or a digest mismatch exits 3.
+- With complete image data, a plain file gives the same results as a release directory with the same objects and images.
+
+### Single-image manifests
+
+Some references lead to a single manifest and not to an index. On 2026-12-30 this was the case for 31 of the 133 reachable images of the [plain file trial](background/plain-trial.md) and the [known failures](background/known-failures.md).
+
+- `kubelet.nonroot` uses the config of the manifest in rows 9 and 11–14 of the [decision table](#decision-table). For a manifest that is referenced directly, containerd [does not compare platforms](https://github.com/containerd/containerd/blob/v2.1.0/core/images/image.go#L153).
+- `oci.platform` stays unknown with `INDEX_UNSUPPORTED`.
+- The [line for missing indexes](#missing-indexes-in-the-terminal-report) also covers `INDEX_UNSUPPORTED`.
+- The same rules apply to release directories.
+
+### Repeated keys
+
+A chart can render an object that contains the same key twice. Helm `4.3.3` uses the last value, which was verified offline. The checker currently refuses such a file.
+
+- In rendered YAML, the last value of a repeated key applies. A repeated block replaces the earlier block as a whole.
+- The report lists the assumption `repeatedKeysUseLastValue` when a release contains a repeated key. A tool other than Helm can behave differently.
+- `release.json`, the profile, `images.json` and image data still refuse repeated keys.
+
+### Trial with image data
+
+The trial collects image data and runs the checker on:
+
+1. the 10 charts of the plain file trial
+2. the next 10 charts of the same [list](background/data-scan.md#selection) from position 208, selected by the same [rules](#trial) without the condition on claims
+3. the 13 [known failures](background/known-failures.md)
+
+It passes when all of the following hold:
+
+1. Every image has data or a stated reason, and no file that Helm rendered exits 3.
+2. in-falcone and octopus-argocd-gateway-chart fail for the containers named in their reports.
+3. No failed result is wrong. The image user behind each failure is read with a separate script.
+
+The results of the third group are known in advance, so they confirm the program and not the check. The number of `kubelet.nonroot` results that image data decides is recorded. The trial runs nothing on a cluster.
 
 ## Decision table
 
@@ -490,6 +562,8 @@ The example shows the `kubelet.nonroot` result of the `broken` case for one cont
 | Path | Contents |
 |---|---|
 | `cmd/kubepact` | Flags, streams and exit code |
+| `cmd/kubepact-images` | Planned. Command for [image data](#image-data). |
+| `internal/registry` | Planned. Registry requests, imported only by `cmd/kubepact-images`. |
 | `internal/model` | Fact, subject, key, result and report types |
 | `internal/input` | Release, profile, manifest and index readers |
 | `internal/resolve` | Image platforms, image users, security contexts, storage locations, unassessed images and fact states |
@@ -575,7 +649,15 @@ Tasks 25 and 26 resolve two [open points](background/plain-trial.md#open-points)
 25. **Test hooks.** Done. Compare hook names as Helm does. The evaluator version changes, because the same input can give another result.
 26. **Checks in the report.** Done. Add the [section](#checks-in-the-terminal-report) to the terminal report. The JSON reports change only in the evaluator version.
 
-Task 8 requires Helm, curl, jq and network access. Tasks 9–13, 17–19, 22, 23, 25 and 26 require Go. Task 16 has the requirements of task 8. Tasks 14 and 20 require an Apple silicon Mac, Nix, Go, Helm, jq and network access. They use [vfkit-nix](https://github.com/melonlorrd/vfkit-nix) at a pinned commit. Task 14 runs `lab/run.sh` and task 20 runs `lab/storage.sh`. Task 24 requires Go, Helm and network access and runs nothing on a cluster.
+Tasks 27–31 add [image data](#image-data):
+
+27. **Image data scope.** Done. Define the collection, the directory, single-image manifests, repeated keys and the trial.
+28. **Repeated keys.** Accept them in rendered YAML and list the [assumption](#repeated-keys). Cover nested objects, objects in lists, repeated blocks and null values. Update [validation](spec/inputs.md#validation) and the [file controls](spec/security.md#offline-checker), which refuse every repeated key today. The evaluator version changes.
+29. **Image directory.** Add `--images`, its reader and schema, and [single-image manifests](#single-image-manifests). A plain file with images matches the release directory in every non-root case. Repeat the boundary tests with the option. The evaluator version changes.
+30. **Collection.** Add `kubepact-images`. The tests use a local registry and no public one. They cover every reason, every exit code, a wrong digest, a redirect and an interrupted run.
+31. **Trial with image data.** Run the [trial](#trial-with-image-data) and record the result.
+
+Task 8 requires Helm, curl, jq and network access. Tasks 9–13, 17–19, 22, 23, 25, 26 and 28–30 require Go. Task 16 has the requirements of task 8. Tasks 14 and 20 require an Apple silicon Mac, Nix, Go, Helm, jq and network access. They use [vfkit-nix](https://github.com/melonlorrd/vfkit-nix) at a pinned commit. Task 14 runs `lab/run.sh` and task 20 runs `lab/storage.sh`. Tasks 24 and 31 require Go, Helm and network access and run nothing on a cluster.
 
 The boundary tests block networking with `sandbox-exec` on macOS and with user and network namespaces on Linux. They skip where neither is available.
 
@@ -587,6 +669,7 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 | Usefulness | At least 3 of 10 [public failure reports](background/incidents.md#usefulness-gate) are detectable from release artifacts and are not identified by a manifest diff, Kyverno or Conftest. | Not passed: [1 of 10](background/incidents.md#evaluation) |
 | Storage correctness | Every [storage case](#storage-cases) matches, and the predictions for `nexus3` and `pgadmin4` match the observed upgrades. | [Passed](testing/lab.md#recorded-storage-run) |
 | Plain files | The [trial](#trial) of 10 published charts passes. | [Passed](background/plain-trial.md) |
+| Image data | The [trial with image data](#trial-with-image-data) passes. | Planned |
 
 The usefulness gate did not pass, and the first [proposed scope change](background/image-scope.md#result) did not pass its demand test. `storage.continuity` was added on 2026-12-29 as an explicit [decision](background/decisions.md#storage-continuity). It does not satisfy the usefulness gate:
 

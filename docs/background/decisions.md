@@ -59,6 +59,26 @@ The checker still renders no chart and opens no connection. Collecting image dat
 
 Revisit when the trial fails for a reason that a plain file cannot solve.
 
+## Image data
+
+Decided on 2026-12-30: a separate program [collects image data](../mvp.md#image-data) for plain files.
+
+| For | Against |
+|---|---|
+| Image data turns 2 of 10 [known failures](known-failures.md#effect-of-image-data) into reported failures. | One of the two also needs [repeated keys](../mvp.md#repeated-keys) resolved. The sample is small. |
+| In the [plain file trial](plain-trial.md#missing-image-data), 5 of 28 `kubelet.nonroot` results needed it. | The other 23 did not. |
+| Without the program, a user has to assemble indexes, manifests and configs by hand. | The project gains a component with network access. |
+
+| Alternative | Reason against it |
+|---|---|
+| Command of `kubepact` | The checker would contain registry code. A separate program keeps the offline rule simple to verify. |
+| OCI layouts from `skopeo` or `crane` | The user has to list the images and map each reference to a layout. The checker does not read layouts. |
+| Registry credentials in the first version | Reading them needs its own security rules. Private images stay unknown until the trial shows that the program is useful. |
+
+The [availability check](image-scope.md) remains not adopted. A missing image is named by the program and is not a result of the checker.
+
+Revisit when the trial finds wrong failures, or when most images of real releases are private.
+
 ## Existing tools
 
 | Existing capability | Design choice |

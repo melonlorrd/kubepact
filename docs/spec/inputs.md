@@ -56,6 +56,7 @@ helm template myapp repo/chart --version 2.0.0 -n apps \
 - `--kube-version` is the version of the target cluster. A chart that tests for installed APIs also needs `--api-versions`.
 - With `--is-upgrade`, some charts require the passwords of the installed release and otherwise do not render. A placeholder value is sufficient for the check.
 - `helm template` does not query the cluster. A chart that uses `lookup` can render differently in the real upgrade.
+- When an object contains a key twice, Helm uses the last value. The checker currently refuses the file. A [change](../mvp.md#repeated-keys) is planned.
 - Both files can contain Secret values. The reader discards them. The files themselves need restrictive permissions and are deleted after the check.
 
 The [profile](#profile-for-an-existing-cluster) describes the target cluster.
@@ -95,6 +96,27 @@ The optional `release.json` field `blobs` names a directory with raw image manif
 - A file whose bytes do not match its name, or a malformed blob, is a tool error. An absent file is missing evidence. An absent `blobs` directory is a tool error when the field names one.
 - Only blobs reachable for the pool are read. Only the user is retained from an image config. Environment values, labels, commands and history are discarded.
 - Each blob is subject to the [input limits](../testing/performance.md#input-limits).
+
+### Image directory
+
+Planned. [`kubepact-images`](../mvp.md#image-collection) writes the directory, and `kubepact check --images` reads it for plain files. It contains `images.json` and `blobs/`.
+
+```json
+{
+  "apiVersion": "kubepact.dev/v1alpha1",
+  "images": [{
+    "reference": "docker.io/alpine/helm:3",
+    "index": "blobs/0000000000000000000000000000000000000000000000000000000000000000",
+    "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+  }],
+  "blobs": "blobs"
+}
+```
+
+- `images` and `blobs` have the format of the release manifest. The digest in the example is a placeholder.
+- `reference` is the exact text of the rendered manifest, without added defaults.
+- `index` names the image index, or the image manifest when the reference has no index.
+- The directory holds complete image configs. They can contain environment values and build commands of the image. The checker keeps only the user.
 
 ### Persistent storage
 

@@ -1,6 +1,6 @@
 # Image availability proposal
 
-Status: not adopted. The [demand test](#result) did not pass. The [MVP](../mvp.md) remains the implemented scope.
+Status: not adopted. The [demand test](#result) did not pass. The later [image data](../mvp.md#image-data) collection supplies evidence for the existing checks and adds no availability check.
 
 ## Question
 
