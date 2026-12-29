@@ -230,6 +230,17 @@ func checkRefs(refs []string, ids map[string]bool) error {
 	return nil
 }
 
+var reasonOutcome = map[ReasonCode]Outcome{
+	ReasonHelmTestHook:         OutcomeInapplicable,
+	ReasonAdmissionUnresolved:  OutcomeUnknown,
+	ReasonPlacementUnsupported: OutcomeUnknown,
+	ReasonIndexMissing:         OutcomeUnknown,
+	ReasonIndexUnsupported:     OutcomeUnknown,
+	ReasonPlatformMatch:        OutcomePass,
+	ReasonPlatformAmbiguous:    OutcomeUnknown,
+	ReasonPlatformMissing:      OutcomeFail,
+}
+
 func (r Result) validate(ids map[string]bool) error {
 	if err := r.Key.Validate(); err != nil {
 		return err
@@ -246,6 +257,13 @@ func (r Result) validate(ids map[string]bool) error {
 		}
 	} else if r.Verdict != 0 {
 		return errors.New("verdict set on a result that is not evaluated")
+	}
+	if r.Disposition != DispositionBlocked {
+		if o, err := r.Outcome(); err != nil {
+			return err
+		} else if want := reasonOutcome[r.ReasonCode]; o != want {
+			return fmt.Errorf("reason code %s belongs to outcome %s, result is %s", r.ReasonCode, want, o)
+		}
 	}
 	if (r.Disposition == DispositionBlocked) != (len(r.BlockingPrerequisites) > 0) {
 		return errors.New("blockingPrerequisites must be nonempty exactly when blocked")

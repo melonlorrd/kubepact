@@ -1,6 +1,6 @@
 # MVP
 
-The MVP predicts one published upgrade failure from release artifacts, before rollout. This page defines its scope, contracts, tasks and acceptance criteria. The fixtures, model types, schemas, input readers and resolver exist. The command, policy rule, reports and lab harness are not implemented.
+The MVP predicts one published upgrade failure from release artifacts, before rollout. This page defines its scope, contracts, tasks and acceptance criteria. The fixtures, model types, schemas, input readers, resolver and policy rule exist. The command, comparison, reports and lab harness are not implemented.
 
 ## Reference incident
 
@@ -273,7 +273,7 @@ Tasks are sequential. Each ends with passing tests.
 2. **Types.** Done. Create module `github.com/melonlorrd/kubepact`, the model types and the schemas. Validate the JSON example after filling its placeholders.
 3. **Readers.** Done. Parse inputs, apply the relevant [input limits](testing/performance.md#input-limits) and verify index digests. Malformed input, duplicate keys, path escapes and digest mismatches exit 3.
 4. **Resolver.** Done. Produce the facts and unassessed references. Cover every supported workload kind.
-5. **Rule.** Pin OPA `v1.23.3` and evaluate one prepared Rego v2 query. Cover every decision table row. Undefined or malformed output exits 3.
+5. **Rule.** Done. Pin OPA `v1.23.3` and evaluate one prepared Rego v2 query. Cover every decision table row. Undefined or malformed output exits 3.
 6. **Comparison and reports.** Match every outcome and exit code in `cases.json` in both modes. Add the full expected reports to `testdata/mvp`. Shuffled input order produces identical output.
 7. **Boundaries.** Run with networking denied, a sentinel kubeconfig and Secret markers. The kubeconfig is never read and markers never appear in output.
 8. **Lab.** Run the [lab protocol](testing/lab.md) on ARM64 and AMD64.

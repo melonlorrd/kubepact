@@ -502,3 +502,39 @@ func TestDecodeStrictNesting(t *testing.T) {
 		t.Errorf("8 MiB of brackets: %v", err)
 	}
 }
+
+func TestReasonCodeBelongsToOneOutcome(t *testing.T) {
+	outcomes := []Result{
+		{Disposition: DispositionEvaluated, Verdict: VerdictPass},
+		{Disposition: DispositionEvaluated, Verdict: VerdictFail},
+		{Disposition: DispositionEvaluated, Verdict: VerdictUnknown},
+		{Disposition: DispositionInapplicable},
+	}
+	want := map[ReasonCode]Outcome{
+		ReasonHelmTestHook: OutcomeInapplicable, ReasonAdmissionUnresolved: OutcomeUnknown,
+		ReasonPlacementUnsupported: OutcomeUnknown, ReasonIndexMissing: OutcomeUnknown,
+		ReasonIndexUnsupported: OutcomeUnknown, ReasonPlatformMatch: OutcomePass,
+		ReasonPlatformAmbiguous: OutcomeUnknown, ReasonPlatformMissing: OutcomeFail,
+	}
+	if len(want) != len(reasonNames) {
+		t.Fatalf("table lists %d codes, want %d", len(want), len(reasonNames))
+	}
+	for code := ReasonCode(1); int(code) <= len(reasonNames); code++ {
+		for _, o := range outcomes {
+			r := o
+			r.Key, r.ReasonCode, r.EvidenceRefs, r.BlockingPrerequisites = key("a"), code, []string{}, []Key{}
+			got, err := r.Outcome()
+			if err != nil {
+				t.Fatal(err)
+			}
+			err = r.validate(map[string]bool{})
+			if (got == want[code]) != (err == nil) {
+				t.Errorf("%s with outcome %s: error %v", code, got, err)
+			}
+		}
+		blocked := Result{Key: key("a"), Disposition: DispositionBlocked, ReasonCode: code, EvidenceRefs: []string{}, BlockingPrerequisites: []Key{key("b")}}
+		if err := blocked.validate(map[string]bool{}); err != nil {
+			t.Errorf("%s on a blocked result: %v", code, err)
+		}
+	}
+}
