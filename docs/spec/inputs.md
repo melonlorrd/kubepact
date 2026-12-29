@@ -47,6 +47,7 @@ flowchart TD
 | `release.json` | Opaque release revision, default namespace, paths, image reference mappings and optional supply-chain evidence references |
 | `rendered.yaml` | Final objects after client overlays. Preserve field locations and object identity. |
 | `indexes/` | Raw image index files. |
+| `blobs/` | Image manifests and configs, named by digest. Planned for the MVP. |
 | `images/gateway/` | Local OCI layout. Verify descriptors against blobs before relying on them. |
 | `contract.json` | Optional app requirements. Approval is separate from the candidate files. |
 
@@ -61,6 +62,21 @@ Each image entry supplies evidence as `layout`, a local OCI layout directory, or
   "digest": "sha256:9c2490af910d58ec2abd77642d340e30bd5e2de5c80fd19ab4b49e28dc7bbb83"
 }
 ```
+
+### Image blobs
+
+Planned for the MVP. The optional `release.json` field `blobs` names a directory with raw image manifests and configs. Each file is named by the hexadecimal part of its SHA-256 digest.
+
+```json
+"blobs": "blobs"
+```
+
+- The reader follows the digests from the image index to the manifest of the pool platform and then to its config.
+- A file whose bytes do not match its name is a tool error. An absent file is missing evidence.
+- Only blobs reachable for the pool are read. Only the user is retained from an image config. Environment values, labels, commands and history are discarded.
+- Each blob is subject to the [input limits](../testing/performance.md#input-limits).
+
+### Layout example
 
 The following complete manifest uses a layout and a placeholder digest. A mutable image tag supports only conditional conclusions until delivery is bound to the verified digest.
 

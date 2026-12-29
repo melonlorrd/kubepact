@@ -7,8 +7,9 @@ The [MVP](../mvp.md) is the only scheduled work. Later checks are ordered by evi
 | Capability | Evidence required |
 |---|---|
 | Missing configuration keys: a container references a ConfigMap or Secret key that the target does not provide. Only key names are compared. First candidate after the MVP. | A selected report or direct observation with this failure |
-| `kubelet.nonroot`, `config.env-refresh` and `linux.dac.read` | Selected reports that the check would have detected |
-| Images started by operators | The same blind spot in more than one selected report. The MVP incident is the first example. |
+| `config.env-refresh` and `linux.dac.read` | Selected reports that the check would have detected |
+| Cluster confirmation of `oci.platform` | Native ARM64 and AMD64 runners |
+| Images started by operators | The same blind spot in more than one selected report. The [platform incident](../spec/checks.md#platform-incident) is the first example. |
 | Multiple pools | A mixed-architecture target with a known failure |
 | Policy packs | A second team with rules to share |
 | Live snapshots, registry collection and renderer adapters | Repeated missing facts that local inputs cannot supply |

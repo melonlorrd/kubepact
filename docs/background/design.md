@@ -40,7 +40,7 @@ flowchart TD
 
 | Condition checked | Example trigger |
 |---|---|
-| Image available for the target platform (MVP) | An upgrade drops ARM64 from the image index. |
+| Image available for the target platform (implemented) | An upgrade drops ARM64 from the image index. |
 | Container identity accepted by the kubelet | The image replaces a numeric UID with a user name. |
 | Existing replicas retaining old configuration | A ConfigMap changes without a replacement plan for environment consumers. |
 | Required image file readable by the initial process | A new UID loses owner access. |

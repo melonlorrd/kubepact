@@ -32,7 +32,7 @@ Failures seen by project users are recorded in the same format as they occur, wi
 
 ## Public reports
 
-These reports are candidates for reproduction. #8953 is the [MVP incident](../mvp.md#reference-incident) and does not count toward the gate. The current Cloud SQL Proxy `1.17` image has a numeric user, so that tag no longer reproduces #386.
+These reports are candidates for reproduction. #8953 is the [platform incident](../spec/checks.md#platform-incident). Neither it nor the [MVP incident](../mvp.md#reference-incident) counts toward the gate. The current Cloud SQL Proxy `1.17` image has a numeric user, so that tag no longer reproduces #386.
 
 | Report | What a useful test would distinguish |
 |---|---|

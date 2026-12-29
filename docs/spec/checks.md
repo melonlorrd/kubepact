@@ -17,15 +17,72 @@ flowchart TD
 
 `oci.platform` checks for a compatible runnable descriptor per required OS, architecture and variant.
 
-- The [MVP decision table](../mvp.md#decision-table) defines the initial results and reason codes.
+- The [platform decision table](#platform-decision-table) defines the implemented results and reason codes.
 - Verify the [image index](https://kubernetes.io/docs/concepts/containers/images/#multi-architecture-images-with-image-indexes), manifest and selected config against their descriptors. Ignore attestations.
 - A complete index with only AMD64 entries fails a required ARM64 check. Several AMD64 entries still represent one architecture.
 - Missing evidence leaves coverage unknown. Ambiguous selection leaves dependent identity and file checks unknown.
 - Report registry reachability and pull authorization as unassessed. The offline checker cannot verify them.
 
+### Platform incident
+
+[Prometheus Operator #8953](https://github.com/prometheus-operator/prometheus-operator/issues/8953): the `v0.95.1` image index labels all five images `linux/amd64`. ARM64 nodes cannot pull the operator image. The rollout stalls with `ImagePullBackOff`.
+
+| `kube-prometheus-stack` | Operator image | Platforms in the index |
+|---|---|---|
+| `92.22.0` | `v0.94.2` | amd64, arm/v7, arm64, ppc64le, s390x |
+| `93.0.0` | `v0.95.1` | amd64 only, five entries |
+| `93.0.0` with overrides | `v0.95.2` | amd64, arm64, arm/v7, ppc64le, s390x |
+
+Registry contents and chart renders were inspected on 2026-12-29. All other container images in the default render list `linux/arm64` and do not change between the two chart versions.
+
+| Operator index | Digest |
+|---|---|
+| `v0.94.2` | `sha256:c7edf0379b7271ef1705dce258d2bb73820e299cc95559369e9f6fc3321639ec` |
+| `v0.95.1` | `sha256:9c2490af910d58ec2abd77642d340e30bd5e2de5c80fd19ab4b49e28dc7bbb83` |
+| `v0.95.2` | `sha256:7986c2afa118c9dea07d01c5e1a29555824582e92f6ee8607591d1a7178acf29` |
+
+### Platform cases
+
+The cases are in `testdata/mvp`. No cluster has confirmed them. The baseline is chart `92.22.0` in every case. Verdicts refer to the operator container. Exit codes are ordered as default and strict.
+
+| Case | Candidate | Pool | Baseline → candidate | Reason code | Exit codes |
+|---|---|---|---|---|---|
+| `broken` | `93.0.0` | `linux/arm64` | pass → fail | `PLATFORM_MISSING` | 1 / 1 |
+| `other-cluster` | `93.0.0` | `linux/amd64` | pass → pass | `PLATFORM_MATCH` | 0 / 2 |
+| `repaired` | `93.0.0`, operator and config reloader set to `v0.95.2` | `linux/arm64` | pass → pass | `PLATFORM_MATCH` | 0 / 2 |
+| `withheld` | `93.0.0`, operator index omitted | `linux/arm64` | pass → unknown | `INDEX_MISSING` | 0 / 2 |
+
+Strict mode returns 2 for passing cases because the chart contains [unassessed images](../mvp.md#unassessed-images).
+
+The overrides for `repaired` are `prometheusOperator.image.tag` and `prometheusOperator.prometheusConfigReloader.image.tag`.
+
+### Platform decision table
+
+Rows are evaluated in order for each container. The first match applies.
+
+| # | Condition | Result | Reason code |
+|---|---|---|---|
+| 1 | Object has the Helm hook `test` as its only hook | inapplicable | `HELM_TEST_HOOK` |
+| 2 | Profile does not list `image` in `admissionUnchanged` | unknown | `ADMISSION_UNRESOLVED` |
+| 3 | Pod template restricts OS or architecture to values that exclude the pool | unknown | `PLACEMENT_UNSUPPORTED` |
+| 4 | No index supplied for the image reference | unknown | `INDEX_MISSING` |
+| 5 | Supplied file is a single-image manifest | unknown | `INDEX_UNSUPPORTED` |
+| 6 | An entry matches the pool OS and architecture | pass | `PLATFORM_MATCH` |
+| 7 | An entry has no platform, or an arm64 or amd64 pool has only a 32-bit entry of the same family | unknown | `PLATFORM_AMBIGUOUS` |
+| 8 | No entry matches | fail | `PLATFORM_MISSING` |
+
+- Attestation entries (`unknown/unknown`) are ignored.
+- `arm64` and `arm64/v8` are equivalent, as are `amd64` and `amd64/v1`. Any other variant of the pool architecture is ambiguous.
+- Row 3 applies when `spec.os`, the node selector or every required node affinity term excludes the pool. An unrecognized affinity operator counts as an exclusion.
+- Index lookup requires the exact image reference from the manifest.
+- Matching uses the platform in the index descriptor. The image config is not consulted. In this incident the configs name the correct architectures and the pull still fails.
+- Go resolves rows 1–5 and 7. Rego decides rows 6 and 8.
+
+The [containerd manifest selection code](https://github.com/containerd/containerd/blob/v2.1.0/core/images/image.go) matches on the descriptor platform when one is present.
+
 ## Non-root startup
 
-`kubelet.nonroot` checks the relevant platform behavior before the process starts.
+`kubelet.nonroot` checks the relevant platform behavior before the process starts. It is planned. The [MVP decision table](../mvp.md#decision-table) defines its initial results and reason codes. An image that cannot be selected yields unknown in the MVP, not a blocked result.
 
 | Evidence | Expected interpretation |
 |---|---|

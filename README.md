@@ -2,7 +2,7 @@
 
 KubePact is an offline checker for Kubernetes releases. It compares a candidate release with the last healthy one, for a specific target cluster, and reports requirements the candidate would break. Each finding includes its evidence. Missing evidence is reported as unknown.
 
-**Status:** the MVP checker is implemented. Its predictions are not yet confirmed on real clusters, because the lab harness is not implemented.
+**Status:** the command and the platform check are implemented. The non-root check, which is the current MVP, is planned. No prediction is confirmed on a real cluster yet.
 
 ## Example
 
@@ -14,7 +14,7 @@ Prometheus Operator `v0.95.1` was published with an image index that lists only 
 | AMD64 | `linux/amd64` available | `linux/amd64` available | pass |
 | ARM64, index not supplied | `linux/arm64` available | No evidence | unknown |
 
-The [MVP](docs/mvp.md) reproduces this incident and verifies the predictions against real clusters.
+The current [MVP](docs/mvp.md) adds a second failure: a Dex upgrade that stalls because the new image names its user instead of numbering it. Its predictions will be verified on real clusters.
 
 ## Documentation
 
