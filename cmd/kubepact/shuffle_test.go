@@ -23,7 +23,7 @@ func shuffleSequences(rng *rand.Rand, n *yaml.Node) {
 	if n.Kind == yaml.MappingNode {
 		for i := 0; i+1 < len(n.Content); i += 2 {
 			switch n.Content[i].Value {
-			case "containers", "initContainers", "args":
+			case "containers", "initContainers", "args", "volumes", "volumeMounts", "volumeClaimTemplates":
 				if v := n.Content[i+1]; v.Kind == yaml.SequenceNode {
 					shuffle(rng, v.Content)
 				}
@@ -136,7 +136,7 @@ func TestShuffledInputGivesIdenticalOutput(t *testing.T) {
 							}
 						}
 					}
-					if changed == 0 {
+					if indexed := len(candDigests) + len(baseDigests); indexed > 0 && changed == 0 {
 						t.Errorf("%s seed %d: no index digest changed", c.Name, seed)
 					}
 					if got != want {

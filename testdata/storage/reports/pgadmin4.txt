@@ -1,0 +1,20 @@
+WARN   oci.platform   apps/Deployment/app-pgadmin4/app/pgadmin4
+       unknown → unknown pool=general   INDEX_MISSING
+
+       Required       linux/arm64
+       Baseline       docker.io/dpage/pgadmin4:9.13
+                      platforms missing
+       Candidate      docker.io/dpage/pgadmin4:9.19
+                      platforms missing
+
+Assumptions
+  admissionUnchanged:image
+  admissionUnchanged:securityContext
+  admissionUnchanged:volumes
+  tagsResolveToSuppliedDigests
+
+Compared       pgadmin4-1.62.0 → pgadmin4-1.72.0
+Profile        lab-arm64, revision 1
+As of          2026-12-29T12:00:00Z
+Counts         pass 1, fail 0, unknown 1, blocked 0, inapplicable 3, unassessed 0
+Exit code      0 (default)

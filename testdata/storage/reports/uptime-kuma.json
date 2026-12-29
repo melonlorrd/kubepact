@@ -1,0 +1,380 @@
+{
+  "apiVersion": "kubepact.dev/v1alpha1",
+  "run": {
+    "evaluatorID": "kubepact/0.3.0 opa/1.23.3",
+    "releaseID": "uptime-kuma-4.0.0",
+    "baselineID": "uptime-kuma-3.0.0",
+    "profileID": "lab-arm64",
+    "profileRevision": "1",
+    "asOf": "2026-12-29T12:00:00Z",
+    "policyID": "builtin",
+    "assumptions": [
+      "admissionUnchanged:image",
+      "admissionUnchanged:securityContext",
+      "admissionUnchanged:volumes",
+      "tagsResolveToSuppliedDigests"
+    ]
+  },
+  "facts": [
+    {
+      "id": "baseline/apps/Deployment/app-uptime-kuma/app/uptime-kuma#image.platforms",
+      "type": "string list",
+      "state": "missing"
+    },
+    {
+      "id": "baseline/apps/Deployment/app-uptime-kuma/app/uptime-kuma#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "absent",
+      "origin": "rendered.yaml#apps/Deployment/app-uptime-kuma"
+    },
+    {
+      "id": "baseline/apps/Deployment/app-uptime-kuma/app/uptime-kuma#storage[/app/data].claim",
+      "type": "string",
+      "state": "known",
+      "value": "app-uptime-kuma-pvc",
+      "origin": "rendered.yaml#apps/Deployment/app-uptime-kuma"
+    },
+    {
+      "id": "baseline/apps/Deployment/app-uptime-kuma/app/uptime-kuma#storage[/app/data].folder",
+      "type": "string",
+      "state": "known",
+      "value": "/",
+      "origin": "rendered.yaml#apps/Deployment/app-uptime-kuma"
+    },
+    {
+      "id": "baseline/apps/Deployment/app-uptime-kuma/init/wait-for-db#image.platforms",
+      "type": "string list",
+      "state": "missing"
+    },
+    {
+      "id": "baseline/apps/Deployment/app-uptime-kuma/init/wait-for-db#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "absent",
+      "origin": "rendered.yaml#apps/Deployment/app-uptime-kuma"
+    },
+    {
+      "id": "baseline/apps/Pod/app-uptime-kuma-test-connection/app/wget#helm.hook",
+      "type": "string",
+      "state": "known",
+      "value": "test",
+      "origin": "rendered.yaml#apps/Pod/app-uptime-kuma-test-connection"
+    },
+    {
+      "id": "baseline/apps/StatefulSet/app-mariadb/app/mariadb#image.platforms",
+      "type": "string list",
+      "state": "missing"
+    },
+    {
+      "id": "baseline/apps/StatefulSet/app-mariadb/app/mariadb#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "rendered.yaml#apps/StatefulSet/app-mariadb"
+    },
+    {
+      "id": "baseline/apps/StatefulSet/app-mariadb/app/mariadb#securityContext.runAsUser",
+      "type": "integer",
+      "state": "known",
+      "value": 1001,
+      "origin": "rendered.yaml#apps/StatefulSet/app-mariadb"
+    },
+    {
+      "id": "baseline/apps/StatefulSet/app-mariadb/app/mariadb#storage[/bitnami/mariadb].claim",
+      "type": "string",
+      "state": "known",
+      "value": "data-app-mariadb-*",
+      "origin": "rendered.yaml#apps/StatefulSet/app-mariadb"
+    },
+    {
+      "id": "baseline/apps/StatefulSet/app-mariadb/app/mariadb#storage[/bitnami/mariadb].folder",
+      "type": "string",
+      "state": "known",
+      "value": "/",
+      "origin": "rendered.yaml#apps/StatefulSet/app-mariadb"
+    },
+    {
+      "id": "baseline/apps/StatefulSet/app-mariadb/init/preserve-logs-symlinks#image.platforms",
+      "type": "string list",
+      "state": "missing"
+    },
+    {
+      "id": "baseline/apps/StatefulSet/app-mariadb/init/preserve-logs-symlinks#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "rendered.yaml#apps/StatefulSet/app-mariadb"
+    },
+    {
+      "id": "baseline/apps/StatefulSet/app-mariadb/init/preserve-logs-symlinks#securityContext.runAsUser",
+      "type": "integer",
+      "state": "known",
+      "value": 1001,
+      "origin": "rendered.yaml#apps/StatefulSet/app-mariadb"
+    },
+    {
+      "id": "candidate/apps/Deployment/app-uptime-kuma/app/uptime-kuma#image.platforms",
+      "type": "string list",
+      "state": "missing"
+    },
+    {
+      "id": "candidate/apps/Deployment/app-uptime-kuma/app/uptime-kuma#present",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "rendered.yaml"
+    },
+    {
+      "id": "candidate/apps/Deployment/app-uptime-kuma/app/uptime-kuma#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "absent",
+      "origin": "rendered.yaml#apps/Deployment/app-uptime-kuma"
+    },
+    {
+      "id": "candidate/apps/Pod/app-uptime-kuma-test-connection/app/wget#helm.hook",
+      "type": "string",
+      "state": "known",
+      "value": "test",
+      "origin": "rendered.yaml#apps/Pod/app-uptime-kuma-test-connection"
+    },
+    {
+      "id": "candidate/apps/StatefulSet/app-mariadb/app/mariadb#present",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "rendered.yaml"
+    },
+    {
+      "id": "candidate/apps/app-uptime-kuma-pvc#found[/app/data]",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "apps/Deployment/app-uptime-kuma/app/uptime-kuma /app/data /"
+      ],
+      "origin": "rendered.yaml"
+    },
+    {
+      "id": "candidate/apps/app-uptime-kuma-pvc#mounts",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "apps/Deployment/app-uptime-kuma/app/uptime-kuma /app/data /"
+      ],
+      "origin": "rendered.yaml"
+    },
+    {
+      "id": "candidate/apps/data-app-mariadb-*#found[/bitnami/mariadb]",
+      "type": "string list",
+      "state": "absent",
+      "origin": "rendered.yaml"
+    },
+    {
+      "id": "candidate/apps/data-app-mariadb-*#mounts",
+      "type": "string list",
+      "state": "absent",
+      "origin": "rendered.yaml"
+    },
+    {
+      "id": "pool/general#platform",
+      "type": "string",
+      "state": "known",
+      "value": "linux/arm64",
+      "origin": "arm64.json#pools[0].platform"
+    }
+  ],
+  "results": [
+    {
+      "key": {
+        "subject": "apps/Deployment/app-uptime-kuma/app/uptime-kuma",
+        "pool": "_",
+        "assertion": "storage.continuity",
+        "requirement": "/app/data"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "STORAGE_KEPT",
+      "evidenceRefs": [
+        "baseline/apps/Deployment/app-uptime-kuma/app/uptime-kuma#storage[/app/data].claim",
+        "baseline/apps/Deployment/app-uptime-kuma/app/uptime-kuma#storage[/app/data].folder",
+        "candidate/apps/Deployment/app-uptime-kuma/app/uptime-kuma#present",
+        "candidate/apps/app-uptime-kuma-pvc#found[/app/data]",
+        "candidate/apps/app-uptime-kuma-pvc#mounts"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "apps/Deployment/app-uptime-kuma/app/uptime-kuma",
+        "pool": "general",
+        "assertion": "kubelet.nonroot",
+        "requirement": "_"
+      },
+      "disposition": "inapplicable",
+      "reasonCode": "NONROOT_NOT_REQUIRED",
+      "evidenceRefs": [
+        "candidate/apps/Deployment/app-uptime-kuma/app/uptime-kuma#securityContext.runAsNonRoot"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "apps/Deployment/app-uptime-kuma/app/uptime-kuma",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "unknown",
+      "reasonCode": "INDEX_MISSING",
+      "evidenceRefs": [
+        "candidate/apps/Deployment/app-uptime-kuma/app/uptime-kuma#image.platforms",
+        "pool/general#platform"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "apps/Pod/app-uptime-kuma-test-connection/app/wget",
+        "pool": "general",
+        "assertion": "kubelet.nonroot",
+        "requirement": "_"
+      },
+      "disposition": "inapplicable",
+      "reasonCode": "HELM_TEST_HOOK",
+      "evidenceRefs": [
+        "candidate/apps/Pod/app-uptime-kuma-test-connection/app/wget#helm.hook"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "apps/Pod/app-uptime-kuma-test-connection/app/wget",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "disposition": "inapplicable",
+      "reasonCode": "HELM_TEST_HOOK",
+      "evidenceRefs": [
+        "candidate/apps/Pod/app-uptime-kuma-test-connection/app/wget#helm.hook"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "apps/StatefulSet/app-mariadb/app/mariadb",
+        "pool": "_",
+        "assertion": "storage.continuity",
+        "requirement": "/bitnami/mariadb"
+      },
+      "disposition": "evaluated",
+      "verdict": "fail",
+      "reasonCode": "STORAGE_UNUSED",
+      "evidenceRefs": [
+        "baseline/apps/StatefulSet/app-mariadb/app/mariadb#storage[/bitnami/mariadb].claim",
+        "baseline/apps/StatefulSet/app-mariadb/app/mariadb#storage[/bitnami/mariadb].folder",
+        "candidate/apps/StatefulSet/app-mariadb/app/mariadb#present",
+        "candidate/apps/data-app-mariadb-*#found[/bitnami/mariadb]",
+        "candidate/apps/data-app-mariadb-*#mounts"
+      ],
+      "blockingPrerequisites": []
+    }
+  ],
+  "changes": [
+    {
+      "key": {
+        "subject": "apps/Deployment/app-uptime-kuma/init/wait-for-db",
+        "pool": "general",
+        "assertion": "kubelet.nonroot",
+        "requirement": "_"
+      },
+      "from": "inapplicable",
+      "to": "absent",
+      "evidenceRefs": [
+        "baseline/apps/Deployment/app-uptime-kuma/init/wait-for-db#securityContext.runAsNonRoot"
+      ]
+    },
+    {
+      "key": {
+        "subject": "apps/Deployment/app-uptime-kuma/init/wait-for-db",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "from": "unknown",
+      "to": "absent",
+      "evidenceRefs": [
+        "baseline/apps/Deployment/app-uptime-kuma/init/wait-for-db#image.platforms",
+        "pool/general#platform"
+      ]
+    },
+    {
+      "key": {
+        "subject": "apps/StatefulSet/app-mariadb/app/mariadb",
+        "pool": "general",
+        "assertion": "kubelet.nonroot",
+        "requirement": "_"
+      },
+      "from": "pass",
+      "to": "absent",
+      "evidenceRefs": [
+        "baseline/apps/StatefulSet/app-mariadb/app/mariadb#securityContext.runAsNonRoot",
+        "baseline/apps/StatefulSet/app-mariadb/app/mariadb#securityContext.runAsUser"
+      ]
+    },
+    {
+      "key": {
+        "subject": "apps/StatefulSet/app-mariadb/app/mariadb",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "from": "unknown",
+      "to": "absent",
+      "evidenceRefs": [
+        "baseline/apps/StatefulSet/app-mariadb/app/mariadb#image.platforms",
+        "pool/general#platform"
+      ]
+    },
+    {
+      "key": {
+        "subject": "apps/StatefulSet/app-mariadb/init/preserve-logs-symlinks",
+        "pool": "general",
+        "assertion": "kubelet.nonroot",
+        "requirement": "_"
+      },
+      "from": "pass",
+      "to": "absent",
+      "evidenceRefs": [
+        "baseline/apps/StatefulSet/app-mariadb/init/preserve-logs-symlinks#securityContext.runAsNonRoot",
+        "baseline/apps/StatefulSet/app-mariadb/init/preserve-logs-symlinks#securityContext.runAsUser"
+      ]
+    },
+    {
+      "key": {
+        "subject": "apps/StatefulSet/app-mariadb/init/preserve-logs-symlinks",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "from": "unknown",
+      "to": "absent",
+      "evidenceRefs": [
+        "baseline/apps/StatefulSet/app-mariadb/init/preserve-logs-symlinks#image.platforms",
+        "pool/general#platform"
+      ]
+    }
+  ],
+  "coverage": {
+    "pass": 1,
+    "fail": 1,
+    "unknown": 1,
+    "blocked": 0,
+    "inapplicable": 3,
+    "unassessed": []
+  },
+  "gate": {
+    "strict": false,
+    "exitCode": 1
+  },
+  "errors": []
+}

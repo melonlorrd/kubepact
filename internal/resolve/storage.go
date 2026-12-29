@@ -1,7 +1,6 @@
 package resolve
 
 import (
-	"errors"
 	"fmt"
 	"path"
 	"regexp"
@@ -93,17 +92,7 @@ type storageResolver struct {
 	volumesAdmitted bool
 }
 
-func Storage(in input.Inputs) ([]Container, error) {
-	if in.Baseline == nil {
-		return nil, nil
-	}
-	r, err := newResolver(in.Profile)
-	if err != nil {
-		return nil, err
-	}
-	if in.Baseline.Manifests == "" || in.Candidate.Manifests == "" {
-		return nil, errors.New("manifests path must not be empty")
-	}
+func (r *resolver) storage(in input.Inputs) ([]Container, error) {
 	counted, err := countedContainers(in.Candidate)
 	if err != nil {
 		return nil, fmt.Errorf("candidate: %w", err)

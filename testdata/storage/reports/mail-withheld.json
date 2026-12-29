@@ -1,0 +1,119 @@
+{
+  "apiVersion": "kubepact.dev/v1alpha1",
+  "run": {
+    "evaluatorID": "kubepact/0.3.0 opa/1.23.3",
+    "releaseID": "mail-5.2.1",
+    "baselineID": "mail-3.6.1",
+    "profileID": "lab-arm64",
+    "profileRevision": "1",
+    "asOf": "2026-12-29T12:00:00Z",
+    "policyID": "builtin",
+    "assumptions": [
+      "admissionUnchanged:image",
+      "admissionUnchanged:securityContext",
+      "tagsResolveToSuppliedDigests"
+    ]
+  },
+  "facts": [
+    {
+      "id": "baseline/apps/StatefulSet/app-mail/app/mail#image.platforms",
+      "type": "string list",
+      "state": "missing"
+    },
+    {
+      "id": "baseline/apps/StatefulSet/app-mail/app/mail#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "absent",
+      "origin": "rendered.yaml#apps/StatefulSet/app-mail"
+    },
+    {
+      "id": "candidate/apps/StatefulSet/app-mail/app/mail#image.platforms",
+      "type": "string list",
+      "state": "missing"
+    },
+    {
+      "id": "candidate/apps/StatefulSet/app-mail/app/mail#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "absent",
+      "origin": "rendered.yaml#apps/StatefulSet/app-mail"
+    },
+    {
+      "id": "pool/general#platform",
+      "type": "string",
+      "state": "known",
+      "value": "linux/arm64",
+      "origin": "arm64-withheld.json#pools[0].platform"
+    },
+    {
+      "id": "profile#admissionUnchanged",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "image",
+        "securityContext"
+      ],
+      "origin": "arm64-withheld.json#admissionUnchanged"
+    }
+  ],
+  "results": [
+    {
+      "key": {
+        "subject": "apps/StatefulSet/app-mail/app/mail",
+        "pool": "_",
+        "assertion": "storage.continuity",
+        "requirement": "/var/spool/postfix"
+      },
+      "disposition": "evaluated",
+      "verdict": "unknown",
+      "reasonCode": "ADMISSION_UNRESOLVED",
+      "evidenceRefs": [
+        "profile#admissionUnchanged"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "apps/StatefulSet/app-mail/app/mail",
+        "pool": "general",
+        "assertion": "kubelet.nonroot",
+        "requirement": "_"
+      },
+      "disposition": "inapplicable",
+      "reasonCode": "NONROOT_NOT_REQUIRED",
+      "evidenceRefs": [
+        "candidate/apps/StatefulSet/app-mail/app/mail#securityContext.runAsNonRoot"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "apps/StatefulSet/app-mail/app/mail",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "unknown",
+      "reasonCode": "INDEX_MISSING",
+      "evidenceRefs": [
+        "candidate/apps/StatefulSet/app-mail/app/mail#image.platforms",
+        "pool/general#platform"
+      ],
+      "blockingPrerequisites": []
+    }
+  ],
+  "changes": [],
+  "coverage": {
+    "pass": 0,
+    "fail": 0,
+    "unknown": 2,
+    "blocked": 0,
+    "inapplicable": 1,
+    "unassessed": []
+  },
+  "gate": {
+    "strict": false,
+    "exitCode": 0
+  },
+  "errors": []
+}

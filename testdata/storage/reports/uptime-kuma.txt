@@ -1,0 +1,75 @@
+WARN   oci.platform   apps/Deployment/app-uptime-kuma/app/uptime-kuma
+       unknown → unknown pool=general   INDEX_MISSING
+
+       Required       linux/arm64
+       Baseline       louislam/uptime-kuma:2.1.1
+                      platforms missing
+       Candidate      louislam/uptime-kuma:2.1.1
+                      platforms missing
+
+GONE   kubelet.nonroot   apps/Deployment/app-uptime-kuma/init/wait-for-db
+       inapplicable → absent pool=general   NONROOT_NOT_REQUIRED
+
+       Baseline       busybox:latest
+                      runAsNonRoot not set
+       Candidate      not present
+
+GONE   oci.platform   apps/Deployment/app-uptime-kuma/init/wait-for-db
+       unknown → absent pool=general   INDEX_MISSING
+
+       Required       linux/arm64
+       Baseline       busybox:latest
+                      platforms missing
+       Candidate      not present
+
+FAIL   storage.continuity   apps/StatefulSet/app-mariadb/app/mariadb
+       fail            STORAGE_UNUSED
+
+       Path           /bitnami/mariadb
+       Baseline       claim data-app-mariadb-*
+                      folder /
+       Candidate      claim not mounted
+
+GONE   kubelet.nonroot   apps/StatefulSet/app-mariadb/app/mariadb
+       pass → absent  pool=general   NONROOT_UID
+
+       Required       non-root user
+       Baseline       registry-1.docker.io/bitnami/mariadb:latest
+                      runAsUser 1001
+       Candidate      not present
+
+GONE   oci.platform   apps/StatefulSet/app-mariadb/app/mariadb
+       unknown → absent pool=general   INDEX_MISSING
+
+       Required       linux/arm64
+       Baseline       registry-1.docker.io/bitnami/mariadb:latest
+                      platforms missing
+       Candidate      not present
+
+GONE   kubelet.nonroot   apps/StatefulSet/app-mariadb/init/preserve-logs-symlinks
+       pass → absent  pool=general   NONROOT_UID
+
+       Required       non-root user
+       Baseline       registry-1.docker.io/bitnami/mariadb:latest
+                      runAsUser 1001
+       Candidate      not present
+
+GONE   oci.platform   apps/StatefulSet/app-mariadb/init/preserve-logs-symlinks
+       unknown → absent pool=general   INDEX_MISSING
+
+       Required       linux/arm64
+       Baseline       registry-1.docker.io/bitnami/mariadb:latest
+                      platforms missing
+       Candidate      not present
+
+Assumptions
+  admissionUnchanged:image
+  admissionUnchanged:securityContext
+  admissionUnchanged:volumes
+  tagsResolveToSuppliedDigests
+
+Compared       uptime-kuma-3.0.0 → uptime-kuma-4.0.0
+Profile        lab-arm64, revision 1
+As of          2026-12-29T12:00:00Z
+Counts         pass 1, fail 1, unknown 1, blocked 0, inapplicable 3, unassessed 0
+Exit code      1 (default)

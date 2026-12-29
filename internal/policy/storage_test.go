@@ -58,11 +58,11 @@ func storageInputs(kind string, baseline, candidate map[string][]mountSpec) inpu
 
 func storageResults(t *testing.T, e *Evaluator, in input.Inputs) []model.Result {
 	t.Helper()
-	cs, err := resolve.Storage(in)
+	res, err := resolve.Resolve(in)
 	if err != nil {
 		t.Fatal(err)
 	}
-	rs, err := e.Results(context.Background(), cs)
+	rs, err := e.Results(context.Background(), res.Storage)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -35,6 +35,7 @@ type Resolution struct {
 	Facts      []model.Fact
 	Candidate  []Container
 	Baseline   []Container
+	Storage    []Container
 	Unassessed []model.Unassessed
 }
 
@@ -85,6 +86,9 @@ func resolve(in input.Inputs, checks []check) (Resolution, error) {
 	if in.Baseline != nil {
 		if res.Baseline, err = r.release("baseline", *in.Baseline, checks); err != nil {
 			return Resolution{}, fmt.Errorf("baseline: %w", err)
+		}
+		if res.Storage, err = r.storage(in); err != nil {
+			return Resolution{}, err
 		}
 	}
 	if res.Unassessed, err = unassessed(in.Candidate); err != nil {

@@ -5,7 +5,7 @@ The MVP predicts published upgrade failures from release artifacts, before rollo
 | Part | Status |
 |---|---|
 | Command, comparison, reports, `kubelet.nonroot` and `oci.platform` | Implemented |
-| `storage.continuity` | Planned. See [storage continuity](#storage-continuity). |
+| `storage.continuity` | Implemented. See [storage continuity](#storage-continuity). Its predictions are not yet confirmed on a cluster. |
 | Lab harness | Implemented. One [run](testing/lab.md#recorded-run) recorded. |
 
 ## Reference incident
@@ -138,6 +138,7 @@ Rows are evaluated in order for each baseline container and persistent path. The
 - "The same container" has the same subject: namespace, workload kind and name, and container name.
 - `volumes` in `admissionUnchanged` states that admission changes no Pod volume, claim template or volume mount.
 - Row 6 is unknown because the application setting for its data directory decides whether the data is found.
+- A profile without `volumes` gives one unknown result per persistent path. Strict mode then returns 2 unless a result fails.
 - Go resolves rows 1–3 and the found folders. Rego decides rows 4–9.
 
 ### Storage cases
@@ -186,7 +187,12 @@ FAIL   storage.continuity   apps/StatefulSet/app-mail/app/mail
                       /var/spool/postfix, folder /spool
 ```
 
-When no container mounts the claim, the candidate entry is `claim not mounted`.
+A block appears for each failed or unknown result. Passes and inapplicable results appear only in the counts. The second line shows only the outcome and the reason code. `Path` is the requirement of the key.
+
+- A folder set by `subPathExpr` is shown as `folder set by subPathExpr`, in the baseline and in the candidate.
+- When no container mounts the claim, the candidate entry is `claim not mounted`.
+- The `Baseline` and `Candidate` entries are omitted when the result cites no claim or mounts, as with `ADMISSION_UNRESOLVED`. `STORAGE_FOLDER_UNRESOLVED` for a baseline `subPathExpr` has no `Candidate` entry.
+- The report lists `admissionUnchanged:volumes` among the assumptions when the profile lists `volumes`.
 
 ### Storage limits
 
@@ -435,6 +441,7 @@ The example shows the `kubelet.nonroot` result of the `broken` case for one cont
 | `cases.json` | Inputs, exit codes and the expected outcome of `storage.continuity` per case |
 | `profiles/` | `arm64.json` lists `image`, `securityContext` and `volumes` in `admissionUnchanged`. `arm64-withheld.json` omits `volumes`. |
 | `releases/` | Two versions each of `mail`, `uptime-kuma`, `nexus3` and `pgadmin4`, named `<chart>-<version>` |
+| `reports/` | Expected JSON and terminal reports per case, in default mode at `2026-12-29T12:00:00Z` |
 
 - Each release directory contains only `release.json` and `rendered.yaml`. It has no indexes and no blobs.
 - Charts are rendered with release name `app`, namespace `apps` and the values in the [storage cases](#storage-cases).
@@ -470,7 +477,7 @@ Tasks 15–20 add `storage.continuity`:
 16. **Storage fixtures.** Done. Extend `lab/collect.sh`, render the charts and write `testdata/storage/cases.json`. No checker code changes.
 17. **Storage reader.** Done. Read claims, claim templates and volume mounts, including `subPath` and `subPathExpr`. An invalid field exits 3.
 18. **Storage rule.** Done. Produce the facts, add the Rego rule and evaluate the pair of releases. Cover every row and every supported workload kind.
-19. **Storage reports.** Add the terminal block, extend the report schema and match every case. Add the expected reports. Repeat the boundary tests on the storage cases.
+19. **Storage reports.** Done. Add the terminal block, extend the report schema and match every case. Add the expected reports. Repeat the boundary tests on the storage cases.
 20. **Storage lab.** Record predictions for `nexus3` and `pgadmin4`, then perform both upgrades in fresh VMs.
 
 Task 8 requires Helm, curl, jq and network access. Tasks 9–13 and 17–19 require Go. Task 16 has the requirements of task 8. Tasks 14 and 20 require an Apple silicon Mac, Nix, Go, Helm, jq and network access. They use [vfkit-nix](https://github.com/melonlorrd/vfkit-nix) at a pinned commit and run `lab/run.sh`.

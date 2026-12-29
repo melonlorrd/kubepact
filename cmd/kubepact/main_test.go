@@ -7,17 +7,21 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/melonlorrd/kubepact/internal/model"
+	"github.com/melonlorrd/kubepact/internal/resolve"
 )
 
 const (
-	root     = "../../testdata/nonroot/"
-	fixedAt  = "2026-12-29T12:00:00Z"
-	usagePfx = "usage: kubepact check"
+	testdata    = "../../testdata/"
+	root        = testdata + "nonroot/"
+	storageRoot = testdata + "storage/"
+	fixedAt     = "2026-12-29T12:00:00Z"
+	usagePfx    = "usage: kubepact check"
 )
 
 var fixedNow = func() time.Time { return time.Date(2026, 12, 29, 12, 0, 0, 0, time.UTC) }
@@ -39,8 +43,12 @@ type testCase struct {
 	ExitCodes struct{ Default, Strict int }
 	Outcomes  []expected
 	Root      string
+	Set       string
 	Report    string
+	Storage   []storageOutcome
 }
+
+type storageOutcome struct{ Subject, Path, Result, ReasonCode string }
 
 func cases(t *testing.T) []testCase {
 	t.Helper()
@@ -54,7 +62,10 @@ func cases(t *testing.T) []testCase {
 	var out []testCase
 	for _, profile := range f.Profiles {
 		for _, c := range f.Cases {
-			c.Root, c.Profile, c.Report = root, profile, c.Name
+			c.Root, c.Set, c.Profile = root, "nonroot", profile
+			if profile == "profiles/arm64.json" {
+				c.Report = c.Name
+			}
 			out = append(out, c)
 		}
 	}
@@ -64,7 +75,32 @@ func cases(t *testing.T) []testCase {
 	return out
 }
 
-func allCases(t *testing.T) []testCase { return append(cases(t), syntheticCases(t)...) }
+func storageCases(t *testing.T) []testCase {
+	t.Helper()
+	var f struct {
+		Cases []struct {
+			Name, Profile, Baseline, Candidate string
+			ExitCodes                          struct{ Default, Strict int }
+			Outcomes                           []storageOutcome
+		}
+	}
+	if err := json.Unmarshal([]byte(readFile(t, storageRoot+"cases.json")), &f); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.Cases) != 5 {
+		t.Fatalf("%d storage cases, want 5", len(f.Cases))
+	}
+	var out []testCase
+	for _, c := range f.Cases {
+		out = append(out, testCase{Name: c.Name, Baseline: c.Baseline, Candidate: c.Candidate, Profile: c.Profile,
+			ExitCodes: c.ExitCodes, Root: storageRoot, Set: "storage", Report: c.Name, Storage: c.Outcomes})
+	}
+	return out
+}
+
+func allCases(t *testing.T) []testCase {
+	return slices.Concat(cases(t), storageCases(t), syntheticCases(t))
+}
 
 func checkArgs(c testCase, format string, strict bool) []string {
 	args := []string{"check", c.Root + c.Candidate, "--baseline", c.Root + c.Baseline, "--profile", c.Root + c.Profile,
@@ -104,7 +140,10 @@ func TestCases(t *testing.T) {
 			if _, again, _ := invoke(t, fixedNow, checkArgs(c, "json", strict)...); again != stdout {
 				t.Errorf("%s: second run differs", name)
 			}
-			checkOutcomes(t, c, stdout)
+			if c.Set != "storage" {
+				checkOutcomes(t, c, stdout)
+			}
+			checkStorage(t, c, stdout)
 			r, err := model.Decode([]byte(stdout))
 			if err != nil {
 				t.Fatal(err)
@@ -123,7 +162,7 @@ func TestCases(t *testing.T) {
 			if line := fmt.Sprintf("Exit code      %d (%s)\n", want, mode); !strings.HasSuffix(text, line) {
 				t.Errorf("%s: terminal output does not end with %q", name, line)
 			}
-			if c.Report != "" && !strict && c.Profile == "profiles/arm64.json" {
+			if c.Report != "" && !strict {
 				if want := readFile(t, c.Root+"reports/"+c.Report+".json"); stdout != want {
 					t.Errorf("%s: JSON differs from the expected report", name)
 				}
@@ -131,6 +170,34 @@ func TestCases(t *testing.T) {
 					t.Errorf("%s: terminal output differs from the expected report:\n%s", name, text)
 				}
 			}
+		}
+	}
+}
+
+func checkStorage(t *testing.T, c testCase, jsonReport string) {
+	t.Helper()
+	r, err := model.Decode([]byte(jsonReport))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got, want []string
+	for _, res := range r.Results {
+		if res.Key.Assertion == resolve.StorageAssertion {
+			o, _ := res.Outcome()
+			got = append(got, strings.Join([]string{res.Key.Subject.String(), res.Key.Requirement, o.String(), res.ReasonCode.String(), res.Key.Pool}, " "))
+		}
+	}
+	for _, w := range c.Storage {
+		want = append(want, strings.Join([]string{w.Subject, w.Path, w.Result, w.ReasonCode, "_"}, " "))
+	}
+	slices.Sort(got)
+	slices.Sort(want)
+	if !slices.Equal(got, want) {
+		t.Errorf("%s: storage results\n%q\nwant\n%q", c.Name, got, want)
+	}
+	for _, ch := range r.Changes {
+		if ch.Key.Assertion == resolve.StorageAssertion {
+			t.Errorf("%s: storage key in changes: %v", c.Name, ch.Key)
 		}
 	}
 }

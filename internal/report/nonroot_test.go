@@ -276,7 +276,7 @@ func TestDocumentedNonrootBlock(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := docBlock(t); !strings.HasPrefix(string(data), want+"\n\n") {
+	if want := docBlock(t, "### Terminal"); !strings.HasPrefix(string(data), want+"\n\n") {
 		t.Errorf("broken report differs from docs/mvp.md:\n%s\nwant prefix:\n%s", data, want)
 	}
 }

@@ -1,0 +1,24 @@
+WARN   storage.continuity   apps/StatefulSet/app-mail/app/mail
+       unknown         ADMISSION_UNRESOLVED
+
+       Path           /var/spool/postfix
+
+WARN   oci.platform   apps/StatefulSet/app-mail/app/mail
+       unknown → unknown pool=general   INDEX_MISSING
+
+       Required       linux/arm64
+       Baseline       boky/postfix:v3.6.1
+                      platforms missing
+       Candidate      ghcr.io/bokysan/postfix:5.2.1
+                      platforms missing
+
+Assumptions
+  admissionUnchanged:image
+  admissionUnchanged:securityContext
+  tagsResolveToSuppliedDigests
+
+Compared       mail-3.6.1 → mail-5.2.1
+Profile        lab-arm64, revision 1
+As of          2026-12-29T12:00:00Z
+Counts         pass 0, fail 0, unknown 2, blocked 0, inapplicable 1, unassessed 0
+Exit code      0 (default)

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"strings"
 	"time"
 
@@ -100,6 +101,12 @@ func check(args []string, now func() time.Time) (output, error) {
 		if changes, err = compare.Changes(baseline, results); err != nil {
 			return output{}, err
 		}
+		stored, err := evaluator.Results(ctx, res.Storage)
+		if err != nil {
+			return output{}, err
+		}
+		results = append(results, stored...)
+		slices.SortFunc(results, func(a, b model.Result) int { return a.Key.Compare(b.Key) })
 	}
 	r, err := report.Build(in, opts.asOf, res, results, changes, opts.strict)
 	if err != nil {

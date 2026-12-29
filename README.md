@@ -2,7 +2,7 @@
 
 KubePact is an offline checker for Kubernetes releases. It compares a candidate release with the last healthy one, for a specific target cluster, and reports requirements the candidate would break. Each finding includes its evidence. Missing evidence is reported as unknown.
 
-**Status:** the command, the non-root check and the platform check are implemented. The non-root predictions matched real upgrades on one [tested environment](docs/testing/lab.md#recorded-run). The platform check is not confirmed on a cluster.
+**Status:** the command, the non-root check, the platform check and the storage check are implemented. The non-root predictions matched real upgrades on one [tested environment](docs/testing/lab.md#recorded-run). The platform check is not confirmed on a cluster. The storage rules agree with two upgrades, `mail` and `uptime-kuma`, that were observed in the lab before the check existed. The predictions of the check itself are not yet confirmed.
 
 ## Example
 
@@ -14,7 +14,9 @@ The Dex image changed its user from `1001:1001` to the name `dex:dex` in `v2.45.
 | `runAsNonRoot: true` and `runAsUser: 1001` | pass |
 | `runAsNonRoot: true`, image details missing | pass → unknown |
 
-The `oci.platform` check compares the platforms in an image index with the target. An index that lists only `linux/amd64` fails an ARM64 target. The [MVP](docs/mvp.md) documents both checks.
+The `oci.platform` check compares the platforms in an image index with the target. An index that lists only `linux/amd64` fails an ARM64 target.
+
+The `storage.continuity` check follows each claim mounted by the baseline and reports when the candidate no longer mounts the same folder of it. With the `mail` chart, `3.6.1` to `5.2.1`, the queue folder moves from `/` to `/spool` on the same claim, so the check fails although `helm upgrade` succeeds and the Pod becomes ready. It needs `volumes` in `admissionUnchanged`. The [MVP](docs/mvp.md) documents the checks.
 
 ## Documentation
 

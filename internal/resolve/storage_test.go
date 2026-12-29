@@ -46,9 +46,14 @@ func storageInputs(baseline, candidate []input.Workload) input.Inputs {
 	}
 }
 
+func storageOf(in input.Inputs) ([]Container, error) {
+	res, err := Resolve(in)
+	return res.Storage, err
+}
+
 func storageOne(t *testing.T, in input.Inputs) Container {
 	t.Helper()
-	out, err := Storage(in)
+	out, err := storageOf(in)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -140,6 +145,25 @@ func TestStorageFacts(t *testing.T) {
 	})
 }
 
+func TestStorageFactsAreResolutionFacts(t *testing.T) {
+	res, err := Resolve(simple([]input.Mount{mount("/data", "data", "/sub")}, []input.Mount{mount("/data", "data", "/sub")}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ids := map[string]bool{}
+	for _, f := range res.Facts {
+		ids[f.ID()] = true
+	}
+	for _, f := range res.Storage[0].Evidence {
+		if !ids[f.ID()] {
+			t.Errorf("fact %s missing from the resolution", f.ID())
+		}
+	}
+	if !slices.IsSortedFunc(res.Facts, func(a, b model.Fact) int { return strings.Compare(a.ID(), b.ID()) }) {
+		t.Error("facts are not sorted")
+	}
+}
+
 func TestStorageUnmountedAndMissingContainer(t *testing.T) {
 	in := storageInputs(
 		[]input.Workload{storageWorkload("", storageContainer("c", "app", mount("/data", "data", "/")))},
@@ -158,9 +182,14 @@ func TestStorageUnmountedAndMissingContainer(t *testing.T) {
 func TestStorageWithoutBaseline(t *testing.T) {
 	in := simple(nil, nil)
 	in.Baseline = nil
-	out, err := Storage(in)
-	if err != nil || out != nil {
-		t.Fatalf("out = %v, err = %v", out, err)
+	res, err := Resolve(in)
+	if err != nil || res.Storage != nil {
+		t.Fatalf("storage = %v, err = %v", res.Storage, err)
+	}
+	for _, f := range res.Facts {
+		if strings.Contains(f.ID(), "#storage[") || strings.HasSuffix(f.ID(), "#mounts") || strings.Contains(f.ID(), "#found[") {
+			t.Errorf("storage fact %s without a baseline", f.ID())
+		}
 	}
 }
 
@@ -179,7 +208,7 @@ func TestStorageInputErrors(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			in := simple([]input.Mount{mount("/data", "data", "/")}, nil)
 			mutate(&in)
-			if out, err := Storage(in); err == nil {
+			if out, err := storageOf(in); err == nil {
 				t.Fatalf("containers = %v, want an error", out)
 			}
 		})
@@ -375,7 +404,7 @@ func TestStorageSharedClaimAtDifferentPaths(t *testing.T) {
 			storageContainer("b", "app", mount("/three", "data", "/")))},
 		[]input.Workload{storageWorkload("", storageContainer("a", "app", mount("/one", "data", "/")))},
 	)
-	out, err := Storage(in)
+	out, err := storageOf(in)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -397,12 +426,12 @@ func TestStorageOrderIndependent(t *testing.T) {
 		return w
 	}
 	a, b, c := mk("a"), mk("b"), mk("c")
-	want, err := Storage(storageInputs([]input.Workload{a, b, c}, []input.Workload{a, b, c}))
+	want, err := storageOf(storageInputs([]input.Workload{a, b, c}, []input.Workload{a, b, c}))
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, order := range [][]input.Workload{{c, b, a}, {b, c, a}} {
-		got, err := Storage(storageInputs(order, order))
+		got, err := storageOf(storageInputs(order, order))
 		if err != nil {
 			t.Fatal(err)
 		}

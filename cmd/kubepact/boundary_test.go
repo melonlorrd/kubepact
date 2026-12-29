@@ -33,12 +33,14 @@ const (
 var binary string
 
 var fixtures = func() string {
-	dir, err := filepath.Abs(root)
+	dir, err := filepath.Abs(testdata)
 	if err != nil {
 		panic(err)
 	}
 	return dir + "/"
 }()
+
+var nonrootFixtures, storageFixtures = fixtures + "nonroot/", fixtures + "storage/"
 
 func TestMain(m *testing.M) {
 	if mode := os.Getenv(helperEnv); mode != "" {
@@ -163,6 +165,7 @@ func minimalEnv(home, tmp string, extra ...string) []string {
 }
 
 func caseArgs(dir string, c testCase, format string, strict, baseline bool) []string {
+	dir += c.Set + "/"
 	args := []string{"check", dir + c.Candidate, "--profile", dir + c.Profile, "--format", format, "--as-of", fixedAt}
 	if baseline {
 		args = append(args, "--baseline", dir+c.Baseline)
@@ -173,12 +176,20 @@ func caseArgs(dir string, c testCase, format string, strict, baseline bool) []st
 	return args
 }
 
+func boundaryCases(t *testing.T) []testCase {
+	t.Helper()
+	out := storageCases(t)
+	for _, c := range cases(t) {
+		if c.Profile == "profiles/arm64.json" {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
 func eachRun(t *testing.T, f func(t *testing.T, c testCase, format string, strict bool)) {
 	t.Helper()
-	for _, c := range cases(t) {
-		if c.Profile != "profiles/arm64.json" {
-			continue
-		}
+	for _, c := range boundaryCases(t) {
 		for _, format := range []string{"terminal", "json"} {
 			for _, strict := range []bool{false, true} {
 				mode := "default"
@@ -334,8 +345,12 @@ func TestIsolatedNetwork(t *testing.T) {
 
 func TestMarkersAreAbsent(t *testing.T) {
 	std := base64.StdEncoding.EncodeToString([]byte(marker))
-	for _, release := range []string{"0.24.1", "0.25.2", "0.25.2-repaired", "0.25.2-unenforced", "0.25.2-withheld"} {
-		if !strings.Contains(readFile(t, root+"releases/"+release+"/rendered.yaml"), std) {
+	for _, release := range []string{
+		root + "releases/0.24.1", root + "releases/0.25.2", root + "releases/0.25.2-repaired",
+		root + "releases/0.25.2-unenforced", root + "releases/0.25.2-withheld",
+		storageRoot + "releases/uptime-kuma-3.0.0", storageRoot + "releases/pgadmin4-1.62.0", storageRoot + "releases/pgadmin4-1.72.0",
+	} {
+		if !strings.Contains(readFile(t, release+"/rendered.yaml"), std) {
 			t.Errorf("%s: fixture does not contain the base64 marker", release)
 		}
 	}
@@ -504,13 +519,13 @@ func TestMarkersInInputs(t *testing.T) {
 			appendFile(t, armChain(t, dir).config, " "+marker)
 		}, true, "", imageUser, 0},
 	}
-	profile := fixtures + "profiles/arm64.json"
+	profile := nonrootFixtures + "profiles/arm64.json"
 	for _, tt := range tests {
 		for _, role := range []string{"candidate", "baseline"} {
 			for _, format := range []string{"terminal", "json"} {
 				t.Run(tt.name+"/"+role+"/"+format, func(t *testing.T) {
 					release := cmp.Or(tt.release, "0.25.2-repaired")
-					cand, base := copyRelease(t, fixtures, release), copyRelease(t, fixtures, release)
+					cand, base := copyRelease(t, nonrootFixtures, release), copyRelease(t, nonrootFixtures, release)
 					if role == "candidate" {
 						tt.mutate(t, cand)
 					} else {
@@ -645,7 +660,7 @@ func TestNoSideEffects(t *testing.T) {
 	for _, readOnly := range []bool{false, true} {
 		t.Run(fmt.Sprintf("readOnly=%v", readOnly), func(t *testing.T) {
 			inputs := t.TempDir()
-			if err := os.CopyFS(inputs, os.DirFS(root)); err != nil {
+			if err := os.CopyFS(inputs, os.DirFS(testdata)); err != nil {
 				t.Fatal(err)
 			}
 			if readOnly {

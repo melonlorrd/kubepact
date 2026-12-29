@@ -40,15 +40,15 @@ func render(t *testing.T, r model.Report, res resolve.Resolution, baseline []mod
 	return out
 }
 
-func docBlock(t *testing.T) string {
+func docBlock(t *testing.T, heading string) string {
 	t.Helper()
 	doc, err := os.ReadFile("../../docs/mvp.md")
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, rest, ok := strings.Cut(string(doc), "\n### Terminal\n")
+	_, rest, ok := strings.Cut(string(doc), "\n"+heading+"\n")
 	if !ok {
-		t.Fatal("no Terminal section")
+		t.Fatal("no section " + heading)
 	}
 	_, rest, ok = strings.Cut(rest, "```text\n")
 	if !ok {

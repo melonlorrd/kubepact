@@ -1,0 +1,29 @@
+FAIL   storage.continuity   apps/StatefulSet/app-mail/app/mail
+       fail            STORAGE_FOLDER_CHANGED
+
+       Path           /var/spool/postfix
+       Baseline       claim app-mail-app-mail-*
+                      folder /
+       Candidate      apps/StatefulSet/app-mail/app/mail
+                      /var/spool/postfix, folder /spool
+
+WARN   oci.platform   apps/StatefulSet/app-mail/app/mail
+       unknown → unknown pool=general   INDEX_MISSING
+
+       Required       linux/arm64
+       Baseline       boky/postfix:v3.6.1
+                      platforms missing
+       Candidate      ghcr.io/bokysan/postfix:5.2.1
+                      platforms missing
+
+Assumptions
+  admissionUnchanged:image
+  admissionUnchanged:securityContext
+  admissionUnchanged:volumes
+  tagsResolveToSuppliedDigests
+
+Compared       mail-3.6.1 → mail-5.2.1
+Profile        lab-arm64, revision 1
+As of          2026-12-29T12:00:00Z
+Counts         pass 0, fail 1, unknown 1, blocked 0, inapplicable 1, unassessed 0
+Exit code      1 (default)

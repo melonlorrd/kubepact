@@ -1,0 +1,153 @@
+{
+  "apiVersion": "kubepact.dev/v1alpha1",
+  "run": {
+    "evaluatorID": "kubepact/0.3.0 opa/1.23.3",
+    "releaseID": "mail-5.2.1",
+    "baselineID": "mail-3.6.1",
+    "profileID": "lab-arm64",
+    "profileRevision": "1",
+    "asOf": "2026-12-29T12:00:00Z",
+    "policyID": "builtin",
+    "assumptions": [
+      "admissionUnchanged:image",
+      "admissionUnchanged:securityContext",
+      "admissionUnchanged:volumes",
+      "tagsResolveToSuppliedDigests"
+    ]
+  },
+  "facts": [
+    {
+      "id": "baseline/apps/StatefulSet/app-mail/app/mail#image.platforms",
+      "type": "string list",
+      "state": "missing"
+    },
+    {
+      "id": "baseline/apps/StatefulSet/app-mail/app/mail#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "absent",
+      "origin": "rendered.yaml#apps/StatefulSet/app-mail"
+    },
+    {
+      "id": "baseline/apps/StatefulSet/app-mail/app/mail#storage[/var/spool/postfix].claim",
+      "type": "string",
+      "state": "known",
+      "value": "app-mail-app-mail-*",
+      "origin": "rendered.yaml#apps/StatefulSet/app-mail"
+    },
+    {
+      "id": "baseline/apps/StatefulSet/app-mail/app/mail#storage[/var/spool/postfix].folder",
+      "type": "string",
+      "state": "known",
+      "value": "/",
+      "origin": "rendered.yaml#apps/StatefulSet/app-mail"
+    },
+    {
+      "id": "candidate/apps/StatefulSet/app-mail/app/mail#image.platforms",
+      "type": "string list",
+      "state": "missing"
+    },
+    {
+      "id": "candidate/apps/StatefulSet/app-mail/app/mail#present",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "rendered.yaml"
+    },
+    {
+      "id": "candidate/apps/StatefulSet/app-mail/app/mail#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "absent",
+      "origin": "rendered.yaml#apps/StatefulSet/app-mail"
+    },
+    {
+      "id": "candidate/apps/app-mail-app-mail-*#found[/var/spool/postfix]",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "apps/StatefulSet/app-mail/app/mail /var/spool/postfix /spool"
+      ],
+      "origin": "rendered.yaml"
+    },
+    {
+      "id": "candidate/apps/app-mail-app-mail-*#mounts",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "apps/StatefulSet/app-mail/app/mail /var/spool/postfix /spool"
+      ],
+      "origin": "rendered.yaml"
+    },
+    {
+      "id": "pool/general#platform",
+      "type": "string",
+      "state": "known",
+      "value": "linux/arm64",
+      "origin": "arm64.json#pools[0].platform"
+    }
+  ],
+  "results": [
+    {
+      "key": {
+        "subject": "apps/StatefulSet/app-mail/app/mail",
+        "pool": "_",
+        "assertion": "storage.continuity",
+        "requirement": "/var/spool/postfix"
+      },
+      "disposition": "evaluated",
+      "verdict": "fail",
+      "reasonCode": "STORAGE_FOLDER_CHANGED",
+      "evidenceRefs": [
+        "baseline/apps/StatefulSet/app-mail/app/mail#storage[/var/spool/postfix].claim",
+        "baseline/apps/StatefulSet/app-mail/app/mail#storage[/var/spool/postfix].folder",
+        "candidate/apps/StatefulSet/app-mail/app/mail#present",
+        "candidate/apps/app-mail-app-mail-*#found[/var/spool/postfix]",
+        "candidate/apps/app-mail-app-mail-*#mounts"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "apps/StatefulSet/app-mail/app/mail",
+        "pool": "general",
+        "assertion": "kubelet.nonroot",
+        "requirement": "_"
+      },
+      "disposition": "inapplicable",
+      "reasonCode": "NONROOT_NOT_REQUIRED",
+      "evidenceRefs": [
+        "candidate/apps/StatefulSet/app-mail/app/mail#securityContext.runAsNonRoot"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "apps/StatefulSet/app-mail/app/mail",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "unknown",
+      "reasonCode": "INDEX_MISSING",
+      "evidenceRefs": [
+        "candidate/apps/StatefulSet/app-mail/app/mail#image.platforms",
+        "pool/general#platform"
+      ],
+      "blockingPrerequisites": []
+    }
+  ],
+  "changes": [],
+  "coverage": {
+    "pass": 0,
+    "fail": 1,
+    "unknown": 1,
+    "blocked": 0,
+    "inapplicable": 1,
+    "unassessed": []
+  },
+  "gate": {
+    "strict": false,
+    "exitCode": 1
+  },
+  "errors": []
+}

@@ -5,7 +5,7 @@ The v1alpha1 design defines five assertions. No assertion predicts the success o
 | Assertion | Status |
 |---|---|
 | `kubelet.nonroot`, `oci.platform` | Implemented |
-| `storage.continuity` | Planned in the [MVP](../mvp.md#storage-continuity) |
+| `storage.continuity` | Implemented in the [MVP](../mvp.md#storage-continuity) |
 | `config.env-refresh`, `linux.dac.read` | Not scheduled |
 
 ```mermaid

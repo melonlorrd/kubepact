@@ -1,6 +1,6 @@
 # Data survival scan
 
-Status: research. The resulting check is [planned in the MVP](../mvp.md#storage-continuity). The rules were fixed on 2026-12-29 before any chart of the sample was rendered. The [result](#result) follows them.
+Status: research. The resulting check is [implemented in the MVP](../mvp.md#storage-continuity). The rules were fixed on 2026-12-29 before any chart of the sample was rendered. The [result](#result) follows them.
 
 Outcome: passed. The two findings without a known report were [reproduced in the lab](#lab-confirmation). The other two were not tested.
 

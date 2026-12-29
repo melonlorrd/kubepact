@@ -101,16 +101,33 @@ func outcomeOf(m map[model.Key]model.Result, key model.Key) model.Outcome {
 	return o
 }
 
+var labels = map[model.Outcome]string{
+	model.OutcomeFail: "FAIL", model.OutcomeUnknown: "WARN", model.OutcomePass: "PASS",
+	model.OutcomeInapplicable: "SKIP", model.OutcomeAbsent: "GONE", model.OutcomeBlocked: "BLOCK",
+}
+
+func field(name string, values ...string) []string {
+	var lines []string
+	for i, s := range values {
+		prefix := strings.Repeat(" ", labelWidth)
+		if i == 0 {
+			prefix = fmt.Sprintf("%-*s", labelWidth, name)
+		}
+		lines = append(lines, indent+prefix+s)
+	}
+	return lines
+}
+
 func (v view) block(key model.Key) string {
+	if key.Assertion == resolve.StorageAssertion {
+		return v.storageBlock(v.candidate[key])
+	}
 	to := outcomeOf(v.candidate, key)
 	shown, ok := v.candidate[key]
 	if !ok {
 		shown = v.baseline[key]
 	}
-	label := map[model.Outcome]string{
-		model.OutcomeFail: "FAIL", model.OutcomeUnknown: "WARN", model.OutcomePass: "PASS",
-		model.OutcomeInapplicable: "SKIP", model.OutcomeAbsent: "GONE", model.OutcomeBlocked: "BLOCK",
-	}[to]
+	label := labels[to]
 	state := to.String()
 	hasBaseline := v.report.Run.BaselineID != ""
 	if hasBaseline {
@@ -122,22 +139,13 @@ func (v view) block(key model.Key) string {
 		fmt.Sprintf("%s%-*s pool=%s   %s", indent, changeWidth, state, Clean(key.Pool), shown.ReasonCode),
 		"",
 	}
-	field := func(name string, values ...string) {
-		for i, s := range values {
-			prefix := strings.Repeat(" ", labelWidth)
-			if i == 0 {
-				prefix = fmt.Sprintf("%-*s", labelWidth, name)
-			}
-			lines = append(lines, indent+prefix+s)
-		}
-	}
 	if text, ok := v.required(shown, key); ok {
-		field("Required", text)
+		lines = append(lines, field("Required", text)...)
 	}
 	if hasBaseline {
-		field("Baseline", v.side("baseline", key)...)
+		lines = append(lines, field("Baseline", v.side("baseline", key)...)...)
 	}
-	field("Candidate", v.side("candidate", key)...)
+	lines = append(lines, field("Candidate", v.side("candidate", key)...)...)
 	return strings.Join(lines, "\n")
 }
 
