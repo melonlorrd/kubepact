@@ -1,0 +1,19 @@
+FAIL   kubelet.nonroot   dex/Deployment/dex/app/dex
+       pass → fail    pool=general   IMAGE_USER_NAMED
+
+       Required       non-root user
+       Baseline       ghcr.io/dexidp/dex:v2.44.0
+                      image user 1001:1001
+       Candidate      ghcr.io/dexidp/dex:v2.45.1
+                      image user dex:dex
+
+Assumptions
+  admissionUnchanged:image
+  admissionUnchanged:securityContext
+  tagsResolveToSuppliedDigests
+
+Compared       0.24.1 → 0.25.2
+Profile        lab-arm64, revision 1
+As of          2026-12-29T12:00:00Z
+Counts         pass 1, fail 1, unknown 0, blocked 0, inapplicable 0, unassessed 0
+Exit code      1 (default)

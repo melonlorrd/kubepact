@@ -70,7 +70,7 @@ func (t target) manifest() string {
 type check func(*resolver, target) (Container, error)
 
 func Resolve(in input.Inputs) (Resolution, error) {
-	return resolve(in, []check{(*resolver).platform})
+	return resolve(in, []check{(*resolver).platform, (*resolver).nonroot})
 }
 
 func resolve(in input.Inputs, checks []check) (Resolution, error) {

@@ -164,7 +164,7 @@ func TestUnassessed(t *testing.T) {
 func TestBaselineIsNotUnassessed(t *testing.T) {
 	base := release(workload("--x=quay.io/base/b:1"), ptr(index(arm64)))
 	in := input.Inputs{Profile: profile(arm64), Candidate: release(workload(), ptr(index(arm64))), Baseline: &base}
-	res, err := Resolve(in)
+	res, err := resolvePlatform(in)
 	if err != nil || len(res.Unassessed) != 0 || len(res.Baseline) != 1 {
 		t.Fatalf("%v %+v", err, res)
 	}

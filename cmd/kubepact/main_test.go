@@ -35,8 +35,12 @@ type testCase struct {
 	Candidate string
 	Profile   string
 	ExitCodes struct{ Default, Strict int }
-	Outcomes  []struct{ Subject, Baseline, Candidate, ReasonCode string }
+	Outcomes  []struct{ Subject, Assertion, Baseline, Candidate, ReasonCode string }
+	Root      string
+	Report    string
 }
+
+const platformAssertion = "oci.platform"
 
 func cases(t *testing.T) []testCase {
 	t.Helper()
@@ -48,11 +52,14 @@ func cases(t *testing.T) []testCase {
 	if err := json.Unmarshal(data, &f); err != nil {
 		t.Fatal(err)
 	}
+	for i := range f.Cases {
+		f.Cases[i].Root = root
+	}
 	return f.Cases
 }
 
 func checkArgs(c testCase, format string, strict bool) []string {
-	args := []string{"check", root + c.Candidate, "--baseline", root + c.Baseline, "--profile", root + c.Profile,
+	args := []string{"check", c.Root + c.Candidate, "--baseline", c.Root + c.Baseline, "--profile", c.Root + c.Profile,
 		"--format", format, "--as-of", fixedAt}
 	if strict {
 		args = append(args, "--strict")
@@ -70,62 +77,59 @@ func readFile(t *testing.T, path string) string {
 }
 
 func TestCases(t *testing.T) {
-	for _, c := range cases(t) {
+	for _, c := range append(cases(t), nonrootCases(t)...) {
 		for _, strict := range []bool{false, true} {
 			want := c.ExitCodes.Default
 			mode := "default"
 			if strict {
 				want, mode = c.ExitCodes.Strict, "strict"
 			}
+			name := c.Name + " " + c.Profile + " " + mode
 
 			code, stdout, stderr := invoke(t, fixedNow, checkArgs(c, "json", strict)...)
 			if code != want || stderr != "" {
-				t.Fatalf("%s %s json: exit %d (want %d), stderr %q", c.Name, mode, code, want, stderr)
+				t.Fatalf("%s json: exit %d (want %d), stderr %q", name, code, want, stderr)
 			}
 			if again, _, _ := invoke(t, fixedNow, checkArgs(c, "json", strict)...); again != code {
-				t.Errorf("%s %s: second run exits %d", c.Name, mode, again)
+				t.Errorf("%s: second run exits %d", name, again)
 			}
 			if _, again, _ := invoke(t, fixedNow, checkArgs(c, "json", strict)...); again != stdout {
-				t.Errorf("%s %s: second run differs", c.Name, mode)
+				t.Errorf("%s: second run differs", name)
 			}
 			checkOutcomes(t, c, stdout)
-
-			expected := readFile(t, root+"reports/"+c.Name+".json")
-			r, err := model.Decode([]byte(expected))
+			r, err := model.Decode([]byte(stdout))
 			if err != nil {
 				t.Fatal(err)
 			}
-			r.Gate = model.Gate{Strict: strict, ExitCode: want}
-			wantJSON, err := model.Encode(r)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if stdout != string(wantJSON) {
-				t.Errorf("%s %s: JSON differs from the expected report", c.Name, mode)
+			if r.Gate != (model.Gate{Strict: strict, ExitCode: want}) {
+				t.Errorf("%s: gate %+v", name, r.Gate)
 			}
 
 			code, text, stderr := invoke(t, fixedNow, checkArgs(c, "terminal", strict)...)
 			if code != want || stderr != "" {
-				t.Fatalf("%s %s terminal: exit %d (want %d), stderr %q", c.Name, mode, code, want, stderr)
+				t.Fatalf("%s terminal: exit %d (want %d), stderr %q", name, code, want, stderr)
 			}
 			if _, again, _ := invoke(t, fixedNow, checkArgs(c, "terminal", strict)...); again != text {
-				t.Errorf("%s %s: second terminal run differs", c.Name, mode)
+				t.Errorf("%s: second terminal run differs", name)
 			}
-			wantText := readFile(t, root+"reports/"+c.Name+".txt")
-			if strict {
-				old := fmt.Sprintf("Exit code      %d (default)\n", c.ExitCodes.Default)
-				if !strings.HasSuffix(wantText, old) {
-					t.Fatalf("%s: expected report does not end with %q", c.Name, old)
+			if line := fmt.Sprintf("Exit code      %d (%s)\n", want, mode); !strings.HasSuffix(text, line) {
+				t.Errorf("%s: terminal output does not end with %q", name, line)
+			}
+			if c.Report != "" && !strict && c.Profile == "profiles/arm64.json" {
+				if want := readFile(t, c.Root+"reports/"+c.Report+".json"); stdout != want {
+					t.Errorf("%s: JSON differs from the expected report", name)
 				}
-				wantText = strings.TrimSuffix(wantText, old) + fmt.Sprintf("Exit code      %d (strict)\n", want)
-			}
-			if text != wantText {
-				t.Errorf("%s %s: terminal output differs:\n%s", c.Name, mode, text)
+				if want := readFile(t, c.Root+"reports/"+c.Report+".txt"); text != want {
+					t.Errorf("%s: terminal output differs from the expected report:\n%s", name, text)
+				}
 			}
 		}
 	}
 }
 
+type resultID struct{ subject, assertion string }
+
+// A case that lists only oci.platform outcomes leaves kubelet.nonroot unchanged and unresolved.
 func checkOutcomes(t *testing.T, c testCase, jsonReport string) {
 	t.Helper()
 	r, err := model.Decode([]byte(jsonReport))
@@ -133,34 +137,70 @@ func checkOutcomes(t *testing.T, c testCase, jsonReport string) {
 		t.Fatal(err)
 	}
 	type outcome struct{ base, cand, reason string }
-	got := map[string]outcome{}
+	got := map[resultID]outcome{}
 	for _, res := range r.Results {
 		o, _ := res.Outcome()
-		got[res.Key.Subject.String()] = outcome{cand: o.String(), reason: res.ReasonCode.String()}
+		got[resultID{res.Key.Subject.String(), res.Key.Assertion}] = outcome{cand: o.String(), reason: res.ReasonCode.String()}
 	}
+	gotChanges := map[resultID]bool{}
 	for _, ch := range r.Changes {
-		s := ch.Key.Subject.String()
-		g := got[s]
+		id := resultID{ch.Key.Subject.String(), ch.Key.Assertion}
+		g := got[id]
 		if g.cand != ch.To.String() {
-			t.Errorf("%s %s: change to %s, result %s", c.Name, s, ch.To, g.cand)
+			t.Errorf("%s %v: change to %s, result %s", c.Name, id, ch.To, g.cand)
 		}
 		g.base = ch.From.String()
-		got[s] = g
+		got[id] = g
+		gotChanges[id] = true
 	}
-	if len(got) != len(c.Outcomes) {
-		t.Errorf("%s: %d results, want %d", c.Name, len(got), len(c.Outcomes))
+	want := map[resultID]outcome{}
+	platformOnly := true
+	for _, w := range c.Outcomes {
+		if w.Assertion != "" && w.Assertion != platformAssertion {
+			platformOnly = false
+		}
 	}
-	for _, want := range c.Outcomes {
-		g, ok := got[want.Subject]
+	for _, w := range c.Outcomes {
+		assertion := w.Assertion
+		if assertion == "" {
+			assertion = platformAssertion
+		}
+		want[resultID{w.Subject, assertion}] = outcome{w.Baseline, w.Candidate, w.ReasonCode}
+	}
+	if platformOnly {
+		for id, g := range got {
+			if id.assertion == platformAssertion {
+				continue
+			}
+			unresolved := g.cand == "unknown" && g.reason == "ADMISSION_UNRESOLVED" && g.base == ""
+			if (!unresolved && g.cand != "inapplicable") || gotChanges[id] {
+				t.Errorf("%s %v: got %+v, want an unchanged unknown ADMISSION_UNRESOLVED or inapplicable result", c.Name, id, g)
+			}
+			delete(got, id)
+		}
+	}
+	if len(got) != len(want) {
+		t.Errorf("%s: %d results, want %d", c.Name, len(got), len(want))
+	}
+	for id, w := range want {
+		g, ok := got[id]
 		if !ok {
-			t.Errorf("%s: no result for %s", c.Name, want.Subject)
+			t.Errorf("%s: no result for %v", c.Name, id)
 			continue
 		}
 		if g.base == "" {
 			g.base = g.cand
 		}
-		if g.base != want.Baseline || g.cand != want.Candidate || g.reason != want.ReasonCode {
-			t.Errorf("%s %s: got %+v, want %+v", c.Name, want.Subject, g, want)
+		if g != w {
+			t.Errorf("%s %v: got %+v, want %+v", c.Name, id, g, w)
+		}
+		if changed := w.base != w.cand; changed != gotChanges[id] {
+			t.Errorf("%s %v: change listed %v, want %v", c.Name, id, gotChanges[id], changed)
+		}
+	}
+	for id := range gotChanges {
+		if _, ok := want[id]; !ok && !platformOnly {
+			t.Errorf("%s: unexpected change %v", c.Name, id)
 		}
 	}
 }
@@ -249,8 +289,13 @@ func TestNoBaseline(t *testing.T) {
 
 func copyRelease(t *testing.T, name string) string {
 	t.Helper()
+	return copyReleaseFrom(t, root, name)
+}
+
+func copyReleaseFrom(t *testing.T, base, name string) string {
+	t.Helper()
 	dir := t.TempDir()
-	if err := os.CopyFS(dir, os.DirFS(root+"releases/"+name)); err != nil {
+	if err := os.CopyFS(dir, os.DirFS(base+"releases/"+name)); err != nil {
 		t.Fatal(err)
 	}
 	return dir

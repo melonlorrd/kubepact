@@ -1,6 +1,10 @@
 package policy
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/melonlorrd/kubepact/internal/resolve"
+)
 
 func platforms(values ...any) map[string]any {
 	return map[string]any{"id": "p", "value": append([]any{}, values...)}
@@ -29,7 +33,7 @@ func TestRuleDecides(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			rs := evalRule(t, e, tc.in)
+			rs := evalRule(t, e, resolve.Assertion, tc.in)
 			if len(rs) != 1 || len(rs[0].Expressions) != 1 {
 				t.Fatalf("result set = %+v", rs)
 			}
@@ -95,7 +99,7 @@ func TestRuleUndefinedForBadInput(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			if rs := evalRule(t, e, tc.in); len(rs) != 0 {
+			if rs := evalRule(t, e, resolve.Assertion, tc.in); len(rs) != 0 {
 				t.Fatalf("result set = %+v, want undefined", rs)
 			}
 		})

@@ -88,7 +88,7 @@ func TestWorkloadKinds(t *testing.T) {
 		"spec:\n  jobTemplate:\n    spec:\n      template:\n        spec:\n          nodeSelector: {kubernetes.io/os: windows}\n"+podSpec("          "))
 	add("apiVersion: v1\nkind: Pod\nmetadata:\n  name: hooked\n  annotations: {helm.sh/hook: test}\n", "spec:\n"+podSpec("  "))
 
-	res, err := Resolve(readYAML(t, doc.String()))
+	res, err := resolvePlatform(readYAML(t, doc.String()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -175,7 +175,7 @@ func TestFixtureCases(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			res, err := Resolve(in)
+			res, err := resolvePlatform(in)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -255,7 +255,7 @@ func TestFixtureFacts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	res, err := Resolve(in)
+	res, err := resolvePlatform(in)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -322,12 +322,12 @@ func TestOrderIndependence(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want, err := Resolve(in)
+	want, err := resolvePlatform(in)
 	if err != nil {
 		t.Fatal(err)
 	}
 	for seed := range uint64(20) {
-		got, err := Resolve(shuffled(in, rand.New(rand.NewPCG(seed, 1))))
+		got, err := resolvePlatform(shuffled(in, rand.New(rand.NewPCG(seed, 1))))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -343,7 +343,7 @@ func TestResolveDoesNotModifyInput(t *testing.T) {
 		t.Fatal(err)
 	}
 	before := fmt.Sprintf("%#v", in)
-	if _, err := Resolve(in); err != nil {
+	if _, err := resolvePlatform(in); err != nil {
 		t.Fatal(err)
 	}
 	if after := fmt.Sprintf("%#v", in); after != before {
@@ -378,7 +378,7 @@ func TestInvalidInputs(t *testing.T) {
 			in := good
 			in.Candidate = release(workload(), ptr(index(arm64)))
 			mod(&in)
-			res, err := Resolve(in)
+			res, err := resolvePlatform(in)
 			if err == nil || !reflect.DeepEqual(res, Resolution{}) {
 				t.Errorf("err = %v, res = %+v", err, res)
 			}

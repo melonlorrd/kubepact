@@ -2,7 +2,7 @@
 
 KubePact is an offline checker for Kubernetes releases. It compares a candidate release with the last healthy one, for a specific target cluster, and reports requirements the candidate would break. Each finding includes its evidence. Missing evidence is reported as unknown.
 
-**Status:** the command and the platform check are implemented. The non-root check, which is the current MVP, is planned. No prediction is confirmed on a real cluster yet.
+**Status:** the command, the non-root check and the platform check are implemented. No prediction is confirmed on a real cluster yet.
 
 ## Example
 

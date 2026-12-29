@@ -16,6 +16,8 @@ const (
 	indent      = "       "
 	labelWidth  = 15
 	changeWidth = 14
+
+	nonrootFact = "securityContext.runAsNonRoot"
 )
 
 func Clean(s string) string {
@@ -129,11 +131,8 @@ func (v view) block(key model.Key) string {
 			lines = append(lines, indent+prefix+s)
 		}
 	}
-	poolID := "pool/" + key.Pool + "#platform"
-	if f, ok := v.facts[poolID]; ok && slices.Contains(shown.EvidenceRefs, poolID) {
-		if text, ok := f.Text(); ok {
-			field("Required", Clean(text))
-		}
+	if text, ok := v.required(shown, key); ok {
+		field("Required", text)
 	}
 	if hasBaseline {
 		field("Baseline", v.side("baseline", key)...)
@@ -142,24 +141,78 @@ func (v view) block(key model.Key) string {
 	return strings.Join(lines, "\n")
 }
 
+func (v view) required(shown model.Result, key model.Key) (string, bool) {
+	if key.Assertion == resolve.NonrootAssertion {
+		for _, ref := range shown.EvidenceRefs {
+			if f, ok := v.facts[ref]; ok && strings.HasSuffix(ref, "#"+nonrootFact) {
+				required, known := f.Bool()
+				return "non-root user", known && required
+			}
+		}
+		return "", false
+	}
+	poolID := "pool/" + key.Pool + "#platform"
+	if f, ok := v.facts[poolID]; ok && slices.Contains(shown.EvidenceRefs, poolID) {
+		if text, ok := f.Text(); ok {
+			return Clean(text), true
+		}
+	}
+	return "", false
+}
+
 func (v view) side(release string, key model.Key) []string {
 	c, ok := v.containers[release][key]
 	if !ok {
 		return []string{"not present"}
 	}
 	out := []string{Clean(c.Image)}
-	f, ok := v.facts[release+"/"+key.Subject.String()+"#image.platforms"]
+	prefix := release + "/" + key.Subject.String() + "#"
+	if key.Assertion == resolve.NonrootAssertion {
+		return append(out, v.nonrootLine(prefix)...)
+	}
+	return append(out, v.platformLine(prefix)...)
+}
+
+func (v view) platformLine(prefix string) []string {
+	f, ok := v.facts[prefix+"image.platforms"]
 	if !ok {
-		return out
+		return nil
 	}
 	switch list, known := f.List(); {
 	case !known:
-		return append(out, "platforms "+f.State().String())
+		return []string{"platforms " + f.State().String()}
 	case len(list) == 0:
-		return append(out, "no platforms")
+		return []string{"no platforms"}
 	default:
-		return append(out, Clean(strings.Join(list, ", ")))
+		return []string{Clean(strings.Join(list, ", "))}
 	}
+}
+
+func (v view) nonrootLine(prefix string) []string {
+	if f, ok := v.facts[prefix+"securityContext.runAsUser"]; ok {
+		if n, known := f.Integer(); known {
+			return []string{fmt.Sprintf("runAsUser %d", n)}
+		}
+	}
+	if f, ok := v.facts[prefix+"image.user"]; ok {
+		switch text, known := f.Text(); {
+		case known:
+			return []string{"image user " + Clean(text)}
+		case f.State() == model.StateAbsent:
+			return []string{"image user not set"}
+		default:
+			return []string{"image user " + f.State().String()}
+		}
+	}
+	if f, ok := v.facts[prefix+nonrootFact]; ok {
+		switch required, known := f.Bool(); {
+		case known && !required:
+			return []string{"runAsNonRoot false"}
+		case f.State() == model.StateAbsent:
+			return []string{"runAsNonRoot not set"}
+		}
+	}
+	return nil
 }
 
 func row(name, value string) string { return fmt.Sprintf("%-*s%s", labelWidth, name, value) }

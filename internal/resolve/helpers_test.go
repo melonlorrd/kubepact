@@ -66,9 +66,13 @@ func release(w input.Workload, idx *input.Index) input.Release {
 	return rel
 }
 
+func resolvePlatform(in input.Inputs) (Resolution, error) {
+	return resolve(in, []check{(*resolver).platform})
+}
+
 func resolveOne(t *testing.T, p input.Profile, w input.Workload, idx *input.Index) Container {
 	t.Helper()
-	res, err := Resolve(input.Inputs{Profile: p, Candidate: release(w, idx)})
+	res, err := resolvePlatform(input.Inputs{Profile: p, Candidate: release(w, idx)})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -108,7 +108,7 @@ func TestResultsEmptyInput(t *testing.T) {
 }
 
 func TestResultsCopiesDecisionWithoutEvaluating(t *testing.T) {
-	e := &Evaluator{}
+	e := &Evaluator{rules: map[string]rule{resolve.Assertion: {}}}
 	c := manual(strFact(t, "x#a", "v"), strFact(t, "x#b", "w"))
 	c.Decision = &resolve.Decision{Disposition: model.DispositionEvaluated, Verdict: model.VerdictUnknown, Reason: model.ReasonIndexMissing}
 	got, err := e.Results(context.Background(), []resolve.Container{c})
@@ -212,7 +212,7 @@ func TestValidate(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			v, r, err := validate(tc.rs, refs)
+			v, r, err := validate(tc.rs, refs, platformSpec.allowed)
 			if tc.invalid {
 				if err == nil {
 					t.Fatalf("got %v %v, want an error", v, r)

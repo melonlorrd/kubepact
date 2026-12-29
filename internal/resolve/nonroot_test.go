@@ -574,21 +574,34 @@ func TestChecksTogether(t *testing.T) {
 	}
 }
 
-func TestResolveRunsOnlyPlatform(t *testing.T) {
+func TestResolveRunsBothChecks(t *testing.T) {
 	w := workload()
 	w.Pod = input.SecurityContext{RunAsNonRoot: ptr(true)}
-	res, err := Resolve(input.Inputs{Profile: profile(arm64), Candidate: release(w, ptr(index(arm64)))})
+	idx := input.Index{Digest: indexDigest, Entries: []input.Entry{imageEntry(arm64, digestA, read("1001:1001"))}}
+	res, err := Resolve(input.Inputs{Profile: profile(arm64), Candidate: release(w, &idx)})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(res.Candidate) != 1 || res.Candidate[0].Key.Assertion != Assertion {
-		t.Fatalf("candidate = %+v", res.Candidate)
+	var assertions []string
+	for _, c := range res.Candidate {
+		assertions = append(assertions, c.Key.Assertion)
+	}
+	if want := []string{NonrootAssertion, Assertion}; !slices.Equal(assertions, want) {
+		t.Fatalf("assertions = %v, want %v", assertions, want)
 	}
 	var ids []string
 	for _, f := range res.Facts {
 		ids = append(ids, f.ID())
 	}
-	if want := []string{platID, poolID}; !slices.Equal(ids, want) {
+	want := []string{
+		platID,
+		"candidate/" + subject + "#securityContext.runAsNonRoot",
+		"candidate/" + subject + "#securityContext.runAsUser",
+		"candidate/" + subject + "#image.user",
+		poolID,
+	}
+	slices.Sort(want)
+	if !slices.Equal(ids, want) {
 		t.Errorf("facts = %v, want %v", ids, want)
 	}
 }

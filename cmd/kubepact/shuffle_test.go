@@ -84,9 +84,9 @@ func readJSON(t *testing.T, path string) map[string]any {
 }
 
 // Returns a map from every original index digest to its shuffled digest.
-func shuffledRelease(t *testing.T, rng *rand.Rand, name string) (string, map[string]string) {
+func shuffledRelease(t *testing.T, rng *rand.Rand, base, name string) (string, map[string]string) {
 	t.Helper()
-	dir := copyRelease(t, name)
+	dir := copyReleaseFrom(t, base, name)
 	rendered := filepath.Join(dir, "rendered.yaml")
 	if err := os.WriteFile(rendered, shuffleRendered(t, rng, []byte(readFile(t, rendered))), 0o644); err != nil {
 		t.Fatal(err)
@@ -113,14 +113,14 @@ func shuffledRelease(t *testing.T, rng *rand.Rand, name string) (string, map[str
 }
 
 func TestShuffledInputGivesIdenticalOutput(t *testing.T) {
-	for _, c := range cases(t) {
+	for _, c := range append(cases(t), nonrootCases(t)...) {
 		for _, format := range []string{"json", "terminal"} {
 			for _, strict := range []bool{false, true} {
 				_, want, _ := invoke(t, fixedNow, checkArgs(c, format, strict)...)
 				for seed := uint64(1); seed <= 4; seed++ {
 					rng := rand.New(rand.NewPCG(seed, seed*7919))
-					cand, candDigests := shuffledRelease(t, rng, strings.TrimPrefix(c.Candidate, "releases/"))
-					base, baseDigests := shuffledRelease(t, rng, strings.TrimPrefix(c.Baseline, "releases/"))
+					cand, candDigests := shuffledRelease(t, rng, c.Root, strings.TrimPrefix(c.Candidate, "releases/"))
+					base, baseDigests := shuffledRelease(t, rng, c.Root, strings.TrimPrefix(c.Baseline, "releases/"))
 					changed := 0
 					args := checkArgs(c, format, strict)
 					args[1], args[3] = cand, base

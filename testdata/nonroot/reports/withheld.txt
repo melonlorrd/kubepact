@@ -1,0 +1,19 @@
+WARN   kubelet.nonroot   dex/Deployment/dex/app/dex
+       pass → unknown pool=general   IMAGE_CONFIG_MISSING
+
+       Required       non-root user
+       Baseline       ghcr.io/dexidp/dex:v2.44.0
+                      image user 1001:1001
+       Candidate      ghcr.io/dexidp/dex:v2.45.1
+                      image user missing
+
+Assumptions
+  admissionUnchanged:image
+  admissionUnchanged:securityContext
+  tagsResolveToSuppliedDigests
+
+Compared       0.24.1 → 0.25.2-withheld
+Profile        lab-arm64, revision 1
+As of          2026-12-29T12:00:00Z
+Counts         pass 1, fail 0, unknown 1, blocked 0, inapplicable 0, unassessed 0
+Exit code      0 (default)

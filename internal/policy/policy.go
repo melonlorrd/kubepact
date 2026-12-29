@@ -15,32 +15,75 @@ import (
 	"github.com/melonlorrd/kubepact/internal/resolve"
 )
 
-const (
-	PolicyID = "builtin"
-
-	query           = "data.kubepact.oci.platform.decision"
-	platformsSuffix = "#image.platforms"
-)
+const PolicyID = "builtin"
 
 //go:embed platform.rego
 var platformRego string
 
-var allowedBuiltins = []string{
-	"eq", "internal.member_2", "is_array", "is_string",
+//go:embed nonroot.rego
+var nonrootRego string
+
+type outcome struct {
+	verdict model.Verdict
+	reason  model.ReasonCode
 }
 
-type Evaluator struct {
+type spec struct {
+	assertion string
+	file      string
+	source    string
+	query     string
+	builtins  []string
+	allowed   []outcome
+	input     func(resolve.Container) (map[string]any, error)
+}
+
+var platformSpec = spec{
+	assertion: resolve.Assertion,
+	file:      "platform.rego",
+	source:    platformRego,
+	query:     "data.kubepact.oci.platform.decision",
+	builtins:  []string{"eq", "internal.member_2", "is_array", "is_string"},
+	allowed: []outcome{
+		{model.VerdictPass, model.ReasonPlatformMatch},
+		{model.VerdictFail, model.ReasonPlatformMissing},
+	},
+	input: platformInput,
+}
+
+var nonrootSpec = spec{
+	assertion: resolve.NonrootAssertion,
+	file:      "nonroot.rego",
+	source:    nonrootRego,
+	query:     "data.kubepact.kubelet.nonroot.decision",
+	builtins:  []string{"eq", "equal", "gt", "lt", "lte", "is_number", "is_string"},
+	allowed: []outcome{
+		{model.VerdictFail, model.ReasonRunAsRoot},
+		{model.VerdictPass, model.ReasonNonrootUID},
+		{model.VerdictFail, model.ReasonImageUserRoot},
+		{model.VerdictFail, model.ReasonImageUserNamed},
+		{model.VerdictFail, model.ReasonImageUserInvalid},
+	},
+	input: nonrootInput,
+}
+
+type rule struct {
+	spec  spec
 	query rego.PreparedEvalQuery
 }
 
-func New(ctx context.Context) (*Evaluator, error) {
-	return prepare(ctx, platformRego)
+type Evaluator struct {
+	rules map[string]rule
 }
 
-func capabilities() (*ast.Capabilities, error) {
+func New(ctx context.Context) (*Evaluator, error) {
+	return prepare(ctx, platformSpec, nonrootSpec)
+}
+
+func capabilities(builtins []string) (*ast.Capabilities, error) {
 	all := ast.CapabilitiesForThisVersion(ast.CapabilitiesRegoVersion(ast.RegoV2))
 	caps := &ast.Capabilities{Features: []string{ast.FeatureRegoV2}, AllowNet: []string{}}
-	for _, name := range allowedBuiltins {
+	for _, name := range builtins {
 		i := slices.IndexFunc(all.Builtins, func(b *ast.Builtin) bool { return b.Name == name })
 		if i < 0 {
 			return nil, fmt.Errorf("built-in %s is not available", name)
@@ -50,31 +93,46 @@ func capabilities() (*ast.Capabilities, error) {
 	return caps, nil
 }
 
-func prepare(ctx context.Context, source string) (*Evaluator, error) {
-	caps, err := capabilities()
-	if err != nil {
-		return nil, err
+func prepare(ctx context.Context, specs ...spec) (*Evaluator, error) {
+	e := &Evaluator{rules: map[string]rule{}}
+	for _, s := range specs {
+		if _, dup := e.rules[s.assertion]; dup {
+			return nil, fmt.Errorf("duplicate rule for %s", s.assertion)
+		}
+		q, err := prepareQuery(ctx, s)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", s.assertion, err)
+		}
+		e.rules[s.assertion] = rule{spec: s, query: q}
 	}
-	mod, err := ast.ParseModuleWithOpts("platform.rego", source, ast.ParserOptions{RegoVersion: ast.RegoV2, Capabilities: caps})
+	return e, nil
+}
+
+func prepareQuery(ctx context.Context, s spec) (rego.PreparedEvalQuery, error) {
+	caps, err := capabilities(s.builtins)
 	if err != nil {
-		return nil, fmt.Errorf("parse rule: %w", err)
+		return rego.PreparedEvalQuery{}, err
+	}
+	mod, err := ast.ParseModuleWithOpts(s.file, s.source, ast.ParserOptions{RegoVersion: ast.RegoV2, Capabilities: caps})
+	if err != nil {
+		return rego.PreparedEvalQuery{}, fmt.Errorf("parse rule: %w", err)
 	}
 	if mod.RegoVersionSpan() != ast.RegoVersionSpanOf(ast.RegoV2) {
-		return nil, fmt.Errorf("rule parsed as Rego %s, want v2", mod.RegoVersionSpan())
+		return rego.PreparedEvalQuery{}, fmt.Errorf("rule parsed as Rego %s, want v2", mod.RegoVersionSpan())
 	}
 	q, err := rego.New(
 		rego.ParsedModule(mod),
 		rego.SetRegoVersion(ast.RegoV2),
 		rego.Capabilities(caps),
-		rego.Query(query),
+		rego.Query(s.query),
 		rego.StrictBuiltinErrors(true),
 		// Otherwise OPA silently erases print calls instead of rejecting them.
 		rego.EnablePrintStatements(true),
 	).PrepareForEval(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("prepare rule: %w", err)
+		return rego.PreparedEvalQuery{}, fmt.Errorf("prepare rule: %w", err)
 	}
-	return &Evaluator{query: q}, nil
+	return q, nil
 }
 
 func (e *Evaluator) Results(ctx context.Context, containers []resolve.Container) ([]model.Result, error) {
@@ -96,6 +154,10 @@ func (e *Evaluator) result(ctx context.Context, c resolve.Container) (model.Resu
 	if err := ctx.Err(); err != nil {
 		return model.Result{}, err
 	}
+	rl, ok := e.rules[c.Key.Assertion]
+	if !ok {
+		return model.Result{}, fmt.Errorf("no rule for assertion %q", c.Key.Assertion)
+	}
 	refs := make([]string, len(c.Evidence))
 	for i, f := range c.Evidence {
 		refs[i] = f.ID()
@@ -105,11 +167,11 @@ func (e *Evaluator) result(ctx context.Context, c resolve.Container) (model.Resu
 		r.Disposition, r.Verdict, r.ReasonCode = d.Disposition, d.Verdict, d.Reason
 		return r, nil
 	}
-	in, err := ruleInput(c)
+	in, err := rl.spec.input(c)
 	if err != nil {
 		return model.Result{}, err
 	}
-	rs, err := e.query.Eval(ctx, rego.EvalInput(in))
+	rs, err := rl.query.Eval(ctx, rego.EvalInput(in))
 	if err != nil {
 		return model.Result{}, fmt.Errorf("evaluate rule: %w", err)
 	}
@@ -117,20 +179,20 @@ func (e *Evaluator) result(ctx context.Context, c resolve.Container) (model.Resu
 		return model.Result{}, err
 	}
 	r.Disposition = model.DispositionEvaluated
-	if r.Verdict, r.ReasonCode, err = validate(rs, refs); err != nil {
+	if r.Verdict, r.ReasonCode, err = validate(rs, refs, rl.spec.allowed); err != nil {
 		return model.Result{}, err
 	}
 	return r, nil
 }
 
-func ruleInput(c resolve.Container) (map[string]any, error) {
+func platformInput(c resolve.Container) (map[string]any, error) {
 	if len(c.Evidence) != 2 {
 		return nil, fmt.Errorf("evidence has %d facts, want 2", len(c.Evidence))
 	}
 	var platforms, pool *model.Fact
 	for i, f := range c.Evidence {
 		switch {
-		case strings.HasSuffix(f.ID(), platformsSuffix):
+		case strings.HasSuffix(f.ID(), "#image.platforms"):
 			platforms = &c.Evidence[i]
 		case f.ID() == "pool/"+c.Key.Pool+"#platform":
 			pool = &c.Evidence[i]
@@ -157,7 +219,7 @@ func ruleInput(c resolve.Container) (map[string]any, error) {
 	}, nil
 }
 
-func validate(rs rego.ResultSet, refs []string) (model.Verdict, model.ReasonCode, error) {
+func validate(rs rego.ResultSet, refs []string, allowed []outcome) (model.Verdict, model.ReasonCode, error) {
 	if len(rs) != 1 {
 		return 0, 0, fmt.Errorf("rule returned %d results, want 1", len(rs))
 	}
@@ -174,14 +236,8 @@ func validate(rs rego.ResultSet, refs []string) (model.Verdict, model.ReasonCode
 	if !ok1 || !ok2 || !ok3 {
 		return 0, 0, errors.New("decision fields have the wrong types")
 	}
-	var v model.Verdict
-	var rc model.ReasonCode
-	switch {
-	case verdict == "pass" && reason == "PLATFORM_MATCH":
-		v, rc = model.VerdictPass, model.ReasonPlatformMatch
-	case verdict == "fail" && reason == "PLATFORM_MISSING":
-		v, rc = model.VerdictFail, model.ReasonPlatformMissing
-	default:
+	i := slices.IndexFunc(allowed, func(o outcome) bool { return o.verdict.String() == verdict && o.reason.String() == reason })
+	if i < 0 {
 		return 0, 0, fmt.Errorf("decision %q with reason %q is not allowed", verdict, reason)
 	}
 	ids := make([]string, len(got))
@@ -194,5 +250,5 @@ func validate(rs rego.ResultSet, refs []string) (model.Verdict, model.ReasonCode
 	if want := slices.Sorted(slices.Values(refs)); !slices.Equal(ids, want) || len(slices.Compact(ids)) != len(ids) {
 		return 0, 0, fmt.Errorf("decision evidenceRefs %v do not match evidence %v", ids, want)
 	}
-	return v, rc, nil
+	return allowed[i].verdict, allowed[i].reason, nil
 }

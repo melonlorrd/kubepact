@@ -477,7 +477,8 @@ func TestInvalidProfiles(t *testing.T) {
 
 func TestExpectedReports(t *testing.T) {
 	report := compile(t, "report.schema.json")
-	for _, f := range glob(t, "../testdata/mvp/reports/*.json") {
+	files := append(glob(t, "../testdata/mvp/reports/*.json"), glob(t, "../testdata/nonroot/reports/*.json")...)
+	for _, f := range files {
 		data, err := os.ReadFile(f)
 		if err != nil {
 			t.Fatal(err)

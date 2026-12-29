@@ -57,6 +57,12 @@ func outcomes(t *testing.T, results []model.Result) map[string]model.Result {
 	t.Helper()
 	out := map[string]model.Result{}
 	for _, r := range results {
+		if r.Key.Assertion == resolve.NonrootAssertion {
+			if o, _ := r.Outcome(); o != model.OutcomeInapplicable && (o != model.OutcomeUnknown || r.ReasonCode != model.ReasonAdmissionUnresolved) {
+				t.Errorf("%s: %s %s, want inapplicable or unknown ADMISSION_UNRESOLVED", r.Key.Subject, o, r.ReasonCode)
+			}
+			continue
+		}
 		s := r.Key.Subject.String()
 		if _, dup := out[s]; dup {
 			t.Fatalf("duplicate subject %s", s)

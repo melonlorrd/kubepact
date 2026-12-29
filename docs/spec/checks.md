@@ -82,7 +82,7 @@ The [containerd manifest selection code](https://github.com/containerd/container
 
 ## Non-root startup
 
-`kubelet.nonroot` checks the relevant platform behavior before the process starts. It is planned. The [MVP decision table](../mvp.md#decision-table) defines its initial results and reason codes. An image that cannot be selected yields unknown in the MVP, not a blocked result.
+`kubelet.nonroot` checks the relevant platform behavior before the process starts. The [MVP decision table](../mvp.md#decision-table) defines its implemented results and reason codes. An image that cannot be selected yields unknown in the MVP, not a blocked result.
 
 | Evidence | Expected interpretation |
 |---|---|

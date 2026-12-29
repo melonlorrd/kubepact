@@ -4,8 +4,7 @@ The MVP predicts one published upgrade failure from release artifacts, before ro
 
 | Part | Status |
 |---|---|
-| Command, comparison, reports and `oci.platform` | Implemented |
-| `kubelet.nonroot` | Planned |
+| Command, comparison, reports, `kubelet.nonroot` and `oci.platform` | Implemented |
 | Lab harness | Planned |
 
 ## Reference incident
@@ -75,7 +74,7 @@ kubepact check <candidate-dir> --baseline <baseline-dir> --profile <file> \
 
 ## Decision table
 
-Rows for `kubelet.nonroot` are evaluated in order for each container. The first match applies. The table is planned. `oci.platform` has a [separate table](spec/checks.md#platform-decision-table).
+Rows for `kubelet.nonroot` are evaluated in order for each container. The first match applies. `oci.platform` has a [separate table](spec/checks.md#platform-decision-table).
 
 | # | Condition | Result | Reason code |
 |---|---|---|---|
@@ -142,7 +141,7 @@ FAIL   oci.platform   monitoring/Deployment/kps-kube-prometheus-stack-operator/a
                       linux/amd64
 ```
 
-The example shows `oci.platform`. The planned block for `kubelet.nonroot` has the same layout:
+The example shows `oci.platform`. The block for `kubelet.nonroot` has the same layout:
 
 ```text
 FAIL   kubelet.nonroot   dex/Deployment/dex/app/dex
@@ -155,7 +154,7 @@ FAIL   kubelet.nonroot   dex/Deployment/dex/app/dex
                       image user dex:dex
 ```
 
-An effective `runAsUser` replaces the image user line, such as `runAsUser 1001`.
+An effective `runAsUser` replaces the image user line, such as `runAsUser 1001`. When the check does not apply, the line shows `runAsNonRoot false` or `runAsNonRoot not set`.
 
 - One block appears for each failed, unknown or changed result. Unchanged passes and exclusions appear only in the counts.
 - The label is `FAIL`, `WARN` for unknown, `PASS`, `SKIP` for inapplicable or `GONE` for a container absent from the candidate.
@@ -272,7 +271,7 @@ The example shows one container of the platform case `broken`. Angle brackets ma
   | `<release>/<subject>#image.platforms` | 4–8 | `missing` in row 4, `unsupported` in row 5 and in row 7 when an entry has no platform, otherwise `known` |
   | `pool/<id>#platform` | 3–8 | `known` |
 
-- Each `kubelet.nonroot` result will cite the facts that decide it. Rows refer to the [decision table](#decision-table):
+- Each `kubelet.nonroot` result cites only the facts that decide it. Rows refer to the [decision table](#decision-table):
 
   | Fact | Type | Rows | State |
   |---|---|---|---|
@@ -314,7 +313,7 @@ The example shows one container of the platform case `broken`. Angle brackets ma
 | `cases.json` | Inputs, exit codes and the expected outcome of both checks per case and profile |
 | `profiles/` | One ARM64 and one AMD64 profile. Both list `image` and `securityContext` in `admissionUnchanged`. |
 | `releases/` | Rendered charts, raw indexes, manifests, image configs and `release.json` |
-| `reports/` | Planned. Expected JSON and terminal reports per case on ARM64, in default mode |
+| `reports/` | Expected JSON and terminal reports per case on ARM64, in default mode at `2026-12-29T12:00:00Z` |
 
 - `cases.json` was written from the artifacts and the decision table before the check existed. A disagreement requires investigation, not regeneration.
 - `lab/dex-values.yaml` holds the synthetic values: in-memory storage and a local issuer. The security context is set per release.
@@ -333,6 +332,7 @@ The example shows one container of the platform case `broken`. Angle brackets ma
 - The chart generates a random Grafana password on each render, which also changes a Pod template checksum. The script sets a fixed marker to keep renders comparable.
 - Every nonempty Secret value is the base64 form of `KUBEPACT_SECRET_MARKER`.
 - `cases.json` was derived from the artifacts before the checker existed.
+- `reports/` predates `kubelet.nonroot` and is no longer compared with the output.
 - Task 12 removes this directory.
 
 ### Collection
@@ -349,7 +349,7 @@ Tasks 1–7 are done. They delivered the command, the comparison, the reports, `
 8. **Fixtures.** Done. Extend `lab/collect.sh`, collect the Dex releases and write `testdata/nonroot/cases.json`. No checker code changes.
 9. **Readers.** Done. Read the security context fields and the [image blobs](spec/inputs.md#image-blobs). Extend the release schema. A digest mismatch, malformed blob or invalid field exits 3.
 10. **Resolver.** Done. Produce the security context and image user facts, with boolean and integer fact types. Cover rows 1–5 and 8–10, every supported workload kind and init containers.
-11. **Rule and reports.** Add the Rego rule for rows 6, 7 and 11–14, and the terminal block. Match every outcome and exit code in `testdata/nonroot/cases.json`. Add the expected reports.
+11. **Rule and reports.** Done. Add the Rego rule for rows 6, 7 and 11–14, and the terminal block. Match every outcome and exit code in `testdata/nonroot/cases.json`. Add the expected reports.
 12. **Cleanup.** Move the remaining tests from `testdata/mvp` to the non-root cases or inline inputs. Then remove `testdata/mvp`, its part of `lab/collect.sh` and the platform cases in the docs. `oci.platform` and its rule tests stay. Coverage does not drop.
 13. **Boundaries.** Run the boundary tests on the non-root cases. Automate exit 3 for a corrupted image blob.
 14. **Lab.** Run the [lab protocol](testing/lab.md) on ARM64.

@@ -37,7 +37,7 @@ func TestBrokenRulesAreErrors(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			e, err := prepare(context.Background(), tc.source)
+			e, err := prepare(context.Background(), withSource(tc.source))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -53,7 +53,7 @@ func TestBrokenRulesAreErrors(t *testing.T) {
 }
 
 func TestAlternateSourceReachesTheSamePath(t *testing.T) {
-	e, err := prepare(context.Background(), header+"decision := "+goodDecision+"\n")
+	e, err := prepare(context.Background(), withSource(header+"decision := "+goodDecision+"\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,7 +79,7 @@ func TestCapabilitiesRejectModules(t *testing.T) {
 	}
 	for name, call := range calls {
 		t.Run(name, func(t *testing.T) {
-			_, err := prepare(context.Background(), header+"decision := 1 if { "+call+" }\n")
+			_, err := prepare(context.Background(), withSource(header+"decision := 1 if { "+call+" }\n"))
 			if err == nil {
 				t.Fatal("module compiled")
 			}
@@ -92,32 +92,36 @@ func TestRegoV2SyntaxIsEnforced(t *testing.T) {
 	if _, err := ast.ParseModuleWithOpts("m.rego", source, ast.ParserOptions{RegoVersion: ast.RegoV1}); err != nil {
 		t.Fatalf("Rego v1 rejects the module: %v", err)
 	}
-	if _, err := prepare(context.Background(), source); err == nil {
+	if _, err := prepare(context.Background(), withSource(source)); err == nil {
 		t.Fatal("Rego v2 accepted a rule named and")
 	}
 	for name, src := range map[string]string{
 		"or":             header + "or := 1\n",
 		"v0 rule syntax": header + "decision = {} { true }\n",
 	} {
-		if _, err := prepare(context.Background(), src); err == nil {
+		if _, err := prepare(context.Background(), withSource(src)); err == nil {
 			t.Fatalf("%s: module compiled", name)
 		}
 	}
 }
 
 func TestCapabilitiesAreAnAllowlist(t *testing.T) {
-	caps, err := capabilities()
-	if err != nil {
-		t.Fatal(err)
+	for _, sp := range []spec{platformSpec, nonrootSpec} {
+		t.Run(sp.assertion, func(t *testing.T) {
+			caps, err := capabilities(sp.builtins)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var names []string
+			for _, b := range caps.Builtins {
+				names = append(names, b.Name)
+			}
+			mustEqual(t, names, sp.builtins)
+			mustEqual(t, caps.Features, []string{ast.FeatureRegoV2})
+			if caps.AllowNet == nil || len(caps.AllowNet) != 0 {
+				t.Fatalf("allow_net = %#v, want empty and non-nil", caps.AllowNet)
+			}
+			mustEqual(t, len(caps.FutureKeywords), 0)
+		})
 	}
-	var names []string
-	for _, b := range caps.Builtins {
-		names = append(names, b.Name)
-	}
-	mustEqual(t, names, allowedBuiltins)
-	mustEqual(t, caps.Features, []string{ast.FeatureRegoV2})
-	if caps.AllowNet == nil || len(caps.AllowNet) != 0 {
-		t.Fatalf("allow_net = %#v, want empty and non-nil", caps.AllowNet)
-	}
-	mustEqual(t, len(caps.FutureKeywords), 0)
 }

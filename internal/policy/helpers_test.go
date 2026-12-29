@@ -77,10 +77,17 @@ func resolveOne(t *testing.T, p input.Profile, w input.Workload, idx *input.Inde
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(res.Candidate) != 1 {
-		t.Fatalf("candidate containers = %d", len(res.Candidate))
+	i := slices.IndexFunc(res.Candidate, func(c resolve.Container) bool { return c.Key.Assertion == resolve.Assertion })
+	if len(res.Candidate) != 2 || i < 0 {
+		t.Fatalf("candidate containers = %+v", res.Candidate)
 	}
-	return res.Candidate[0]
+	return res.Candidate[i]
+}
+
+func withSource(source string) spec {
+	s := platformSpec
+	s.source = source
+	return s
 }
 
 func strFact(t *testing.T, id, value string) model.Fact {
@@ -121,9 +128,9 @@ func manual(facts ...model.Fact) resolve.Container {
 	}
 }
 
-func evalRule(t *testing.T, e *Evaluator, in any) rego.ResultSet {
+func evalRule(t *testing.T, e *Evaluator, assertion string, in any) rego.ResultSet {
 	t.Helper()
-	rs, err := e.query.Eval(context.Background(), rego.EvalInput(in))
+	rs, err := e.rules[assertion].query.Eval(context.Background(), rego.EvalInput(in))
 	if err != nil {
 		t.Fatal(err)
 	}

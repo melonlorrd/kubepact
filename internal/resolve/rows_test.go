@@ -180,7 +180,7 @@ func TestRowOrder(t *testing.T) {
 			if tt.rel != nil {
 				tt.rel(&rel)
 			}
-			res, err := Resolve(input.Inputs{Profile: p, Candidate: rel})
+			res, err := resolvePlatform(input.Inputs{Profile: p, Candidate: rel})
 			if err != nil {
 				t.Fatal(err)
 			}
