@@ -102,7 +102,7 @@ Under the literal definition, gitea and oauth2-proxy also count as real. The out
 - Artifact Hub and Dagster were compared without schema validation, because their schemas refer to external files.
 - 8 images could not be read. Two older releases of Kafka and one of Apache Airflow were not compared in at least one render.
 - A moved data folder inside an unchanged mount is not detected.
-- "Not reported" means that a small number of searches in the issue tracker found nothing.
+- "Not reported" for mail and uptime-kuma means that no open or closed issue, pull request or comment in the project describes the effect. The full lists were searched on 2026-12-29.
 
 ## Lab confirmation
 
