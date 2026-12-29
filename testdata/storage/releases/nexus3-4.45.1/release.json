@@ -1,0 +1,7 @@
+{
+  "apiVersion": "kubepact.dev/v1alpha1",
+  "revision": "nexus3-4.45.1",
+  "manifests": "rendered.yaml",
+  "namespace": "apps",
+  "images": []
+}

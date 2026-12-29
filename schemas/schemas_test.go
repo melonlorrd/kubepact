@@ -55,28 +55,34 @@ func glob(t *testing.T, pattern string) []string {
 	return files
 }
 
+var fixtureSets = []string{"nonroot", "storage"}
+
 func TestFixturesValidate(t *testing.T) {
 	profile := compile(t, "profile.schema.json")
-	for _, f := range glob(t, "../testdata/nonroot/profiles/*.json") {
-		data, _ := os.ReadFile(f)
-		if err := validate(t, profile, data); err != nil {
-			t.Errorf("%s: %v", f, err)
-		}
-	}
 	release := compile(t, "release.schema.json")
-	for _, f := range glob(t, "../testdata/nonroot/releases/*/release.json") {
-		data, _ := os.ReadFile(f)
-		if err := validate(t, release, data); err != nil {
-			t.Errorf("%s: %v", f, err)
+	for _, set := range fixtureSets {
+		for _, f := range glob(t, "../testdata/"+set+"/profiles/*.json") {
+			data, _ := os.ReadFile(f)
+			if err := validate(t, profile, data); err != nil {
+				t.Errorf("%s: %v", f, err)
+			}
+		}
+		for _, f := range glob(t, "../testdata/"+set+"/releases/*/release.json") {
+			data, _ := os.ReadFile(f)
+			if err := validate(t, release, data); err != nil {
+				t.Errorf("%s: %v", f, err)
+			}
 		}
 	}
 }
 
-func TestNonrootFixturesRead(t *testing.T) {
-	for _, release := range glob(t, "../testdata/nonroot/releases/*") {
-		for _, profile := range glob(t, "../testdata/nonroot/profiles/*.json") {
-			if _, err := input.Read(release, "", profile); err != nil {
-				t.Errorf("%s %s: %v", release, profile, err)
+func TestFixturesRead(t *testing.T) {
+	for _, set := range fixtureSets {
+		for _, release := range glob(t, "../testdata/"+set+"/releases/*") {
+			for _, profile := range glob(t, "../testdata/"+set+"/profiles/*.json") {
+				if _, err := input.Read(release, "", profile); err != nil {
+					t.Errorf("%s %s: %v", release, profile, err)
+				}
 			}
 		}
 	}

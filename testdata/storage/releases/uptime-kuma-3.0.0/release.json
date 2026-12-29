@@ -1,0 +1,7 @@
+{
+  "apiVersion": "kubepact.dev/v1alpha1",
+  "revision": "uptime-kuma-3.0.0",
+  "manifests": "rendered.yaml",
+  "namespace": "apps",
+  "images": []
+}

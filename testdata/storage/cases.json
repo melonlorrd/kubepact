@@ -1,0 +1,56 @@
+{
+  "assertion": "storage.continuity",
+  "cases": [
+    {
+      "name": "mail",
+      "profile": "profiles/arm64.json",
+      "baseline": "releases/mail-3.6.1",
+      "candidate": "releases/mail-5.2.1",
+      "exitCodes": {"default": 1, "strict": 1},
+      "outcomes": [
+        {"subject": "apps/StatefulSet/app-mail/app/mail", "path": "/var/spool/postfix", "result": "fail", "reasonCode": "STORAGE_FOLDER_CHANGED"}
+      ]
+    },
+    {
+      "name": "uptime-kuma",
+      "profile": "profiles/arm64.json",
+      "baseline": "releases/uptime-kuma-3.0.0",
+      "candidate": "releases/uptime-kuma-4.0.0",
+      "exitCodes": {"default": 1, "strict": 1},
+      "outcomes": [
+        {"subject": "apps/StatefulSet/app-mariadb/app/mariadb", "path": "/bitnami/mariadb", "result": "fail", "reasonCode": "STORAGE_UNUSED"},
+        {"subject": "apps/Deployment/app-uptime-kuma/app/uptime-kuma", "path": "/app/data", "result": "pass", "reasonCode": "STORAGE_KEPT"}
+      ]
+    },
+    {
+      "name": "nexus3",
+      "profile": "profiles/arm64.json",
+      "baseline": "releases/nexus3-4.45.1",
+      "candidate": "releases/nexus3-5.28.0",
+      "exitCodes": {"default": 1, "strict": 1},
+      "outcomes": [
+        {"subject": "apps/Deployment/app-nexus3/app/nexus3", "path": "/nexus-data", "result": "fail", "reasonCode": "STORAGE_UNUSED"}
+      ]
+    },
+    {
+      "name": "pgadmin4",
+      "profile": "profiles/arm64.json",
+      "baseline": "releases/pgadmin4-1.62.0",
+      "candidate": "releases/pgadmin4-1.72.0",
+      "exitCodes": {"default": 0, "strict": 2},
+      "outcomes": [
+        {"subject": "apps/Deployment/app-pgadmin4/app/pgadmin4", "path": "/var/lib/pgadmin", "result": "pass", "reasonCode": "STORAGE_KEPT"}
+      ]
+    },
+    {
+      "name": "mail-withheld",
+      "profile": "profiles/arm64-withheld.json",
+      "baseline": "releases/mail-3.6.1",
+      "candidate": "releases/mail-5.2.1",
+      "exitCodes": {"default": 0, "strict": 2},
+      "outcomes": [
+        {"subject": "apps/StatefulSet/app-mail/app/mail", "path": "/var/spool/postfix", "result": "unknown", "reasonCode": "ADMISSION_UNRESOLVED"}
+      ]
+    }
+  ]
+}

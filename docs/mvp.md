@@ -428,12 +428,23 @@ The example shows the `kubelet.nonroot` result of the `broken` case for one cont
 
 ### Storage fixtures
 
-Planned in `testdata/storage`, with the same layout as `testdata/nonroot`: `cases.json`, `profiles/`, `releases/` and `reports/`. The releases contain only `release.json` and `rendered.yaml`. Passwords are synthetic and masked in the render.
+| Path in `testdata/storage` | Contents |
+|---|---|
+| `cases.json` | Inputs, exit codes and the expected outcome of `storage.continuity` per case |
+| `profiles/` | `arm64.json` lists `image`, `securityContext` and `volumes` in `admissionUnchanged`. `arm64-withheld.json` omits `volumes`. |
+| `releases/` | Two versions each of `mail`, `uptime-kuma`, `nexus3` and `pgadmin4`, named `<chart>-<version>` |
+
+- Each release directory contains only `release.json` and `rendered.yaml`. It has no indexes and no blobs.
+- Charts are rendered with release name `app`, namespace `apps` and the values in the [storage cases](#storage-cases).
+- The `mail` charts write the render time into the annotation `date/deploy-date`. The collection script replaces that value with `2026-12-29`.
+- `uptime-kuma` `3.0.0` sets the MariaDB passwords to `KUBEPACT_SECRET_MARKER`. They are synthetic.
+- Secret values in the renders are replaced with the base64 form of `KUBEPACT_SECRET_MARKER`.
+- `cases.json` was written from the manifests and the decision table before the check existed. A disagreement requires investigation, not regeneration.
 
 ### Collection
 
-- `sh lab/collect.sh` regenerates `releases/`. It requires Helm, curl, jq and network access.
-- `lab/collect.lock` pins chart archives and indexes by digest. Manifests and configs are verified against the digests that reference them. A mismatch stops the script and preserves the existing output.
+- `sh lab/collect.sh` regenerates the `releases/` directories of `testdata/nonroot` and `testdata/storage`. It requires Helm, curl, jq and network access.
+- `lab/collect.lock` pins chart archives and indexes by digest. Manifests and configs are verified against the digests that reference them. A mismatch or any other failure stops the script and preserves the existing output of both sets.
 
 Other behaviors, such as several workload kinds, init containers and unassessed images, are tested with small releases that the tests write inline.
 
@@ -454,7 +465,7 @@ Tasks 1–7 are done. They delivered the command, the comparison, the reports, `
 Tasks 15–20 add `storage.continuity`:
 
 15. **Scope.** Done. Define the [decision table](#storage-decision-table), the cases, the results and the limits.
-16. **Storage fixtures.** Extend `lab/collect.sh`, render the charts and write `testdata/storage/cases.json`. No checker code changes.
+16. **Storage fixtures.** Done. Extend `lab/collect.sh`, render the charts and write `testdata/storage/cases.json`. No checker code changes.
 17. **Storage reader.** Read claims, claim templates and volume mounts, including `subPath` and `subPathExpr`. An invalid field exits 3.
 18. **Storage rule.** Produce the facts, add the Rego rule and evaluate the pair of releases. Cover every row and every supported workload kind.
 19. **Storage reports.** Add the terminal block, extend the report schema and match every case. Add the expected reports. Repeat the boundary tests on the storage cases.

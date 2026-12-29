@@ -1,0 +1,7 @@
+{
+  "apiVersion": "kubepact.dev/v1alpha1",
+  "revision": "pgadmin4-1.72.0",
+  "manifests": "rendered.yaml",
+  "namespace": "apps",
+  "images": []
+}

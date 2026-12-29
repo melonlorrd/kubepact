@@ -1,5 +1,6 @@
 #!/bin/sh
-# Collects the Dex releases into <fixture-root>/nonroot/releases.
+# Collects the Dex releases into <fixture-root>/nonroot/releases and the
+# storage releases into <fixture-root>/storage/releases.
 # Requires network access.
 # Usage: sh lab/collect.sh [fixture-root]
 #
@@ -79,7 +80,7 @@ collect_blobs() {
 release() {
   name=$1 version=$2
   shift 2
-  dir=$tmp/out/$name
+  dir=$tmp/out/nonroot/$name
   mkdir -p "$dir/indexes"
   render "$version" "$tmp/rendered.yaml" "$@"
   mask_secrets < "$tmp/rendered.yaml" > "$dir/rendered.yaml"
@@ -122,16 +123,52 @@ release 0.25.2-repaired 0.25.2 --set securityContext.runAsNonRoot=true --set sec
 release 0.25.2-unenforced 0.25.2
 
 # The withheld release is 0.25.2 without the image configs.
-src=$tmp/out/0.25.2 dst=$tmp/out/0.25.2-withheld
+src=$tmp/out/nonroot/0.25.2 dst=$tmp/out/nonroot/0.25.2-withheld
 cp -R "$src" "$dst"
 for file in "$src"/blobs/*; do
   jq -r 'select(.layers) | .config.digest | ltrimstr("sha256:")' "$file"
 done | while read -r config; do rm "$dst/blobs/$config"; done
 jq '.revision = "0.25.2-withheld"' "$src/release.json" > "$dst/release.json"
 
-mkdir -p "$out/nonroot/releases"
-for dir in "$tmp/out"/*; do
-  rm -rf "${out:?}/nonroot/releases/${dir##*/}"
-  cp -R "$dir" "$out/nonroot/releases/"
+# storage_release CHART REPOSITORY VERSION [helm flags]: render a published chart without images or blobs.
+storage_release() {
+  chart=$1 repository=$2 version=$3
+  shift 3
+  name=$chart-$version
+  dir=$tmp/out/storage/$name
+  mkdir -p "$dir"
+  rm -rf "$tmp/pull"; mkdir "$tmp/pull"
+  helm pull "$chart" --repo "$repository" --version "$version" -d "$tmp/pull"
+  mv "$tmp"/pull/*.tgz "$tmp/$name.tgz"
+  verify "$name.tgz" "$tmp/$name.tgz"
+  helm template app "$tmp/$name.tgz" -n apps --kube-version 1.37.0 "$@" > "$tmp/rendered.yaml"
+  # The mail chart renders the current time.
+  sed 's|^\( *date/deploy-date: \).*|\1"2026-12-29"|' "$tmp/rendered.yaml" > "$tmp/dated.yaml"
+  mask_secrets < "$tmp/dated.yaml" > "$dir/rendered.yaml"
+  jq -n --arg rev "$name" '{
+    apiVersion: "kubepact.dev/v1alpha1",
+    revision: $rev,
+    manifests: "rendered.yaml",
+    namespace: "apps",
+    images: []
+  }' > "$dir/release.json"
+}
+
+storage_release mail https://bokysan.github.io/docker-postfix/ 3.6.1
+storage_release mail https://bokysan.github.io/docker-postfix/ 5.2.1
+storage_release uptime-kuma https://dirsigler.github.io/uptime-kuma-helm 3.0.0 \
+  --set mariadb.enabled=true --set mariadb.auth.password=$marker --set mariadb.auth.rootPassword=$marker
+storage_release uptime-kuma https://dirsigler.github.io/uptime-kuma-helm 4.0.0 --set mariadb.enabled=true
+storage_release nexus3 https://stevehipwell.github.io/helm-charts/ 4.45.1 --set persistence.enabled=true
+storage_release nexus3 https://stevehipwell.github.io/helm-charts/ 5.28.0 --set persistence.enabled=true
+storage_release pgadmin4 https://helm.runix.net/ 1.62.0
+storage_release pgadmin4 https://helm.runix.net/ 1.72.0
+
+for set in nonroot storage; do
+  mkdir -p "$out/$set/releases"
+  for dir in "$tmp/out/$set"/*; do
+    rm -rf "${out:?}/$set/releases/${dir##*/}"
+    cp -R "$dir" "$out/$set/releases/"
+  done
 done
 echo "collect: wrote $out"
