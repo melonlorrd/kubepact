@@ -2,7 +2,7 @@
 
 Status: research, not scheduled. The rules were fixed on 2026-12-29 before any chart of the sample was rendered. The [result](#result) follows them.
 
-Outcome: passed. No finding was reproduced on a cluster.
+Outcome: passed. The two findings without a known report were [reproduced in the lab](#lab-confirmation). The other two were not tested.
 
 ## Question
 
@@ -66,7 +66,7 @@ The scan ran on 2026-12-29. It read 190 charts to reach 50 that qualify. 7 of th
 | Condition | Result | Met |
 |---|---|---|
 | At least 3 charts with a real finding | 4 | Yes |
-| At least 1 real finding neither documented nor reported | 2 | Yes |
+| At least 1 real finding neither documented nor reported | 2, both reproduced | Yes |
 | At least half of the flagged charts have a real finding | 4 of 7 | Yes |
 
 ### Real findings
@@ -103,3 +103,49 @@ Under the literal definition, gitea and oauth2-proxy also count as real. The out
 - 8 images could not be read. Two older releases of Kafka and one of Apache Airflow were not compared in at least one render.
 - A moved data folder inside an unchanged mount is not detected.
 - "Not reported" means that a small number of searches in the issue tracker found nothing.
+
+## Lab confirmation
+
+Both findings without a known report were tested on 2026-12-29. Each case ran in a fresh k3s VM under the [lab isolation rules](../spec/security.md#disposable-lab), with a separate script and not with `lab/run.sh`. The predictions were written and hashed before the VM started.
+
+| Step | mail `3.6.1` to `5.2.1` | uptime-kuma `3.0.0` to `4.0.0` |
+|---|---|---|
+| Synthetic data | One queued message. The relay is a closed local port, so no mail leaves the VM. | One row in the bundled MariaDB |
+| Plain restart, no upgrade | Message still queued | Row present, application ready |
+| `helm upgrade` | Succeeds without a warning | Succeeds without a warning |
+| After the upgrade | Pod ready, queue empty | Database deleted. The application restarts in a loop with `getaddrinfo ENOTFOUND app-mariadb`. |
+| Old data | Message file still in the old folder of the same claim | Database files still on the claim, which no Pod uses |
+| `helm rollback` | Message queued again | Row present again |
+
+All predictions matched. In both cases the data is out of reach and not deleted. The mail failure is silent. The uptime-kuma failure stops the application.
+
+### Notes
+
+- The mail case first targeted `4.0.0`. The first attempt ended early because of an error in the test script. In the second, the Pod never became ready: its startup probe calls `ps`, which the new image does not contain. This is known as [#150](https://github.com/bokysan/docker-postfix/issues/150) and fixed in `4.0.1`. A manual check of that Pod showed the same empty queue and the same file in the old folder.
+- The target was then changed to `5.2.1`, with new predictions written before the run.
+- MariaDB used the image `bitnamilegacy/mariadb:12.0.2-debian-12-r0`, because the image of the chart is no longer published at its original address.
+- Tested: kubelet `v1.37.0+k3s1`, containerd `2.3.4-k3s1`, Debian 13, ARM64, Helm `4.3.3`, local-path storage. Other platforms and storage drivers were not tested.
+
+### Reproduction
+
+Values for mail, in `mail.yaml`:
+
+```yaml
+config:
+  general:
+    ALLOWED_SENDER_DOMAINS: example.com
+    RELAYHOST: "[127.0.0.1]:2525"
+```
+
+```sh
+repo=https://bokysan.github.io/docker-postfix/
+helm install app mail --repo $repo --version 3.6.1 -f mail.yaml --wait --timeout 10m
+kubectl exec app-mail-0 -c mail -- sh -c 'printf "From: a@example.com\nTo: user@example.org\nSubject: test\n\ntest\n" | sendmail -f a@example.com user@example.org'
+kubectl exec app-mail-0 -c mail -- mailq
+helm upgrade app mail --repo $repo --version 5.2.1 -f mail.yaml
+kubectl exec app-mail-0 -c mail -- mailq
+```
+
+The upgrade replaces the Pod after up to 120 seconds, because the stop hook waits for the queue to drain.
+
+uptime-kuma: install `3.0.0` with `mariadb.enabled=true` and a database password, then upgrade to `4.0.0` with the same values.

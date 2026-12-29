@@ -7,7 +7,7 @@ This catalog lists failures in which two inputs contradict each other although e
 ## Method and limits
 
 - Collected on 2026-12-29 by targeted search. The search looked for known mechanisms, so the catalog shows that failures exist and not how often they occur. It does not count toward the [usefulness gate](incidents.md#usefulness-gate) or the [demand test](image-scope.md#demand-test).
-- The cited text was matched against each linked page. No report was reproduced.
+- The cited text was matched against each linked page. One report, docker-postfix #150, was reproduced.
 - Only the reports under [data survival](#data-survival) were read beyond the cited text. Causes in the other groups are as stated by the reporter.
 - "None found" marks a plausible mechanism without a confirmed public report.
 - Of the 20 reports in the two earlier samples, none is a data survival failure. The closest is [InferCost #116](https://github.com/defilantech/infercost/issues/116), where two Pods overlap on one persistent store.
@@ -43,7 +43,7 @@ The declared volumes and `PGDATA` values of `postgres` 15, 17 and 18 were read f
 | Scenario | Contradiction | Required inputs | Reports |
 |---|---|---|---|
 | Named user under `runAsNonRoot` | Implemented as [`kubelet.nonroot`](../spec/checks.md#non-root-startup) | Pod, image config | [ssl_exporter #102](https://github.com/ribbybibby/ssl_exporter/issues/102) |
-| Probe calls a missing program | A new image removes `/bin/sh` or `curl` that an exec probe uses | Pod, image files | [etcd-operator #6](https://github.com/topfreegames/etcd-operator/pull/6): etcd `3.5.7` removed the shell, Pods never became ready |
+| Probe calls a missing program | A new image removes `/bin/sh` or `curl` that an exec probe uses | Pod, image files | [etcd-operator #6](https://github.com/topfreegames/etcd-operator/pull/6): etcd `3.5.7` removed the shell, Pods never became ready. [docker-postfix #150](https://github.com/bokysan/docker-postfix/issues/150): `4.0.0` lacks `ps`, [seen in the lab](data-scan.md#notes) |
 | Entrypoint changes under fixed arguments | The Pod sets `args` only, and the new entrypoint handles them differently | Pod, both image configs | None confirmed. One report could not be opened. |
 | Mounted volume hides image files | Files shipped at the mount path become invisible | Pod, image files | [Ignition forum](https://forum.inductiveautomation.com/t/bug-in-the-docker-container-image-ignition-8-preventing-new-volume-mounts-seeding-properly/111259) |
 | Pod user cannot use image files | `runAsUser` differs from the owner of application directories | Pod, image files | [HiveMQ forum](https://community.hivemq.com/t/the-runas-user-displays-i-have-no-name/2657), [OpenShift #23369](https://github.com/openshift/origin/issues/23369) |
@@ -155,7 +155,7 @@ Data survival is the strongest group: the damage is severe, the release looks he
 
 | Open question | Evidence required |
 |---|---|
-| Do unreported cases exist in current public charts? | Two were found by the [data survival scan](data-scan.md#result). Neither was reproduced. |
+| Do unreported cases exist in current public charts? | Two were found by the [data survival scan](data-scan.md#result) and [reproduced in the lab](data-scan.md#lab-confirmation). |
 | Is the false alarm rate acceptable? | 4 of 7 flagged charts had a real finding in the same scan |
 | Do users need the check? | Interviews or accepted fixes from chart maintainers |
 
