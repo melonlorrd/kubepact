@@ -39,6 +39,7 @@ These pages cover the full v1alpha1 design, including features outside the MVP.
 | [Failure scenarios](background/failure-scenarios.md) | Catalog of contradictions between images, manifests, releases and clusters |
 | [Data survival scan](background/data-scan.md) | Rules and result of a scan of public charts |
 | [Plain file trial](background/plain-trial.md) | Result of running the checker on 10 published charts |
+| [Known failures](background/known-failures.md) | Result of running the checker on 13 upgrades with a public failure report |
 | [Image availability proposal](background/image-scope.md) | Scope change that was not adopted, and its demand test |
 
 ## Maintenance
