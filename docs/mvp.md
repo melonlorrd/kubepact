@@ -1,6 +1,6 @@
 # MVP
 
-The MVP predicts one published upgrade failure from release artifacts, before rollout. This page defines its scope, contracts, tasks and acceptance criteria. The checker is implemented. Its boundary tests and the lab harness are not.
+The MVP predicts one published upgrade failure from release artifacts, before rollout. This page defines its scope, contracts, tasks and acceptance criteria. The checker is implemented. The lab harness is not.
 
 ## Reference incident
 
@@ -286,10 +286,12 @@ Tasks are sequential. Each ends with passing tests.
 4. **Resolver.** Done. Produce the facts and unassessed references. Cover every supported workload kind.
 5. **Rule.** Done. Pin OPA `v1.23.3` and evaluate one prepared Rego v2 query. Cover every decision table row. Undefined or malformed output exits 3.
 6. **Comparison and reports.** Done. Match every outcome and exit code in `cases.json` in both modes. Add the full expected reports to `testdata/mvp`. Shuffled input order produces identical output.
-7. **Boundaries.** Run with networking denied, a sentinel kubeconfig and Secret markers. The kubeconfig is never read and markers never appear in output.
+7. **Boundaries.** Done. Run with networking denied, a sentinel kubeconfig and Secret markers. The kubeconfig is never read and markers never appear in output.
 8. **Lab.** Run the [lab protocol](testing/lab.md) on ARM64 and AMD64.
 
 Tasks 2–7 require Go. Task 8 requires kind and a container engine.
+
+The boundary tests block networking with `sandbox-exec` on macOS and with user and network namespaces on Linux. They skip where neither is available.
 
 ## Exit criteria
 
