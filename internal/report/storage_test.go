@@ -66,7 +66,7 @@ func renderStorage(t *testing.T, sc storageScene) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	block, _, _ := strings.Cut(render(t, r, res, nil), "\n\nAssumptions")
+	block, _, _ := strings.Cut(render(t, r, res, nil), "\n\nChecks\n")
 	return block
 }
 
@@ -201,7 +201,8 @@ func TestStoragePassesAndInapplicableOnlyCounted(t *testing.T) {
 		t.Fatal(err)
 	}
 	out := render(t, r, res, nil)
-	if strings.Contains(out, "storage.continuity") || !strings.Contains(out, "pass 1, fail 0, unknown 0, blocked 0, inapplicable 1") {
+	if strings.Contains(out, "   storage.continuity   ") || !strings.Contains(out, "  storage.continuity   2 paths, pass 1, inapplicable 1\n") ||
+		!strings.Contains(out, "pass 1, fail 0, unknown 0, blocked 0, inapplicable 1") {
 		t.Errorf("output:\n%s", out)
 	}
 }

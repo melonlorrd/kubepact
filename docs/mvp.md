@@ -153,6 +153,7 @@ Rows for `kubelet.nonroot` are evaluated in order for each container. The first 
 | 13 | Image UID is negative or above 2147483647 | fail | `IMAGE_USER_INVALID` |
 | 14 | Any other numeric image UID | pass | `NONROOT_UID` |
 
+- Hook names are compared as Helm compares them: surrounding spaces and letter case are ignored, and `test-success` is the same hook as `test`. This applies to every check and to the unassessed images. The fact value is `test` for both names.
 - A container value of `runAsNonRoot` or `runAsUser` overrides the Pod value. The two fields are resolved independently.
 - The image user is the part of `config.User` before the first colon. It is a name when it does not parse as a 64-bit integer. The group is ignored.
 - `runAsNonRoot` that is not a boolean, or `runAsUser` that is not an integer from 0 to 2147483647, is a tool error.
@@ -306,8 +307,32 @@ An effective `runAsUser` replaces the image user line, such as `runAsUser 1001`.
 - One block appears for each failed, unknown or changed result, except for [missing indexes](#missing-indexes-in-the-terminal-report). Unchanged passes and exclusions appear only in the counts.
 - The label is `FAIL`, `WARN` for unknown, `PASS`, `SKIP` for inapplicable or `GONE` for a container absent from the candidate.
 - Without a baseline, the second line shows only the current outcome and the `Baseline` entry is omitted.
-- After the blocks, the report lists the missing evidence, the unassessed images, the assumptions, the compared releases with the profile, the counts and the exit code.
+- After the blocks, the report lists the [checks](#checks-in-the-terminal-report), the missing evidence, the unassessed images, the assumptions, the compared releases with the profile, the counts and the exit code.
 - Control characters from the inputs are replaced, so a release cannot alter the terminal.
+
+### Checks in the terminal report
+
+One section states what was checked, also when the report has no block:
+
+```text
+Checks
+  kubelet.nonroot      4 containers, pass 2, inapplicable 2
+  oci.platform         4 containers, unknown 4
+  storage.continuity   4 paths, pass 4
+```
+
+- The three checks always appear in this order. The section follows the last block.
+- The first number counts the results of the check in `results`: containers of the candidate, or persistent paths of the baseline for `storage.continuity`. One result is written `1 container` or `1 path`.
+- The outcomes follow in the order of the counts line: pass, fail, unknown, blocked, inapplicable. Outcomes without a result are omitted.
+- A check without results states the reason in place of the numbers:
+
+  | Check | Condition | Text |
+  |---|---|---|
+  | `kubelet.nonroot`, `oci.platform` | The candidate has no container | `no containers` |
+  | `storage.continuity` | No baseline is given | `not checked, no baseline` |
+  | `storage.continuity` | The baseline mounts no claim in a regular container | `no persistent paths in the baseline` |
+
+- The JSON report does not contain the section. Its results and coverage hold the same data.
 
 ### JSON
 
@@ -545,7 +570,12 @@ Tasks 21–24 add [plain files](#plain-files):
 23. **Missing indexes.** Done. Replace the blocks with one line. Update the expected terminal reports of the storage cases. The JSON reports do not change.
 24. **Trial.** Done. Run the [trial](#trial) and record the result.
 
-Task 8 requires Helm, curl, jq and network access. Tasks 9–13, 17–19, 22 and 23 require Go. Task 16 has the requirements of task 8. Tasks 14 and 20 require an Apple silicon Mac, Nix, Go, Helm, jq and network access. They use [vfkit-nix](https://github.com/melonlorrd/vfkit-nix) at a pinned commit. Task 14 runs `lab/run.sh` and task 20 runs `lab/storage.sh`. Task 24 requires Go, Helm and network access and runs nothing on a cluster.
+Tasks 25 and 26 resolve two [open points](background/plain-trial.md#open-points) of the trial:
+
+25. **Test hooks.** Done. Compare hook names as Helm does. The evaluator version changes, because the same input can give another result.
+26. **Checks in the report.** Done. Add the [section](#checks-in-the-terminal-report) to the terminal report. The JSON reports change only in the evaluator version.
+
+Task 8 requires Helm, curl, jq and network access. Tasks 9–13, 17–19, 22, 23, 25 and 26 require Go. Task 16 has the requirements of task 8. Tasks 14 and 20 require an Apple silicon Mac, Nix, Go, Helm, jq and network access. They use [vfkit-nix](https://github.com/melonlorrd/vfkit-nix) at a pinned commit. Task 14 runs `lab/run.sh` and task 20 runs `lab/storage.sh`. Task 24 requires Go, Helm and network access and runs nothing on a cluster.
 
 The boundary tests block networking with `sandbox-exec` on macOS and with user and network namespaces on Linux. They skip where neither is available.
 

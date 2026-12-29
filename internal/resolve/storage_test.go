@@ -88,6 +88,14 @@ func TestStorageRowsDecidedInGo(t *testing.T) {
 			storagePrefix + "helm.hook": {state: model.StateKnown, text: "test", origin: baselineOrigin},
 		})
 	})
+	t.Run("row 1 test-success hook", func(t *testing.T) {
+		in := storageInputs([]input.Workload{storageWorkload(" Test-Success ", storageContainer("c", "app", data))}, nil)
+		c := storageOne(t, in)
+		mustEqual(t, c.Decision, &Decision{model.DispositionInapplicable, 0, model.ReasonHelmTestHook})
+		checkEvidence(t, c, map[string]factWant{
+			storagePrefix + "helm.hook": {state: model.StateKnown, text: "test", origin: baselineOrigin},
+		})
+	})
 	t.Run("row 1 precedes row 2", func(t *testing.T) {
 		in := storageInputs([]input.Workload{storageWorkload("test", storageContainer("c", "app", data))}, nil)
 		in.Profile.AdmissionUnchanged = nil
@@ -236,7 +244,13 @@ func TestStorageIgnoresInitContainers(t *testing.T) {
 }
 
 func TestStorageIgnoresCandidateTestHooks(t *testing.T) {
-	hooked := storageWorkload("test", storageContainer("c", "app", mount("/data", "data", "/")))
+	for _, hook := range []string{"test", "test-success"} {
+		t.Run(hook, func(t *testing.T) { storageIgnoresCandidateHook(t, hook) })
+	}
+}
+
+func storageIgnoresCandidateHook(t *testing.T, hook string) {
+	hooked := storageWorkload(hook, storageContainer("c", "app", mount("/data", "data", "/")))
 	plain := storageWorkload("", storageContainer("c", "app"))
 	plain.Name = "other"
 	plain.Containers[0].Subject.Name = "other"

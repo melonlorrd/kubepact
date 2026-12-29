@@ -72,6 +72,7 @@ func Terminal(w io.Writer, r model.Report, res resolve.Resolution, baseline []mo
 			omitted++
 		}
 	}
+	sections = append(sections, v.checks())
 	if omitted > 0 {
 		sections = append(sections, missingEvidence(omitted))
 	}
@@ -114,6 +115,47 @@ func (v view) onlyMissingIndex(key model.Key) bool {
 		}
 	}
 	return true
+}
+
+func (v view) checks() string {
+	counts := map[string]map[model.Outcome]int{}
+	totals := map[string]int{}
+	for _, x := range v.report.Results {
+		o, _ := x.Outcome()
+		if counts[x.Key.Assertion] == nil {
+			counts[x.Key.Assertion] = map[model.Outcome]int{}
+		}
+		counts[x.Key.Assertion][o]++
+		totals[x.Key.Assertion]++
+	}
+	hasBaseline := v.report.Run.BaselineID != ""
+	rows := []struct{ assertion, unit, none string }{
+		{resolve.NonrootAssertion, "container", "no containers"},
+		{resolve.Assertion, "container", "no containers"},
+		{resolve.StorageAssertion, "path", "no persistent paths in the baseline"},
+	}
+	lines := []string{"Checks"}
+	for _, c := range rows {
+		text := c.none
+		if c.assertion == resolve.StorageAssertion && !hasBaseline {
+			text = "not checked, no baseline"
+		}
+		if n := totals[c.assertion]; n > 0 {
+			noun := c.unit
+			if n != 1 {
+				noun += "s"
+			}
+			parts := []string{fmt.Sprintf("%d %s", n, noun)}
+			for _, o := range []model.Outcome{model.OutcomePass, model.OutcomeFail, model.OutcomeUnknown, model.OutcomeBlocked, model.OutcomeInapplicable} {
+				if k := counts[c.assertion][o]; k > 0 {
+					parts = append(parts, fmt.Sprintf("%s %d", o, k))
+				}
+			}
+			text = strings.Join(parts, ", ")
+		}
+		lines = append(lines, fmt.Sprintf("  %-*s%s", len(resolve.StorageAssertion)+3, c.assertion, text))
+	}
+	return strings.Join(lines, "\n")
 }
 
 func missingEvidence(n int) string {

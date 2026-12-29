@@ -2,6 +2,7 @@ package report
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"slices"
 	"strings"
@@ -328,7 +329,8 @@ func TestEmptyReport(t *testing.T) {
 	in := inputs(false)
 	in.Profile.AdmissionUnchanged = nil
 	r := build(t, in, resolve.Resolution{}, nil, nil, true)
-	want := "Assumptions\n  tagsResolveToSuppliedDigests\n\n" +
+	want := "Checks\n  kubelet.nonroot      no containers\n  oci.platform         no containers\n  storage.continuity   not checked, no baseline\n\n" +
+		"Assumptions\n  tagsResolveToSuppliedDigests\n\n" +
 		"Release        2.0.0\nProfile        site, revision 7\nAs of          2026-12-29T12:00:00Z\n" +
 		"Counts         pass 0, fail 0, unknown 0, blocked 0, inapplicable 0, unassessed 0\nExit code      2 (strict)\n"
 	if out := render(t, r, resolve.Resolution{}, nil); out != want {
@@ -442,7 +444,7 @@ func TestMissingIndexOfRemovedContainerOnly(t *testing.T) {
 	if strings.Contains(out, "Missing evidence") {
 		t.Errorf("section for a removed container:\n%s", out)
 	}
-	if !strings.HasPrefix(out, "Assumptions\n") {
+	if !strings.HasPrefix(out, "Checks\n") {
 		t.Errorf("output does not start with the summary:\n%s", out)
 	}
 }
@@ -511,7 +513,184 @@ func TestDocumentedMissingEvidence(t *testing.T) {
 		cases = append(cases, indexCase{name, nil, missingIndex(name), true, false})
 	}
 	out := renderIndexCases(t, false, cases)
-	if want := docBlock(t, "### Missing indexes in the terminal report"); !strings.HasPrefix(out, want+"\n\n") {
+	if want := docBlock(t, "### Missing indexes in the terminal report"); !strings.Contains(out, "\n\n"+want+"\n\n") {
 		t.Errorf("output differs from docs/mvp.md:\n%s\nwant:\n%s", out, want)
 	}
+}
+
+func assertionKey(name, assertion string) model.Key {
+	k := key(name)
+	k.Assertion = assertion
+	return k
+}
+
+func resultOf(name, assertion string, o model.Outcome) model.Result {
+	x := result(name, o)
+	x.Key = assertionKey(name, assertion)
+	if o == model.OutcomeBlocked {
+		x.BlockingPrerequisites = []model.Key{assertionKey("other", assertion)}
+	}
+	return x
+}
+
+func renderChecks(t *testing.T, withBaseline bool, results ...model.Result) string {
+	t.Helper()
+	res := resolve.Resolution{Facts: []model.Fact{poolFact(t)}}
+	slices.SortFunc(results, func(a, b model.Result) int { return a.Key.Compare(b.Key) })
+	r := build(t, inputs(withBaseline), res, nil, results, false)
+	out := render(t, r, res, nil)
+	_, rest, ok := strings.Cut(out, "Checks\n")
+	if !ok {
+		t.Fatalf("no Checks section in\n%s", out)
+	}
+	section, _, _ := strings.Cut(rest, "\n\n")
+	return section
+}
+
+func repeated(assertion string, o model.Outcome, n int) []model.Result {
+	var out []model.Result
+	for i := range n {
+		out = append(out, resultOf(string(rune('a'+i))+string(o.String()[0]), assertion, o))
+	}
+	return out
+}
+
+func TestChecksReasonsWithoutResults(t *testing.T) {
+	want := "  kubelet.nonroot      no containers\n  oci.platform         no containers\n"
+	if got := renderChecks(t, false); got != want+"  storage.continuity   not checked, no baseline" {
+		t.Errorf("without baseline:\n%s", got)
+	}
+	if got := renderChecks(t, true); got != want+"  storage.continuity   no persistent paths in the baseline" {
+		t.Errorf("with baseline:\n%s", got)
+	}
+}
+
+func TestChecksSingularAndPlural(t *testing.T) {
+	one := renderChecks(t, true, resultOf("a", resolve.NonrootAssertion, model.OutcomePass), resultOf("a", resolve.Assertion, model.OutcomeFail),
+		resultOf("p", resolve.StorageAssertion, model.OutcomeUnknown))
+	want := "  kubelet.nonroot      1 container, pass 1\n  oci.platform         1 container, fail 1\n  storage.continuity   1 path, unknown 1"
+	if one != want {
+		t.Errorf("singular:\n%s", one)
+	}
+	var many []model.Result
+	for _, a := range []string{resolve.NonrootAssertion, resolve.Assertion, resolve.StorageAssertion} {
+		many = append(many, resultOf("a", a, model.OutcomePass), resultOf("b", a, model.OutcomePass))
+	}
+	want = "  kubelet.nonroot      2 containers, pass 2\n  oci.platform         2 containers, pass 2\n  storage.continuity   2 paths, pass 2"
+	if got := renderChecks(t, true, many...); got != want {
+		t.Errorf("plural:\n%s", got)
+	}
+}
+
+func TestChecksOutcomeOrderAndOmission(t *testing.T) {
+	var results []model.Result
+	for _, o := range []model.Outcome{model.OutcomeInapplicable, model.OutcomeBlocked, model.OutcomeUnknown, model.OutcomeFail, model.OutcomePass} {
+		results = append(results, resultOf(o.String(), resolve.NonrootAssertion, o))
+	}
+	results = append(results, resultOf("x", resolve.Assertion, model.OutcomeFail), resultOf("y", resolve.Assertion, model.OutcomeFail),
+		resultOf("z", resolve.Assertion, model.OutcomeInapplicable))
+	want := "  kubelet.nonroot      5 containers, pass 1, fail 1, unknown 1, blocked 1, inapplicable 1\n" +
+		"  oci.platform         3 containers, fail 2, inapplicable 1\n" +
+		"  storage.continuity   no persistent paths in the baseline"
+	if got := renderChecks(t, true, results...); got != want {
+		t.Errorf("got\n%s\nwant\n%s", got, want)
+	}
+}
+
+func TestChecksIgnoreAbsentContainersAndBaseline(t *testing.T) {
+	cases := []indexCase{
+		{"gone", indexResult("gone", model.OutcomePass, model.ReasonPlatformMatch), nil, false, false},
+		{"kept", indexResult("kept", model.OutcomePass, model.ReasonPlatformMatch), indexResult("kept", model.OutcomePass, model.ReasonPlatformMatch), false, true},
+	}
+	out := renderIndexCases(t, true, cases)
+	if !strings.Contains(out, "  oci.platform         1 container, pass 1\n") {
+		t.Errorf("baseline-only container counted:\n%s", out)
+	}
+}
+
+func TestChecksSumsAgreeWithCounts(t *testing.T) {
+	r, res, base := scenarioInputs(t, true)
+	out := render(t, r, res, base)
+	_, rest, _ := strings.Cut(out, "Checks\n")
+	section, _, _ := strings.Cut(rest, "\n\n")
+	sums := map[string]int{}
+	for _, l := range strings.Split(section, "\n") {
+		for _, part := range strings.Split(l, ", ")[1:] {
+			var name string
+			var n int
+			if _, err := fmt.Sscanf(part, "%s %d", &name, &n); err != nil {
+				t.Fatalf("%q: %v", part, err)
+			}
+			sums[name] += n
+		}
+	}
+	cv := r.Coverage
+	want := map[string]int{"pass": cv.Pass, "fail": cv.Fail, "unknown": cv.Unknown, "blocked": cv.Blocked, "inapplicable": cv.Inapplicable}
+	for name, n := range want {
+		if sums[name] != n {
+			t.Errorf("%s: sections sum to %d, counts line says %d", name, sums[name], n)
+		}
+	}
+	if !strings.Contains(section, "oci.platform         9 containers") {
+		t.Errorf("section:\n%s", section)
+	}
+}
+
+func TestChecksPosition(t *testing.T) {
+	cases := []indexCase{
+		{"a", nil, indexResult("a", model.OutcomeFail, model.ReasonPlatformMissing), false, false},
+		{"z", nil, missingIndex("z"), true, false},
+	}
+	var res resolve.Resolution
+	var cand []model.Result
+	for _, c := range cases {
+		cand = append(cand, *c.cand)
+		res.Candidate = append(res.Candidate, container(c.name, "r.io/"+c.name+":1"))
+	}
+	res.Facts = []model.Fact{poolFact(t)}
+	res.Unassessed = []model.Unassessed{unassessedEntry()}
+	r := build(t, inputs(false), res, nil, cand, false)
+	out := render(t, r, res, nil)
+	at := 0
+	for _, part := range []string{"FAIL   oci.platform", "\n\nChecks\n", "\n\nMissing evidence\n", "\n\nUnassessed images\n", "\n\nAssumptions\n"} {
+		i := strings.Index(out[at:], part)
+		if i < 0 {
+			t.Fatalf("%q missing or out of order:\n%s", part, out)
+		}
+		at += i + len(part)
+	}
+	if got := strings.Count(out, "Checks\n"); got != 1 {
+		t.Errorf("%d Checks sections", got)
+	}
+}
+
+func TestChecksWithoutBlocks(t *testing.T) {
+	out := renderIndexCases(t, false, []indexCase{{"a", nil, indexResult("a", model.OutcomePass, model.ReasonPlatformMatch), false, true}})
+	if !strings.HasPrefix(out, "Checks\n  kubelet.nonroot      no containers\n  oci.platform         1 container, pass 1\n") {
+		t.Errorf("section is not first:\n%s", out)
+	}
+}
+
+func TestDocumentedChecks(t *testing.T) {
+	var results []model.Result
+	results = append(results, repeated(resolve.NonrootAssertion, model.OutcomePass, 2)...)
+	results = append(results, repeated(resolve.NonrootAssertion, model.OutcomeInapplicable, 2)...)
+	results = append(results, indexMissing(4)...)
+	results = append(results, repeated(resolve.StorageAssertion, model.OutcomePass, 4)...)
+	var res resolve.Resolution
+	res.Facts = []model.Fact{poolFact(t)}
+	slices.SortFunc(results, func(a, b model.Result) int { return a.Key.Compare(b.Key) })
+	r := build(t, inputs(true), res, results, results, false)
+	out := render(t, r, res, results)
+	if want := docBlock(t, "### Checks in the terminal report"); !strings.HasPrefix(out, want+"\n\n") {
+		t.Errorf("output differs from docs/mvp.md:\n%s\nwant prefix:\n%s", out, want)
+	}
+}
+
+func indexMissing(n int) []model.Result {
+	var out []model.Result
+	for i := range n {
+		out = append(out, *missingIndex(string(rune('a' + i))))
+	}
+	return out
 }

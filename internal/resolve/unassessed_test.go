@@ -130,7 +130,12 @@ func TestUnassessed(t *testing.T) {
 	unhooked.Name = "u"
 	unhooked.Containers = []input.Container{{Subject: model.Subject{Namespace: "ns", Kind: "Pod", Name: "u", Class: "app", Container: "c"}, Image: image, Args: []string{"--x=quay.io/shown/s:1"}}}
 
-	rel := input.Release{Workloads: []input.Workload{w, hooked, unhooked}, Objects: []input.Object{
+	legacy := hooked
+	legacy.Hook = "Test-Success"
+	legacy.Name = "l"
+	legacy.Containers = []input.Container{{Subject: model.Subject{Namespace: "ns", Kind: "Pod", Name: "l", Class: "app", Container: "c"}, Image: image, Args: []string{"--x=quay.io/hidden/l:1"}}}
+
+	rel := input.Release{Workloads: []input.Workload{w, hooked, unhooked, legacy}, Objects: []input.Object{
 		{Group: "monitoring.coreos.com", Kind: "Prometheus", Namespace: "mon", Name: "p", Images: []input.FieldImage{
 			{Path: "spec.image", Value: "quay.io/p/p:1"}, {Path: "spec.thanos.image", Value: "quay.io/t/t:1"},
 		}},

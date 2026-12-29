@@ -6,6 +6,11 @@ SKIP   kubelet.nonroot   dex/Deployment/dex/app/dex
        Candidate      ghcr.io/dexidp/dex:v2.45.1
                       runAsNonRoot not set
 
+Checks
+  kubelet.nonroot      1 container, inapplicable 1
+  oci.platform         1 container, pass 1
+  storage.continuity   no persistent paths in the baseline
+
 Assumptions
   admissionUnchanged:image
   admissionUnchanged:securityContext

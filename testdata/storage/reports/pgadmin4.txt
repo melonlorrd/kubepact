@@ -1,3 +1,8 @@
+Checks
+  kubelet.nonroot      2 containers, inapplicable 2
+  oci.platform         2 containers, unknown 1, inapplicable 1
+  storage.continuity   1 path, pass 1
+
 Missing evidence
   oci.platform   1 result unknown, no image index
 

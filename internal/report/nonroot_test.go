@@ -103,7 +103,7 @@ func renderNonroot(t *testing.T, base, cand *side) string {
 	candidate = add(cand, "candidate", "r.io/a:2")
 	r := build(t, inputs(true), res, baseline, candidate, false)
 	out := render(t, r, res, baseline)
-	block, _, _ := strings.Cut(out, "\n\nAssumptions")
+	block, _, _ := strings.Cut(out, "\n\nChecks\n")
 	return block + "\n"
 }
 
@@ -253,7 +253,7 @@ func TestNonrootBlockWithoutBaseline(t *testing.T) {
 	r := build(t, inputs(false), res, nil, results, false)
 	out := render(t, r, res, nil)
 	want := "FAIL   kubelet.nonroot   " + nonrootSubject + "\n       fail           pool=general   IMAGE_USER_NAMED\n\n" +
-		"       Required       non-root user\n       Candidate      r.io/a:2\n                      image user dex:dex\n\nAssumptions"
+		"       Required       non-root user\n       Candidate      r.io/a:2\n                      image user dex:dex\n\nChecks"
 	if !strings.HasPrefix(out, want) {
 		t.Errorf("got\n%s\nwant prefix\n%s", out, want)
 	}

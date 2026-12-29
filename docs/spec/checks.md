@@ -40,7 +40,7 @@ Rows are evaluated in order for each container. The first match applies.
 
 | # | Condition | Result | Reason code |
 |---|---|---|---|
-| 1 | Object has the Helm hook `test` as its only hook | inapplicable | `HELM_TEST_HOOK` |
+| 1 | Object has the Helm hook `test` as its only hook. [Hook names](../mvp.md#decision-table) are compared as Helm does. | inapplicable | `HELM_TEST_HOOK` |
 | 2 | Profile does not list `image` in `admissionUnchanged` | unknown | `ADMISSION_UNRESOLVED` |
 | 3 | Pod template restricts OS or architecture to values that exclude the pool | unknown | `PLACEMENT_UNSUPPORTED` |
 | 4 | No index supplied for the image reference | unknown | `INDEX_MISSING` |

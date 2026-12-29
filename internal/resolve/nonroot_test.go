@@ -106,6 +106,12 @@ func TestNonrootRows(t *testing.T) {
 				evidence: map[string]factWant{hookID: {state: model.StateKnown, text: "test", origin: manifest}},
 			},
 			{
+				name:     "1 test-success hook",
+				mod:      func(w *input.Workload) { w.Hook = " Test-Success " },
+				want:     &Decision{Disposition: model.DispositionInapplicable, Reason: model.ReasonHelmTestHook},
+				evidence: map[string]factWant{hookID: {state: model.StateKnown, text: "test", origin: manifest}},
+			},
+			{
 				name: "2 admission omitted", prof: func(p *input.Profile) { p.AdmissionUnchanged = nil }, mod: enforced,
 				want:     unknown(model.ReasonAdmissionUnresolved),
 				evidence: map[string]factWant{admitID: admission(model.StateMissing)},

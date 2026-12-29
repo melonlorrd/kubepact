@@ -30,8 +30,8 @@ func TestStorageWithoutBaseline(t *testing.T) {
 			}
 		}
 		_, text, _ := invoke(t, fixedNow, args[:len(args)-2]...)
-		if strings.Contains(text, "storage.continuity") {
-			t.Errorf("%s: terminal output names the storage check", c.Name)
+		if strings.Count(text, "storage.continuity") != 1 || !strings.Contains(text, "\n  storage.continuity   not checked, no baseline\n") {
+			t.Errorf("%s: terminal output names the storage check beyond its Checks line:\n%s", c.Name, text)
 		}
 	}
 }

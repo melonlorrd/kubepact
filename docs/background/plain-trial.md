@@ -53,10 +53,12 @@ The first selection rendered every candidate with `--is-upgrade`. Charts that re
 
 | Point | Detail |
 |---|---|
-| Helm hook `test-success` | Helm treats it as `test`: `--skip-tests` omits the Pod. The checker recognizes only `test` and evaluates such a Pod as a normal workload. 30 of 268 releases of the [scan](data-scan.md) contain the hook. None of them fails because of it. |
-| Report without blocks | It shows only counts. It does not state which checks ran or that persistent paths were kept. |
+| Helm hook `test-success` | Resolved by [task 25](../mvp.md#tasks). Helm treats it as `test`: `--skip-tests` omits the Pod. The checker evaluated such a Pod as a normal workload. 30 of 268 releases of the [scan](data-scan.md) contain the hook. None of them failed because of it. |
+| Report without blocks | Resolved by [task 26](../mvp.md#tasks). It showed only counts, and did not state which checks ran or that persistent paths were kept. |
 | Changed namespace | The old linkerd-viz chart sets the namespace `linkerd-viz`, the new one uses the release namespace. The report lists every container as removed and as new, and does not name the move. |
 | Assumption without evidence | `tagsResolveToSuppliedDigests` is listed although a plain file supplies no digest. |
+
+With evaluator `kubepact/0.3.1`, all 99 results equal the expectation.
 
 ## Not tested
 

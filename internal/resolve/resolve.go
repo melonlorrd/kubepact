@@ -229,5 +229,11 @@ func (r *resolver) finish(c Container, d *Decision, err error, facts ...model.Fa
 }
 
 func onlyTestHook(annotation string) bool {
-	return !slices.ContainsFunc(strings.Split(annotation, ","), func(h string) bool { return strings.TrimSpace(h) != "test" })
+	return !slices.ContainsFunc(strings.Split(annotation, ","), func(h string) bool {
+		switch strings.ToLower(strings.TrimSpace(h)) {
+		case "test", "test-success": // Helm treats the deprecated name as the same hook
+			return false
+		}
+		return true
+	})
 }

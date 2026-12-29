@@ -7,6 +7,11 @@ FAIL   storage.continuity   apps/StatefulSet/app-mail/app/mail
        Candidate      apps/StatefulSet/app-mail/app/mail
                       /var/spool/postfix, folder /spool
 
+Checks
+  kubelet.nonroot      1 container, inapplicable 1
+  oci.platform         1 container, unknown 1
+  storage.continuity   1 path, fail 1
+
 Missing evidence
   oci.platform   1 result unknown, no image index
 

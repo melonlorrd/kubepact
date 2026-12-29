@@ -29,6 +29,11 @@ GONE   kubelet.nonroot   apps/StatefulSet/app-mariadb/init/preserve-logs-symlink
                       runAsUser 1001
        Candidate      not present
 
+Checks
+  kubelet.nonroot      2 containers, inapplicable 2
+  oci.platform         2 containers, unknown 1, inapplicable 1
+  storage.continuity   2 paths, pass 1, fail 1
+
 Missing evidence
   oci.platform   1 result unknown, no image index
 

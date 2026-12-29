@@ -96,7 +96,9 @@ func TestHooks(t *testing.T) {
 	}{
 		{"test", true}, {" test ", true}, {"test,test", true}, {"test, test", true}, {"\ttest\t", true},
 		{"test,pre-install", false}, {"pre-install,test", false}, {"pre-install", false}, {"", false},
-		{"test-success", false}, {"test,", false}, {",", false}, {"Test", false}, {"test-failure,test", false},
+		{"test-success", true}, {"Test", true}, {" Test-Success ", true}, {"test,test-success", true}, {"TEST-SUCCESS", true},
+		{"test-success,post-upgrade", false}, {"test-failure", false}, {"testing", false}, {"test,", false}, {",", false},
+		{"test-failure,test", false}, {"test-success,", false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.hook, func(t *testing.T) {

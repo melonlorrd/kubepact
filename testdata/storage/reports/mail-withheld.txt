@@ -3,6 +3,11 @@ WARN   storage.continuity   apps/StatefulSet/app-mail/app/mail
 
        Path           /var/spool/postfix
 
+Checks
+  kubelet.nonroot      1 container, inapplicable 1
+  oci.platform         1 container, unknown 1
+  storage.continuity   1 path, unknown 1
+
 Missing evidence
   oci.platform   1 result unknown, no image index
 
