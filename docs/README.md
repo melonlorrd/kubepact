@@ -1,6 +1,6 @@
 # Documentation index
 
-KubePact v1alpha1 is a design. The [MVP](mvp.md) subset is implemented. No prediction is confirmed on a cluster and no Kubernetes version is certified.
+KubePact v1alpha1 is a design. The [MVP](mvp.md) subset is implemented. The `kubelet.nonroot` predictions matched one [recorded lab run](testing/lab.md#recorded-run). No Kubernetes version is certified.
 
 | Page | Contents |
 |---|---|

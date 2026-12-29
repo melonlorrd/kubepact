@@ -1,0 +1,50 @@
+{
+  "rows": [
+    {
+      "case": "broken",
+      "baselinePredicted": "pass",
+      "baselineObserved": "started",
+      "predicted": "fail",
+      "observed": "rejected",
+      "result": "match"
+    },
+    {
+      "case": "repaired",
+      "baselinePredicted": "pass",
+      "baselineObserved": "started",
+      "predicted": "pass",
+      "observed": "started",
+      "result": "match"
+    },
+    {
+      "case": "unenforced",
+      "baselinePredicted": "pass",
+      "baselineObserved": "started",
+      "predicted": "inapplicable",
+      "observed": "started",
+      "result": "match"
+    },
+    {
+      "case": "withheld",
+      "baselinePredicted": "pass",
+      "baselineObserved": "started",
+      "predicted": "unknown",
+      "observed": "rejected",
+      "result": "match"
+    }
+  ],
+  "skipped": [
+    "linux/amd64"
+  ],
+  "toolCommit": "d9bae288d96eeeaa7e0eac8441cbc551b79c28a4",
+  "tested": [
+    {
+      "kubeletVersion": "v1.37.0+k3s1",
+      "containerRuntimeVersion": "containerd://2.3.4-k3s1",
+      "kernelVersion": "6.12.95+deb13-cloud-arm64",
+      "osImage": "Debian GNU/Linux 13 (trixie)",
+      "architecture": "arm64"
+    }
+  ],
+  "gate": true
+}

@@ -5,7 +5,7 @@ The MVP predicts one published upgrade failure from release artifacts, before ro
 | Part | Status |
 |---|---|
 | Command, comparison, reports, `kubelet.nonroot` and `oci.platform` | Implemented |
-| Lab harness | Implemented, tested with stubs. No run recorded. |
+| Lab harness | Implemented. One [run](testing/lab.md#recorded-run) recorded. |
 
 ## Reference incident
 
@@ -37,7 +37,7 @@ The baseline is chart `0.24.1` with `runAsNonRoot: true` in every case. Outcomes
 | `withheld` | `broken` with the image config omitted | pass → unknown | `IMAGE_CONFIG_MISSING` | 0 / 2 |
 
 - `oci.platform` passes for both releases in every case.
-- The cases run on a `linux/arm64` and a `linux/amd64` profile with identical outcomes and exit codes. The lab confirms them on ARM64 only.
+- The cases run on a `linux/arm64` and a `linux/amd64` profile with identical outcomes and exit codes. The lab covers ARM64 only.
 - The values are set through `securityContext` in the chart, which applies to the container.
 
 ## Scope
@@ -315,6 +315,7 @@ The example shows the `kubelet.nonroot` result of the `broken` case for one cont
 | `internal/report` | Coverage, gate, terminal and JSON output |
 | `lab` | `collect.sh` for artifact collection, `run.sh` for the VM harness and `vf.nix` for its VMs, never imported by the checker |
 | `schemas` | JSON schemas for release, profile and report |
+| `lab/results` | Predictions and observations of recorded lab runs |
 | `testdata/nonroot` | Dex releases, profiles and expected outcomes for the acceptance cases |
 
 ## Fixtures
@@ -352,7 +353,7 @@ Tasks 1–7 are done. They delivered the command, the comparison, the reports, `
 11. **Rule and reports.** Done. Add the Rego rule for rows 6, 7 and 11–14, and the terminal block. Match every outcome and exit code in `testdata/nonroot/cases.json`. Add the expected reports.
 12. **Cleanup.** Done. Move the remaining tests to the non-root cases or inline inputs. Then remove the old platform fixtures, their part of `lab/collect.sh` and the platform cases in the docs. `oci.platform` and its rule tests stay. Coverage does not drop.
 13. **Boundaries.** Done. Run the boundary tests on the non-root cases. Automate exit 3 for a corrupted image blob.
-14. **Lab.** Run the [lab protocol](testing/lab.md) on ARM64.
+14. **Lab.** Done. Run the [lab protocol](testing/lab.md) on ARM64.
 
 Task 8 requires Helm, curl, jq and network access. Tasks 9–13 require Go. Task 14 requires an Apple silicon Mac, Nix, Go, Helm, jq and network access. It uses [vfkit-nix](https://github.com/melonlorrd/vfkit-nix) at a pinned commit and runs `lab/run.sh`.
 
@@ -360,9 +361,9 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 
 ## Exit criteria
 
-| Gate | Criterion |
-|---|---|
-| Correctness | All four `kubelet.nonroot` predictions match the observed ARM64 clusters. The report names tested versions and skipped work. |
-| Usefulness | At least 3 of 10 [public failure reports](background/incidents.md#usefulness-gate) are detectable from release artifacts and are not identified by a manifest diff, Kyverno or Conftest. |
+| Gate | Criterion | Status |
+|---|---|---|
+| Correctness | All four `kubelet.nonroot` predictions match the observed ARM64 clusters. The report names tested versions and skipped work. | [Passed](testing/lab.md#recorded-run) |
+| Usefulness | At least 3 of 10 [public failure reports](background/incidents.md#usefulness-gate) are detectable from release artifacts and are not identified by a manifest diff, Kyverno or Conftest. | Not started |
 
 Report selection can start immediately. No further check is implemented before both gates pass. If the usefulness gate fails, the project stops or changes scope.

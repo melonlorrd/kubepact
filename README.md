@@ -2,7 +2,7 @@
 
 KubePact is an offline checker for Kubernetes releases. It compares a candidate release with the last healthy one, for a specific target cluster, and reports requirements the candidate would break. Each finding includes its evidence. Missing evidence is reported as unknown.
 
-**Status:** the command, the non-root check and the platform check are implemented. No prediction is confirmed on a real cluster yet.
+**Status:** the command, the non-root check and the platform check are implemented. The non-root predictions matched real upgrades on one [tested environment](docs/testing/lab.md#recorded-run). The platform check is not confirmed on a cluster.
 
 ## Example
 
@@ -14,7 +14,7 @@ The Dex image changed its user from `1001:1001` to the name `dex:dex` in `v2.45.
 | `runAsNonRoot: true` and `runAsUser: 1001` | pass |
 | `runAsNonRoot: true`, image details missing | pass → unknown |
 
-The `oci.platform` check compares the platforms in an image index with the target. An index that lists only `linux/amd64` fails an ARM64 target. The [MVP](docs/mvp.md) documents both checks. Their predictions will be verified on real clusters.
+The `oci.platform` check compares the platforms in an image index with the target. An index that lists only `linux/amd64` fails an ARM64 target. The [MVP](docs/mvp.md) documents both checks.
 
 ## Documentation
 

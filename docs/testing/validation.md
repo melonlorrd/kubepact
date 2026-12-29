@@ -1,6 +1,6 @@
 # Validation and compatibility
 
-A support claim names the exact check and tested environment. The repository contains the design and MVP fixtures. No Kubernetes version or runtime combination is certified.
+A support claim names the exact check and tested environment. The [lab run](lab.md#recorded-run) covers `kubelet.nonroot` for one chart in one environment. No Kubernetes version or runtime combination is certified.
 
 ## From incident to regression test
 

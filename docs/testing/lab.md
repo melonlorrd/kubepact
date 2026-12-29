@@ -1,6 +1,6 @@
 # Lab protocol
 
-The lab compares the four [MVP acceptance cases](../mvp.md#acceptance-cases) with real upgrades in disposable single-node k3s VMs. The harness is implemented and tested against stubs. No run has been recorded.
+The lab compares the four [MVP acceptance cases](../mvp.md#acceptance-cases) with real upgrades in disposable single-node k3s VMs. One run is [recorded](#recorded-run).
 
 `sh lab/run.sh [output-dir]` runs the protocol. The default output directory is `lab/results/<UTC timestamp>`. An existing directory is refused.
 
@@ -42,6 +42,20 @@ The lab compares the four [MVP acceptance cases](../mvp.md#acceptance-cases) wit
 `withheld` uses the `broken` observation.
 
 The VM is deleted right after its case and on exit, `HUP`, `INT` and `TERM`. Deletion is confirmed: the VM directory is gone and no process with the recorded `vfkit.pid` is alive. `VF_HOME` is removed only after every VM in it is confirmed gone. Otherwise the run keeps the directory, prints its path and exits nonzero. Nothing is stopped by name or pattern.
+
+## Recorded run
+
+The run is in `lab/results/20261229T110646Z`. The correctness gate passed.
+
+| Case | Predicted | Observed | Result |
+|---|---|---|---|
+| `broken` | fail | Rejected with `CreateContainerConfigError`. The previous Pod stayed ready. | match |
+| `repaired` | pass | Started and became ready | match |
+| `unenforced` | inapplicable | Started and became ready | match |
+| `withheld` | unknown | Uses the `broken` observation | match |
+
+- Tested: kubelet `v1.37.0+k3s1`, `containerd://2.3.4-k3s1`, Debian 13, kernel `6.12.95`, ARM64.
+- Not tested: AMD64, other Kubernetes distributions and versions, other charts, and `oci.platform` failures.
 
 ## Output
 

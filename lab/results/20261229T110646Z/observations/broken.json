@@ -1,0 +1,69 @@
+{
+  "case": "broken",
+  "node": {
+    "kubeletVersion": "v1.37.0+k3s1",
+    "containerRuntimeVersion": "containerd://2.3.4-k3s1",
+    "kernelVersion": "6.12.95+deb13-cloud-arm64",
+    "osImage": "Debian GNU/Linux 13 (trixie)",
+    "architecture": "arm64"
+  },
+  "baseline": {
+    "image": "ghcr.io/dexidp/dex:v2.44.0",
+    "imageID": "ghcr.io/dexidp/dex@sha256:5d0656fce7d453c0e3b2706abf40c0d0ce5b371fb0b73b3cf714d05f35fa5f86",
+    "outcome": "started",
+    "waitingReason": null,
+    "message": null,
+    "ready": true
+  },
+  "candidate": {
+    "previousReady": true,
+    "image": "ghcr.io/dexidp/dex:v2.45.1",
+    "imageID": "",
+    "outcome": "rejected",
+    "waitingReason": "CreateContainerConfigError",
+    "message": "container has runAsNonRoot and image has non-numeric user (dex), cannot verify user is non-root (pod: \"dex-58df689b4c-dx826_dex(<uid>)\", container: dex)",
+    "ready": false
+  },
+  "conditions": [
+    {
+      "type": "Available",
+      "status": "True",
+      "reason": "MinimumReplicasAvailable"
+    },
+    {
+      "type": "Progressing",
+      "status": "True",
+      "reason": "ReplicaSetUpdated"
+    }
+  ],
+  "events": [
+    {
+      "type": "Warning",
+      "reason": "Failed",
+      "message": "Error: container has runAsNonRoot and image has non-numeric user (dex), cannot verify user is non-root (pod: \"dex-58df689b4c-dx826_dex(<uid>)\", container: dex)"
+    },
+    {
+      "type": "Normal",
+      "reason": "Pulled",
+      "message": "Container image \"ghcr.io/dexidp/dex:v2.45.1\" already present on machine and can be accessed by the pod"
+    },
+    {
+      "type": "Normal",
+      "reason": "Pulled",
+      "message": "Successfully pulled image \"ghcr.io/dexidp/dex:v2.45.1\" in 14.654s (14.654s including waiting). Image size: 43824487 bytes."
+    },
+    {
+      "type": "Normal",
+      "reason": "Pulling",
+      "message": "Pulling image \"ghcr.io/dexidp/dex:v2.45.1\""
+    },
+    {
+      "type": "Normal",
+      "reason": "Scheduled",
+      "message": "Successfully assigned dex/dex-58df689b4c-dx826 to <node>"
+    }
+  ],
+  "inconclusive": null,
+  "startedAt": "2026-12-29T11:09:27Z",
+  "endedAt": "2026-12-29T11:11:31Z"
+}
