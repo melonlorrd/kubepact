@@ -17,7 +17,7 @@ import (
 	"github.com/melonlorrd/kubepact/internal/model"
 )
 
-const fixtures = "../../testdata/mvp"
+const fixtures = "../../testdata/nonroot"
 
 func podSpec(indent string) string {
 	spec := `containers:
@@ -72,7 +72,7 @@ func readYAML(t *testing.T, rendered string) input.Inputs {
 	return in
 }
 
-func TestWorkloadKinds(t *testing.T) {
+func kindsDoc() string {
 	var doc strings.Builder
 	add := func(head, spec string) { doc.WriteString("---\n" + head + indentBlock(spec, "")) }
 	add("apiVersion: v1\nkind: Pod\nmetadata: {name: p, namespace: other}\n", "spec:\n"+podSpec("  "))
@@ -87,8 +87,11 @@ func TestWorkloadKinds(t *testing.T) {
 	add("apiVersion: batch/v1\nkind: CronJob\nmetadata: {name: w}\n",
 		"spec:\n  jobTemplate:\n    spec:\n      template:\n        spec:\n          nodeSelector: {kubernetes.io/os: windows}\n"+podSpec("          "))
 	add("apiVersion: v1\nkind: Pod\nmetadata:\n  name: hooked\n  annotations: {helm.sh/hook: test}\n", "spec:\n"+podSpec("  "))
+	return doc.String()
+}
 
-	res, err := resolvePlatform(readYAML(t, doc.String()))
+func TestWorkloadKinds(t *testing.T) {
+	res, err := resolvePlatform(readYAML(t, kindsDoc()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -147,111 +150,8 @@ func TestWorkloadKinds(t *testing.T) {
 	}
 }
 
-type caseFile struct {
-	Cases []struct {
-		Name      string
-		Baseline  string
-		Candidate string
-		Profile   string
-		Outcomes  []struct {
-			Subject, Baseline, Candidate, ReasonCode string
-		}
-	}
-}
-
-func TestFixtureCases(t *testing.T) {
-	raw, err := os.ReadFile(filepath.Join(fixtures, "cases.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var cases caseFile
-	if err := json.Unmarshal(raw, &cases); err != nil {
-		t.Fatal(err)
-	}
-	reloader := map[string]string{"93.0.0": "v0.95.1", "93.0.0-repaired": "v0.95.2", "93.0.0-withheld": "v0.95.1"}
-	for _, tc := range cases.Cases {
-		t.Run(tc.Name, func(t *testing.T) {
-			in, err := input.Read(filepath.Join(fixtures, tc.Candidate), filepath.Join(fixtures, tc.Baseline), filepath.Join(fixtures, tc.Profile))
-			if err != nil {
-				t.Fatal(err)
-			}
-			res, err := resolvePlatform(in)
-			if err != nil {
-				t.Fatal(err)
-			}
-			pool := in.Profile.Pool.Platform
-			check := func(release string, got []Container, name func(i int) string, outcome func(i int) string, reason func(i int) string, n int) {
-				if len(got) != n {
-					t.Fatalf("%s: %d containers, want %d", release, len(got), n)
-				}
-				for i := range n {
-					c := got[i]
-					if c.Key.Subject.String() != name(i) {
-						t.Fatalf("%s[%d]: %s, want %s", release, i, c.Key.Subject, name(i))
-					}
-					switch outcome(i) {
-					case "pass", "fail":
-						if c.Decision != nil {
-							t.Errorf("%s %s: decision %+v, want nil", release, name(i), c.Decision)
-							continue
-						}
-						var list []string
-						for _, f := range c.Evidence {
-							if strings.HasSuffix(f.ID(), "#image.platforms") {
-								list, _ = f.List()
-							}
-						}
-						if has := slices.Contains(list, pool); has != (outcome(i) == "pass") {
-							t.Errorf("%s %s: pool in platforms = %v, outcome %s", release, name(i), has, outcome(i))
-						}
-					case "inapplicable", "unknown":
-						want := map[string]model.ReasonCode{
-							"HELM_TEST_HOOK": model.ReasonHelmTestHook, "INDEX_MISSING": model.ReasonIndexMissing,
-						}[reason(i)]
-						if c.Decision == nil || c.Decision.Reason != want ||
-							c.Decision.Disposition != map[string]model.Disposition{"inapplicable": model.DispositionInapplicable, "unknown": model.DispositionEvaluated}[outcome(i)] {
-							t.Errorf("%s %s: decision %+v, want %s %s", release, name(i), c.Decision, outcome(i), reason(i))
-						}
-					default:
-						t.Errorf("unexpected outcome %q", outcome(i))
-					}
-				}
-			}
-			n := len(tc.Outcomes)
-			check("candidate", res.Candidate,
-				func(i int) string { return tc.Outcomes[i].Subject },
-				func(i int) string { return tc.Outcomes[i].Candidate },
-				func(i int) string { return tc.Outcomes[i].ReasonCode }, n)
-			check("baseline", res.Baseline,
-				func(i int) string { return tc.Outcomes[i].Subject },
-				func(i int) string { return tc.Outcomes[i].Baseline },
-				func(i int) string { return tc.Outcomes[i].ReasonCode }, n)
-
-			version := strings.TrimPrefix(tc.Candidate, "releases/")
-			type row struct{ subject, location, reference string }
-			var got []row
-			for _, u := range res.Unassessed {
-				got = append(got, row{u.Subject.String(), u.Location, u.Reference})
-			}
-			operator := "monitoring/Deployment/kps-kube-prometheus-stack-operator/app/kube-prometheus-stack"
-			want := []row{
-				{"monitoring/Alertmanager.monitoring.coreos.com/kps-kube-prometheus-stack-alertmanager", "spec.image", "quay.io/prometheus/alertmanager:v0.34.2"},
-				{operator, "args", "quay.io/prometheus-operator/prometheus-config-reloader:" + reloader[version]},
-				{operator, "args", "quay.io/thanos/thanos:v0.42.5"},
-				{"monitoring/Prometheus.monitoring.coreos.com/kps-kube-prometheus-stack-prometheus", "spec.image", "quay.io/prometheus/prometheus:v3.16.0-distroless"},
-			}
-			if !slices.Equal(got, want) {
-				t.Errorf("unassessed\n got %v\nwant %v", got, want)
-			}
-			if !slices.IsSortedFunc(res.Facts, func(a, b model.Fact) int { return strings.Compare(a.ID(), b.ID()) }) {
-				t.Error("facts not sorted")
-			}
-		})
-	}
-}
-
 func TestFixtureFacts(t *testing.T) {
-	in, err := input.Read(filepath.Join(fixtures, "releases/93.0.0"), filepath.Join(fixtures, "releases/92.22.0"), filepath.Join(fixtures, "profiles/arm64.json"))
+	in, err := input.Read(filepath.Join(fixtures, "releases/0.25.2"), filepath.Join(fixtures, "releases/0.24.1"), filepath.Join(fixtures, "profiles/arm64.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -259,12 +159,13 @@ func TestFixtureFacts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	operator := "monitoring/Deployment/kps-kube-prometheus-stack-operator/app/kube-prometheus-stack"
+	const dex = "dex/Deployment/dex/app/dex"
+	platforms := []string{"linux/amd64", "linux/arm/v7", "linux/arm64", "linux/ppc64le", "linux/s390x"}
 	want := map[string]factWant{
-		"baseline/" + operator + "#image.platforms": {state: model.StateKnown, origin: "sha256:c7edf0379b7271ef1705dce258d2bb73820e299cc95559369e9f6fc3321639ec",
-			list: []string{"linux/amd64", "linux/arm/v7", "linux/arm64", "linux/ppc64le", "linux/s390x"}},
-		"candidate/" + operator + "#image.platforms": {state: model.StateKnown, origin: "sha256:9c2490af910d58ec2abd77642d340e30bd5e2de5c80fd19ab4b49e28dc7bbb83",
-			list: []string{"linux/amd64"}},
+		"baseline/" + dex + "#image.platforms": {state: model.StateKnown, list: platforms,
+			origin: "sha256:5d0656fce7d453c0e3b2706abf40c0d0ce5b371fb0b73b3cf714d05f35fa5f86"},
+		"candidate/" + dex + "#image.platforms": {state: model.StateKnown, list: platforms,
+			origin: "sha256:8499afd690c437f52301efd2b05b2455da5bd2dfc20332cd697dc9937f808462"},
 		"pool/general#platform": {state: model.StateKnown, text: "linux/arm64", origin: "arm64.json#pools[0].platform"},
 	}
 	for _, f := range res.Facts {
@@ -282,6 +183,17 @@ func TestFixtureFacts(t *testing.T) {
 	if len(want) != 0 {
 		t.Errorf("facts not found: %v", want)
 	}
+	if !slices.IsSortedFunc(res.Facts, func(a, b model.Fact) int { return strings.Compare(a.ID(), b.ID()) }) {
+		t.Error("facts not sorted")
+	}
+}
+
+func mixedInputs(t *testing.T) input.Inputs {
+	t.Helper()
+	in := readYAML(t, kindsDoc()+"---\napiVersion: monitoring.example/v1\nkind: Widget\nmetadata: {name: w, namespace: ns}\nspec: {image: quay.io/w/w:1}\n")
+	baseline := in.Candidate
+	in.Baseline = &baseline
+	return in
 }
 
 func shuffled(in input.Inputs, rng *rand.Rand) input.Inputs {
@@ -318,10 +230,7 @@ func shuffled(in input.Inputs, rng *rand.Rand) input.Inputs {
 }
 
 func TestOrderIndependence(t *testing.T) {
-	in, err := input.Read(filepath.Join(fixtures, "releases/93.0.0"), filepath.Join(fixtures, "releases/92.22.0"), filepath.Join(fixtures, "profiles/arm64.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	in := mixedInputs(t)
 	want, err := resolvePlatform(in)
 	if err != nil {
 		t.Fatal(err)
@@ -338,10 +247,7 @@ func TestOrderIndependence(t *testing.T) {
 }
 
 func TestResolveDoesNotModifyInput(t *testing.T) {
-	in, err := input.Read(filepath.Join(fixtures, "releases/93.0.0"), filepath.Join(fixtures, "releases/92.22.0"), filepath.Join(fixtures, "profiles/arm64.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	in := mixedInputs(t)
 	before := fmt.Sprintf("%#v", in)
 	if _, err := resolvePlatform(in); err != nil {
 		t.Fatal(err)

@@ -1,14 +1,3 @@
-kube-prometheus-stack-92.22.0.tgz sha256:5969ad38f5b3c05065374a990327ac76bfdc4283b6a76ffe9dd5c7f20f602ad7
-docker.io/bats/bats:1.14.0 sha256:5322b877351fda0cc435de8c6116de7d0a2ec79d7c680132a0ef329a633bc66f
-docker.io/grafana/grafana:13.3.0-distroless sha256:540b8afb775bf34aefce417e4329039daa5d44b6f2fbda6881397b1b247ca7df
-ghcr.io/jkroepke/kube-webhook-certgen:1.11.1 sha256:8009b04f9873f7279b5adee37fdd03b6a9aa7b6751d4f69fde2683010e41cd1f
-quay.io/kiwigrid/k8s-sidecar:2.14.3 sha256:52d311dcedd587421a236c4d6c621f05614c40a51386e955e0699dca97ec0880
-quay.io/prometheus-operator/prometheus-operator:v0.94.2 sha256:c7edf0379b7271ef1705dce258d2bb73820e299cc95559369e9f6fc3321639ec
-quay.io/prometheus/node-exporter:v1.12.1-distroless sha256:8c9bac11973b94b59be88d6e11fee4429aa743c8846cdc75d65b18db33f6a106
-registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.20.0 sha256:42cfe3723a5f058171c627537fb57a3ea0f26e4380fa18555a95cb1a1b4cfc5b
-kube-prometheus-stack-93.0.0.tgz sha256:7cd68a56ff08baf3cc16832c0cb27ca15c2638100d0ae0a9f53354aa9cfb8199
-quay.io/prometheus-operator/prometheus-operator:v0.95.1 sha256:9c2490af910d58ec2abd77642d340e30bd5e2de5c80fd19ab4b49e28dc7bbb83
-quay.io/prometheus-operator/prometheus-operator:v0.95.2 sha256:7986c2afa118c9dea07d01c5e1a29555824582e92f6ee8607591d1a7178acf29
 dex-0.24.1.tgz sha256:0940d77f3de5e03992d83281ba8923db1dc9eafff8d215a440bc49ddb2b8481c
 dex-0.25.2.tgz sha256:8092493d4fa87096d9ca6062f9b3ae351c728d8366088ec259eb1fba03f61426
 ghcr.io/dexidp/dex:v2.44.0 sha256:5d0656fce7d453c0e3b2706abf40c0d0ce5b371fb0b73b3cf714d05f35fa5f86

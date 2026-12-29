@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	root     = "../../testdata/mvp/"
+	root     = "../../testdata/nonroot/"
 	fixedAt  = "2026-12-29T12:00:00Z"
 	usagePfx = "usage: kubepact check"
 )
@@ -29,34 +29,42 @@ func invoke(t *testing.T, now func() time.Time, args ...string) (int, string, st
 	return code, stdout.String(), stderr.String()
 }
 
+type expected struct{ Subject, Assertion, Baseline, Candidate, ReasonCode string }
+
 type testCase struct {
 	Name      string
 	Baseline  string
 	Candidate string
 	Profile   string
 	ExitCodes struct{ Default, Strict int }
-	Outcomes  []struct{ Subject, Assertion, Baseline, Candidate, ReasonCode string }
+	Outcomes  []expected
 	Root      string
 	Report    string
 }
 
-const platformAssertion = "oci.platform"
-
 func cases(t *testing.T) []testCase {
 	t.Helper()
-	data, err := os.ReadFile(root + "cases.json")
-	if err != nil {
+	var f struct {
+		Profiles []string
+		Cases    []testCase
+	}
+	if err := json.Unmarshal([]byte(readFile(t, root+"cases.json")), &f); err != nil {
 		t.Fatal(err)
 	}
-	var f struct{ Cases []testCase }
-	if err := json.Unmarshal(data, &f); err != nil {
-		t.Fatal(err)
+	var out []testCase
+	for _, profile := range f.Profiles {
+		for _, c := range f.Cases {
+			c.Root, c.Profile, c.Report = root, profile, c.Name
+			out = append(out, c)
+		}
 	}
-	for i := range f.Cases {
-		f.Cases[i].Root = root
+	if len(out) != 8 {
+		t.Fatalf("%d cases, want 8", len(out))
 	}
-	return f.Cases
+	return out
 }
+
+func allCases(t *testing.T) []testCase { return append(cases(t), syntheticCases(t)...) }
 
 func checkArgs(c testCase, format string, strict bool) []string {
 	args := []string{"check", c.Root + c.Candidate, "--baseline", c.Root + c.Baseline, "--profile", c.Root + c.Profile,
@@ -77,7 +85,7 @@ func readFile(t *testing.T, path string) string {
 }
 
 func TestCases(t *testing.T) {
-	for _, c := range append(cases(t), nonrootCases(t)...) {
+	for _, c := range allCases(t) {
 		for _, strict := range []bool{false, true} {
 			want := c.ExitCodes.Default
 			mode := "default"
@@ -129,18 +137,17 @@ func TestCases(t *testing.T) {
 
 type resultID struct{ subject, assertion string }
 
-// A case that lists only oci.platform outcomes leaves kubelet.nonroot unchanged and unresolved.
 func checkOutcomes(t *testing.T, c testCase, jsonReport string) {
 	t.Helper()
 	r, err := model.Decode([]byte(jsonReport))
 	if err != nil {
 		t.Fatal(err)
 	}
-	type outcome struct{ base, cand, reason string }
-	got := map[resultID]outcome{}
+	type observed struct{ base, cand, reason string }
+	got := map[resultID]observed{}
 	for _, res := range r.Results {
 		o, _ := res.Outcome()
-		got[resultID{res.Key.Subject.String(), res.Key.Assertion}] = outcome{cand: o.String(), reason: res.ReasonCode.String()}
+		got[resultID{res.Key.Subject.String(), res.Key.Assertion}] = observed{cand: o.String(), reason: res.ReasonCode.String()}
 	}
 	gotChanges := map[resultID]bool{}
 	for _, ch := range r.Changes {
@@ -153,31 +160,9 @@ func checkOutcomes(t *testing.T, c testCase, jsonReport string) {
 		got[id] = g
 		gotChanges[id] = true
 	}
-	want := map[resultID]outcome{}
-	platformOnly := true
+	want := map[resultID]observed{}
 	for _, w := range c.Outcomes {
-		if w.Assertion != "" && w.Assertion != platformAssertion {
-			platformOnly = false
-		}
-	}
-	for _, w := range c.Outcomes {
-		assertion := w.Assertion
-		if assertion == "" {
-			assertion = platformAssertion
-		}
-		want[resultID{w.Subject, assertion}] = outcome{w.Baseline, w.Candidate, w.ReasonCode}
-	}
-	if platformOnly {
-		for id, g := range got {
-			if id.assertion == platformAssertion {
-				continue
-			}
-			unresolved := g.cand == "unknown" && g.reason == "ADMISSION_UNRESOLVED" && g.base == ""
-			if (!unresolved && g.cand != "inapplicable") || gotChanges[id] {
-				t.Errorf("%s %v: got %+v, want an unchanged unknown ADMISSION_UNRESOLVED or inapplicable result", c.Name, id, g)
-			}
-			delete(got, id)
-		}
+		want[resultID{w.Subject, w.Assertion}] = observed{w.Baseline, w.Candidate, w.ReasonCode}
 	}
 	if len(got) != len(want) {
 		t.Errorf("%s: %d results, want %d", c.Name, len(got), len(want))
@@ -199,7 +184,7 @@ func checkOutcomes(t *testing.T, c testCase, jsonReport string) {
 		}
 	}
 	for id := range gotChanges {
-		if _, ok := want[id]; !ok && !platformOnly {
+		if _, ok := want[id]; !ok {
 			t.Errorf("%s: unexpected change %v", c.Name, id)
 		}
 	}
@@ -282,17 +267,12 @@ func TestNoBaseline(t *testing.T) {
 		}
 	}
 	_, text, _ := invoke(t, fixedNow, "check", root+c.Candidate, "--profile", root+c.Profile, "--as-of", fixedAt)
-	if strings.Contains(text, "Baseline") || strings.Contains(text, "→ fail") || !strings.Contains(text, "       fail           pool=general   PLATFORM_MISSING\n") {
+	if strings.Contains(text, "Baseline") || strings.Contains(text, "→ fail") || !strings.Contains(text, "       fail           pool=general   IMAGE_USER_NAMED\n") {
 		t.Errorf("terminal output without baseline:\n%s", text)
 	}
 }
 
-func copyRelease(t *testing.T, name string) string {
-	t.Helper()
-	return copyReleaseFrom(t, root, name)
-}
-
-func copyReleaseFrom(t *testing.T, base, name string) string {
+func copyRelease(t *testing.T, base, name string) string {
 	t.Helper()
 	dir := t.TempDir()
 	if err := os.CopyFS(dir, os.DirFS(base+"releases/"+name)); err != nil {
@@ -303,7 +283,7 @@ func copyReleaseFrom(t *testing.T, base, name string) string {
 
 func TestInputErrors(t *testing.T) {
 	profile := root + "profiles/arm64.json"
-	index := "indexes/quay.io_prometheus-operator_prometheus-operator_v0.95.1.json"
+	index := "indexes/ghcr.io_dexidp_dex_v2.45.1.json"
 	mutations := map[string]func(dir string){
 		"release.json missing":  func(dir string) { os.Remove(filepath.Join(dir, "release.json")) },
 		"release.json broken":   func(dir string) { os.WriteFile(filepath.Join(dir, "release.json"), []byte("{"), 0o644) },
@@ -318,7 +298,7 @@ func TestInputErrors(t *testing.T) {
 	}
 	for name, mutate := range mutations {
 		for _, role := range []string{"candidate", "baseline"} {
-			cand, base := copyRelease(t, "93.0.0"), copyRelease(t, "93.0.0")
+			cand, base := copyRelease(t, root, "0.25.2"), copyRelease(t, root, "0.25.2")
 			if role == "candidate" {
 				mutate(cand)
 			} else {
@@ -333,7 +313,7 @@ func TestInputErrors(t *testing.T) {
 
 	broken := filepath.Join(t.TempDir(), "profile.json")
 	os.WriteFile(broken, []byte(`{"apiVersion": "kubepact.dev/v1alpha1"}`), 0o644)
-	dir := root + "releases/93.0.0"
+	dir := root + "releases/0.25.2"
 	for name, args := range map[string][]string{
 		"profile missing":    {"check", dir, "--profile", filepath.Join(t.TempDir(), "none.json")},
 		"profile invalid":    {"check", dir, "--profile", broken},

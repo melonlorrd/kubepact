@@ -61,37 +61,6 @@ func docBlock(t *testing.T) string {
 	return strings.TrimSuffix(block, "\n")
 }
 
-func TestDocumentedBlock(t *testing.T) {
-	const name = "kps-kube-prometheus-stack-operator"
-	k := key(name)
-	k.Subject = model.Subject{
-		Namespace: "monitoring", Kind: "Deployment", Name: name, Class: "app", Container: "kube-prometheus-stack",
-	}
-	baseID := "baseline/" + k.Subject.String() + "#image.platforms"
-	candID := "candidate/" + k.Subject.String() + "#image.platforms"
-	facts := []model.Fact{
-		list(t, baseID, "linux/amd64", "linux/arm/v7", "linux/arm64", "linux/ppc64le", "linux/s390x"),
-		list(t, candID, "linux/amd64"),
-		poolFact(t),
-	}
-	res := resolve.Resolution{
-		Facts:     facts,
-		Baseline:  []resolve.Container{{Key: k, Image: "quay.io/prometheus-operator/prometheus-operator:v0.94.2"}},
-		Candidate: []resolve.Container{{Key: k, Image: "quay.io/prometheus-operator/prometheus-operator:v0.95.1"}},
-	}
-	base := model.Result{Key: k, Disposition: model.DispositionEvaluated, Verdict: model.VerdictPass,
-		ReasonCode: model.ReasonPlatformMatch, EvidenceRefs: []string{baseID, "pool/general#platform"}}
-	cand := model.Result{Key: k, Disposition: model.DispositionEvaluated, Verdict: model.VerdictFail,
-		ReasonCode: model.ReasonPlatformMissing, EvidenceRefs: []string{candID, "pool/general#platform"}}
-	r := build(t, inputs(true), res, []model.Result{base}, []model.Result{cand}, false)
-
-	out := render(t, r, res, []model.Result{base})
-	want := docBlock(t)
-	if !strings.HasPrefix(out, want+"\n\n") {
-		t.Errorf("block differs from docs/mvp.md:\n%s\nwant prefix:\n%s", out, want)
-	}
-}
-
 type scenarioRow struct {
 	name       string
 	base, cand model.Outcome

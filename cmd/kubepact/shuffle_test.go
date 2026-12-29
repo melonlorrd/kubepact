@@ -86,7 +86,7 @@ func readJSON(t *testing.T, path string) map[string]any {
 // Returns a map from every original index digest to its shuffled digest.
 func shuffledRelease(t *testing.T, rng *rand.Rand, base, name string) (string, map[string]string) {
 	t.Helper()
-	dir := copyReleaseFrom(t, base, name)
+	dir := copyRelease(t, base, name)
 	rendered := filepath.Join(dir, "rendered.yaml")
 	if err := os.WriteFile(rendered, shuffleRendered(t, rng, []byte(readFile(t, rendered))), 0o644); err != nil {
 		t.Fatal(err)
@@ -113,7 +113,7 @@ func shuffledRelease(t *testing.T, rng *rand.Rand, base, name string) (string, m
 }
 
 func TestShuffledInputGivesIdenticalOutput(t *testing.T) {
-	for _, c := range append(cases(t), nonrootCases(t)...) {
+	for _, c := range allCases(t) {
 		for _, format := range []string{"json", "terminal"} {
 			for _, strict := range []bool{false, true} {
 				_, want, _ := invoke(t, fixedNow, checkArgs(c, format, strict)...)

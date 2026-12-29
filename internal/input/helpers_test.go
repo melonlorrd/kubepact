@@ -12,7 +12,7 @@ import (
 
 const (
 	marker     = "KUBEPACT_SECRET_MARKER"
-	fixtures   = "../../testdata/mvp"
+	fixtures   = "../../testdata/nonroot"
 	imageIndex = `{"schemaVersion":2,"manifests":[{"platform":{"os":"linux","architecture":"amd64"}}]}`
 )
 

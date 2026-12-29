@@ -1,5 +1,5 @@
 #!/bin/sh
-# Collects the fixtures into <fixture-root>/mvp/releases and <fixture-root>/nonroot/releases.
+# Collects the Dex releases into <fixture-root>/nonroot/releases.
 # Requires network access.
 # Usage: sh lab/collect.sh [fixture-root]
 #
@@ -12,7 +12,6 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 out=${1:-$root/testdata}
 lock=$root/lab/collect.lock
 
-operator=quay.io/prometheus-operator/prometheus-operator
 marker=KUBEPACT_SECRET_MARKER
 accept='application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json'
 
@@ -106,18 +105,17 @@ mask_secrets() {
   '
 }
 
-# release NAME VERSION [helm flags]: render a chart and collect its indexes.
-# Reads chart, repo, rname, ns, sub and blobs; blobs is empty when not collected.
+# release NAME VERSION [helm flags]: render the Dex chart and collect its indexes and image blobs.
 release() {
   name=$1 version=$2
   shift 2
-  dir=$tmp/out/$sub/$name
+  dir=$tmp/out/$name
   mkdir -p "$dir/indexes"
-  if [ ! -f "$tmp/$chart-$version.tgz" ]; then
-    helm pull "$chart" --repo "$repo" --version "$version" -d "$tmp"
-    verify "$chart-$version.tgz" "$tmp/$chart-$version.tgz"
+  if [ ! -f "$tmp/dex-$version.tgz" ]; then
+    helm pull dex --repo https://charts.dexidp.io --version "$version" -d "$tmp"
+    verify "dex-$version.tgz" "$tmp/dex-$version.tgz"
   fi
-  helm template "$rname" "$tmp/$chart-$version.tgz" -n "$ns" --kube-version 1.37.0 "$@" > "$tmp/rendered.yaml"
+  helm template dex "$tmp/dex-$version.tgz" -n dex --kube-version 1.37.0 "$@" -f "$root/lab/dex-values.yaml" > "$tmp/rendered.yaml"
   mask_secrets < "$tmp/rendered.yaml" > "$dir/rendered.yaml"
 
   # Container images only. Custom resources and arguments stay unassessed.
@@ -135,59 +133,39 @@ release() {
     file=$(printf '%s' "$ref" | tr '/:' '__').json
     [ -f "$tmp/$file" ] || fetch_index "$ref" "$tmp/$file"
     cp "$tmp/$file" "$dir/indexes/$file"
-    [ -z "$blobs" ] || collect_blobs "$ref" "$tmp/$file" "$dir/$blobs"
+    collect_blobs "$ref" "$tmp/$file" "$dir/blobs"
     jq -nc --arg r "$ref" --arg i "indexes/$file" --arg d "$(locked "$ref")" \
       '{reference: $r, index: $i, digest: $d}' >> "$tmp/images.jsonl"
   done < "$tmp/refs"
 
-  jq -s --arg rev "$name" --arg ns "$ns" --arg blobs "$blobs" '{
+  jq -s --arg rev "$name" '{
     apiVersion: "kubepact.dev/v1alpha1",
     revision: $rev,
     manifests: "rendered.yaml",
-    namespace: $ns,
-    images: .
-  } | if $blobs != "" then .blobs = $blobs else . end' "$tmp/images.jsonl" > "$dir/release.json"
+    namespace: "dex",
+    images: .,
+    blobs: "blobs"
+  }' "$tmp/images.jsonl" > "$dir/release.json"
 }
 
 [ -f "$lock" ] || : > "$lock"
 
-kps() { release "$@" --set grafana.adminPassword="$marker"; }
-dex() { release "$@" -f "$root/lab/dex-values.yaml"; }
-
-chart=kube-prometheus-stack repo=https://prometheus-community.github.io/helm-charts
-rname=kps ns=monitoring sub=mvp blobs=
-kps 92.22.0 92.22.0
-kps 93.0.0 93.0.0
-kps 93.0.0-repaired 93.0.0 \
-  --set prometheusOperator.image.tag=v0.95.2 \
-  --set prometheusOperator.prometheusConfigReloader.image.tag=v0.95.2
-
-# The withheld release is 93.0.0 without the operator index.
-src=$tmp/out/mvp/93.0.0 dst=$tmp/out/mvp/93.0.0-withheld
-cp -R "$src" "$dst"
-rm "$dst/$(jq -r --arg o "$operator:" '.images[] | select(.reference | startswith($o)) | .index' "$src/release.json")"
-jq --arg o "$operator:" '.revision = "93.0.0-withheld"
-  | .images |= map(select(.reference | startswith($o) | not))' "$src/release.json" > "$dst/release.json"
-
-chart=dex repo=https://charts.dexidp.io rname=dex ns=dex sub=nonroot blobs=blobs
-dex 0.24.1 0.24.1 --set securityContext.runAsNonRoot=true
-dex 0.25.2 0.25.2 --set securityContext.runAsNonRoot=true
-dex 0.25.2-repaired 0.25.2 --set securityContext.runAsNonRoot=true --set securityContext.runAsUser=1001
-dex 0.25.2-unenforced 0.25.2
+release 0.24.1 0.24.1 --set securityContext.runAsNonRoot=true
+release 0.25.2 0.25.2 --set securityContext.runAsNonRoot=true
+release 0.25.2-repaired 0.25.2 --set securityContext.runAsNonRoot=true --set securityContext.runAsUser=1001
+release 0.25.2-unenforced 0.25.2
 
 # The withheld release is 0.25.2 without the image configs.
-src=$tmp/out/nonroot/0.25.2 dst=$tmp/out/nonroot/0.25.2-withheld
+src=$tmp/out/0.25.2 dst=$tmp/out/0.25.2-withheld
 cp -R "$src" "$dst"
 for file in "$src"/blobs/*; do
   jq -r 'select(.layers) | .config.digest | ltrimstr("sha256:")' "$file"
 done | while read -r config; do rm "$dst/blobs/$config"; done
 jq '.revision = "0.25.2-withheld"' "$src/release.json" > "$dst/release.json"
 
-for sub in mvp nonroot; do
-  mkdir -p "$out/$sub/releases"
-  for dir in "$tmp/out/$sub"/*; do
-    rm -rf "${out:?}/$sub/releases/${dir##*/}"
-    cp -R "$dir" "$out/$sub/releases/"
-  done
+mkdir -p "$out/nonroot/releases"
+for dir in "$tmp/out"/*; do
+  rm -rf "${out:?}/nonroot/releases/${dir##*/}"
+  cp -R "$dir" "$out/nonroot/releases/"
 done
 echo "collect: wrote $out"

@@ -1,7 +1,6 @@
 package input
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -14,100 +13,34 @@ import (
 func releasePath(name string) string { return filepath.Join(fixtures, "releases", name) }
 
 func TestFixtureReleases(t *testing.T) {
-	var cases struct {
-		Cases []struct {
-			Baseline, Candidate string
-			Outcomes            []struct{ Subject string }
-		}
+	const subject = "dex/Deployment/dex/app/dex"
+	tests := []struct{ release, image, digest string }{
+		{"0.24.1", "ghcr.io/dexidp/dex:v2.44.0", "sha256:5d0656fce7d453c0e3b2706abf40c0d0ce5b371fb0b73b3cf714d05f35fa5f86"},
+		{"0.25.2", "ghcr.io/dexidp/dex:v2.45.1", "sha256:8499afd690c437f52301efd2b05b2455da5bd2dfc20332cd697dc9937f808462"},
+		{"0.25.2-repaired", "ghcr.io/dexidp/dex:v2.45.1", "sha256:8499afd690c437f52301efd2b05b2455da5bd2dfc20332cd697dc9937f808462"},
+		{"0.25.2-unenforced", "ghcr.io/dexidp/dex:v2.45.1", "sha256:8499afd690c437f52301efd2b05b2455da5bd2dfc20332cd697dc9937f808462"},
+		{"0.25.2-withheld", "ghcr.io/dexidp/dex:v2.45.1", "sha256:8499afd690c437f52301efd2b05b2455da5bd2dfc20332cd697dc9937f808462"},
 	}
-	data, err := os.ReadFile(filepath.Join(fixtures, "cases.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := json.Unmarshal(data, &cases); err != nil {
-		t.Fatal(err)
-	}
-	want := map[string][]string{}
-	for _, c := range cases.Cases {
-		var subjects []string
-		for _, o := range c.Outcomes {
-			subjects = append(subjects, o.Subject)
-		}
-		slices.Sort(subjects)
-		for _, dir := range []string{c.Baseline, c.Candidate} {
-			if prev, ok := want[dir]; ok && !slices.Equal(prev, subjects) {
-				t.Fatalf("cases.json lists different subjects for %s", dir)
-			}
-			want[dir] = subjects
-		}
-	}
-	if len(want) != 4 {
-		t.Fatalf("cases.json names %d releases, want 4", len(want))
-	}
-
-	const operator = "quay.io/prometheus-operator/prometheus-operator:"
-	operatorDigest := map[string]string{
-		"releases/92.22.0":         "sha256:c7edf0379b7271ef1705dce258d2bb73820e299cc95559369e9f6fc3321639ec",
-		"releases/93.0.0":          "sha256:9c2490af910d58ec2abd77642d340e30bd5e2de5c80fd19ab4b49e28dc7bbb83",
-		"releases/93.0.0-repaired": "sha256:7986c2afa118c9dea07d01c5e1a29555824582e92f6ee8607591d1a7178acf29",
-		"releases/93.0.0-withheld": "",
-	}
-	operatorTag := map[string]string{
-		"releases/92.22.0": "v0.94.2", "releases/93.0.0": "v0.95.1",
-		"releases/93.0.0-repaired": "v0.95.2", "releases/93.0.0-withheld": "v0.95.1",
-	}
-	for dir, subjects := range want {
-		t.Run(dir, func(t *testing.T) {
-			in, err := Read(filepath.Join(fixtures, dir), "", armProfile())
+	for _, tt := range tests {
+		t.Run(tt.release, func(t *testing.T) {
+			in, err := Read(releasePath(tt.release), "", armProfile())
 			if err != nil {
 				t.Fatal(err)
 			}
-			var got []string
-			var opImage string
-			var hook string
-			for _, w := range in.Candidate.Workloads {
-				for _, c := range w.Containers {
-					got = append(got, c.Subject.String())
-					if c.Subject.Name == "kps-kube-prometheus-stack-operator" {
-						opImage = c.Image
-					}
-				}
-				if w.Kind == "Pod" {
-					hook = w.Hook
-				}
+			rel := in.Candidate
+			if len(rel.Workloads) != 1 || len(rel.Workloads[0].Containers) != 1 || len(rel.Objects) != 0 {
+				t.Fatalf("workloads %+v, objects %+v", rel.Workloads, rel.Objects)
 			}
-			slices.Sort(got)
-			if !slices.Equal(got, subjects) {
-				t.Errorf("subjects differ:\n got %v\nwant %v", got, subjects)
+			c := rel.Workloads[0].Containers[0]
+			if c.Subject.String() != subject || c.Image != tt.image || rel.Workloads[0].Hook != "" {
+				t.Errorf("container %s %s, hook %q", c.Subject, c.Image, rel.Workloads[0].Hook)
 			}
-			if opImage != operator+operatorTag[dir] {
-				t.Errorf("operator image %q", opImage)
+			idx, found := rel.Indexes[c.Image]
+			if !found || idx.Digest != tt.digest || idx.SingleImage || len(idx.Entries) == 0 {
+				t.Errorf("index %+v (found %v), want digest %s", idx, found, tt.digest)
 			}
-			idx, found := in.Candidate.Indexes[opImage]
-			if want := operatorDigest[dir]; want == "" && found {
-				t.Errorf("withheld release has an operator index")
-			} else if want != "" && (!found || idx.Digest != want || idx.SingleImage || len(idx.Entries) == 0) {
-				t.Errorf("operator index %+v (found %v), want digest %s", idx, found, want)
-			}
-			if hook != "test" {
-				t.Errorf("test Pod hook = %q", hook)
-			}
-			images := map[string]string{}
-			for _, o := range in.Candidate.Objects {
-				if len(o.Images) != 1 || o.Images[0].Path != "spec.image" || o.Group != "monitoring.coreos.com" {
-					t.Errorf("object %+v", o)
-				}
-				images[o.Kind] = o.Images[0].Value
-			}
-			wantImages := map[string]string{
-				"Prometheus":   "quay.io/prometheus/prometheus:v3.16.0-distroless",
-				"Alertmanager": "quay.io/prometheus/alertmanager:v0.34.2",
-			}
-			if !reflect.DeepEqual(images, wantImages) {
-				t.Errorf("objects %v", images)
-			}
-			if in.Candidate.Namespace != "monitoring" || in.Candidate.Revision == "" || in.Candidate.Manifests != "rendered.yaml" {
-				t.Errorf("release %q %q", in.Candidate.Revision, in.Candidate.Namespace)
+			if rel.Namespace != "dex" || rel.Revision != tt.release || rel.Manifests != "rendered.yaml" {
+				t.Errorf("release %q %q", rel.Revision, rel.Namespace)
 			}
 		})
 	}
@@ -115,20 +48,20 @@ func TestFixtureReleases(t *testing.T) {
 
 func TestFixtureProfiles(t *testing.T) {
 	for name, platform := range map[string]string{"arm64.json": "linux/arm64", "amd64.json": "linux/amd64"} {
-		in, err := Read(releasePath("93.0.0"), releasePath("92.22.0"), filepath.Join(fixtures, "profiles", name))
+		in, err := Read(releasePath("0.25.2"), releasePath("0.24.1"), filepath.Join(fixtures, "profiles", name))
 		if err != nil {
 			t.Fatal(err)
 		}
 		p := in.Profile
 		if p.Pool != (Pool{ID: "general", Platform: platform, Kubelet: "1.37.0", Runtime: "containerd"}) ||
-			!slices.Equal(p.AdmissionUnchanged, []string{"image"}) || p.Site == "" || p.Revision != "1" || p.File != name {
+			!slices.Equal(p.AdmissionUnchanged, []string{"image", "securityContext"}) || p.Site == "" || p.Revision != "1" || p.File != name {
 			t.Errorf("%s: %+v", name, p)
 		}
-		if in.Baseline == nil || in.Baseline.Revision != "92.22.0" || in.Candidate.Revision != "93.0.0" {
+		if in.Baseline == nil || in.Baseline.Revision != "0.24.1" || in.Candidate.Revision != "0.25.2" {
 			t.Errorf("%s: releases %+v", name, in)
 		}
 	}
-	in, err := Read(releasePath("93.0.0"), "", armProfile())
+	in, err := Read(releasePath("0.25.2"), "", armProfile())
 	if err != nil || in.Baseline != nil {
 		t.Errorf("without baseline: %v %v", err, in.Baseline)
 	}
@@ -137,16 +70,16 @@ func TestFixtureProfiles(t *testing.T) {
 func TestReadErrorReturnsZeroInputs(t *testing.T) {
 	bad := newRelease(t, "kind: 5\n", nil)
 	for name, args := range map[string][3]string{
-		"profile":   {releasePath("93.0.0"), releasePath("92.22.0"), "missing.json"},
-		"candidate": {bad, releasePath("92.22.0"), armProfile()},
-		"baseline":  {releasePath("93.0.0"), bad, armProfile()},
+		"profile":   {releasePath("0.25.2"), releasePath("0.24.1"), "missing.json"},
+		"candidate": {bad, releasePath("0.24.1"), armProfile()},
+		"baseline":  {releasePath("0.25.2"), bad, armProfile()},
 	} {
 		in, err := Read(args[0], args[1], args[2])
 		if err == nil || !reflect.DeepEqual(in, Inputs{}) {
 			t.Errorf("%s: %v %+v", name, err, in)
 		}
 	}
-	_, err := Read(releasePath("93.0.0"), bad, armProfile())
+	_, err := Read(releasePath("0.25.2"), bad, armProfile())
 	mustErr(t, err, filepath.Base(bad))
 	mustErr(t, err, "rendered.yaml: document 1: kind: want a string")
 }
@@ -402,7 +335,7 @@ func TestFileSizeLimit(t *testing.T) {
 		"profile": func(t *testing.T, size int64) error {
 			p := filepath.Join(t.TempDir(), "p.json")
 			sparse(t, p, size)
-			_, err := Read(releasePath("93.0.0"), "", p)
+			_, err := Read(releasePath("0.25.2"), "", p)
 			return err
 		},
 		"release.json": func(t *testing.T, size int64) error {

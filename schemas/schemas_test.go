@@ -57,12 +57,6 @@ func glob(t *testing.T, pattern string) []string {
 
 func TestFixturesValidate(t *testing.T) {
 	profile := compile(t, "profile.schema.json")
-	for _, f := range glob(t, "../testdata/mvp/profiles/*.json") {
-		data, _ := os.ReadFile(f)
-		if err := validate(t, profile, data); err != nil {
-			t.Errorf("%s: %v", f, err)
-		}
-	}
 	for _, f := range glob(t, "../testdata/nonroot/profiles/*.json") {
 		data, _ := os.ReadFile(f)
 		if err := validate(t, profile, data); err != nil {
@@ -70,12 +64,10 @@ func TestFixturesValidate(t *testing.T) {
 		}
 	}
 	release := compile(t, "release.schema.json")
-	for _, pattern := range []string{"../testdata/mvp/releases/*/release.json", "../testdata/nonroot/releases/*/release.json"} {
-		for _, f := range glob(t, pattern) {
-			data, _ := os.ReadFile(f)
-			if err := validate(t, release, data); err != nil {
-				t.Errorf("%s: %v", f, err)
-			}
+	for _, f := range glob(t, "../testdata/nonroot/releases/*/release.json") {
+		data, _ := os.ReadFile(f)
+		if err := validate(t, release, data); err != nil {
+			t.Errorf("%s: %v", f, err)
 		}
 	}
 }
@@ -158,6 +150,21 @@ func edit(t *testing.T, f func(root map[string]any)) []byte {
 	return b
 }
 
+func poolFact(m map[string]any) map[string]any {
+	for _, f := range m["facts"].([]any) {
+		if f := obj(f); f["id"] == "pool/general#platform" {
+			return f
+		}
+	}
+	panic("no pool fact")
+}
+
+func withUnassessed(m map[string]any, subject, location, reference string) map[string]any {
+	u := map[string]any{"subject": subject, "location": location, "reference": reference}
+	obj(m["coverage"])["unassessed"] = []any{u}
+	return u
+}
+
 func obj(v any) map[string]any   { return v.(map[string]any) }
 func first(v any) map[string]any { return v.([]any)[0].(map[string]any) }
 
@@ -179,43 +186,49 @@ var invalidReports = map[string]func(m map[string]any){
 	"bad fact type":            func(m map[string]any) { first(m["facts"])["type"] = "int" },
 	"known without value":      func(m map[string]any) { delete(first(m["facts"]), "value") },
 	"known without origin":     func(m map[string]any) { delete(first(m["facts"]), "origin") },
-	"list value is string":     func(m map[string]any) { first(m["facts"])["value"] = "linux/amd64" },
-	"string value is list": func(m map[string]any) {
-		obj(m["facts"].([]any)[2])["value"] = []any{"x"}
+	"list value is string": func(m map[string]any) {
+		f := poolFact(m)
+		f["type"], f["value"] = "string list", "linux/amd64"
 	},
-	"duplicate list entries": func(m map[string]any) { first(m["facts"])["value"] = []any{"a", "a"} },
-	"empty string value":     func(m map[string]any) { obj(m["facts"].([]any)[2])["value"] = "" },
+	"string value is list": func(m map[string]any) {
+		poolFact(m)["value"] = []any{"x"}
+	},
+	"duplicate list entries": func(m map[string]any) {
+		f := poolFact(m)
+		f["type"], f["value"] = "string list", []any{"a", "a"}
+	},
+	"empty string value": func(m map[string]any) { poolFact(m)["value"] = "" },
 	"value on missing fact": func(m map[string]any) {
-		f := obj(m["facts"].([]any)[2])
+		f := poolFact(m)
 		f["state"] = "missing"
 		f["value"] = "linux/arm64"
 	},
 	"boolean as string": func(m map[string]any) {
-		f := obj(m["facts"].([]any)[2])
+		f := poolFact(m)
 		f["type"], f["value"] = "boolean", "true"
 	},
 	"boolean as number": func(m map[string]any) {
-		f := obj(m["facts"].([]any)[2])
+		f := poolFact(m)
 		f["type"], f["value"] = "boolean", 1
 	},
 	"integer as string": func(m map[string]any) {
-		f := obj(m["facts"].([]any)[2])
+		f := poolFact(m)
 		f["type"], f["value"] = "integer", "1"
 	},
 	"integer fraction": func(m map[string]any) {
-		f := obj(m["facts"].([]any)[2])
+		f := poolFact(m)
 		f["type"], f["value"] = "integer", 1.5
 	},
 	"integer above int64": func(m map[string]any) {
-		f := obj(m["facts"].([]any)[2])
+		f := poolFact(m)
 		f["type"], f["value"] = "integer", float64(1<<63)
 	},
 	"integer null": func(m map[string]any) {
-		f := obj(m["facts"].([]any)[2])
+		f := poolFact(m)
 		f["type"], f["value"] = "integer", nil
 	},
 	"value on absent integer": func(m map[string]any) {
-		f := obj(m["facts"].([]any)[2])
+		f := poolFact(m)
 		f["type"], f["state"], f["value"] = "integer", "absent", 0
 	},
 	"extra fact field":     func(m map[string]any) { first(m["facts"])["extra"] = 1 },
@@ -237,36 +250,35 @@ var invalidReports = map[string]func(m map[string]any){
 		r := first(m["results"])
 		r["blockingPrerequisites"] = []any{r["key"]}
 	},
-	"bad reason code":         func(m map[string]any) { first(m["results"])["reasonCode"] = "NOPE" },
-	"null evidenceRefs":       func(m map[string]any) { first(m["results"])["evidenceRefs"] = nil },
-	"five-part key expected":  func(m map[string]any) { obj(first(m["results"])["key"])["subject"] = "ns/Thing.example/x" },
-	"unsupported kind":        func(m map[string]any) { obj(first(m["results"])["key"])["subject"] = "ns/ReplicaSet/x/app/c" },
-	"bad container class":     func(m map[string]any) { obj(first(m["results"])["key"])["subject"] = "ns/Pod/x/sidecar/c" },
-	"subject extra part":      func(m map[string]any) { obj(first(m["results"])["key"])["subject"] = "ns/Pod/x/app/c/d" },
-	"subject whitespace":      func(m map[string]any) { obj(first(m["results"])["key"])["subject"] = "ns/Pod/x y/app/c" },
-	"empty pool":              func(m map[string]any) { obj(first(m["results"])["key"])["pool"] = "" },
-	"extra key field":         func(m map[string]any) { obj(first(m["results"])["key"])["extra"] = 1 },
-	"missing requirement":     func(m map[string]any) { delete(obj(first(m["results"])["key"]), "requirement") },
-	"bad outcome":             func(m map[string]any) { first(m["changes"])["from"] = "" },
-	"negative count":          func(m map[string]any) { obj(m["coverage"])["pass"] = -1 },
-	"fractional count":        func(m map[string]any) { obj(m["coverage"])["fail"] = 1.5 },
-	"missing count":           func(m map[string]any) { delete(obj(m["coverage"]), "blocked") },
-	"unassessed extra field":  func(m map[string]any) { first(obj(m["coverage"])["unassessed"])["extra"] = 1 },
-	"unassessed empty ref":    func(m map[string]any) { first(obj(m["coverage"])["unassessed"])["reference"] = "" },
-	"unassessed bad location": func(m map[string]any) { first(obj(m["coverage"])["unassessed"])["location"] = "env" },
+	"bad reason code":        func(m map[string]any) { first(m["results"])["reasonCode"] = "NOPE" },
+	"null evidenceRefs":      func(m map[string]any) { first(m["results"])["evidenceRefs"] = nil },
+	"five-part key expected": func(m map[string]any) { obj(first(m["results"])["key"])["subject"] = "ns/Thing.example/x" },
+	"unsupported kind":       func(m map[string]any) { obj(first(m["results"])["key"])["subject"] = "ns/ReplicaSet/x/app/c" },
+	"bad container class":    func(m map[string]any) { obj(first(m["results"])["key"])["subject"] = "ns/Pod/x/sidecar/c" },
+	"subject extra part":     func(m map[string]any) { obj(first(m["results"])["key"])["subject"] = "ns/Pod/x/app/c/d" },
+	"subject whitespace":     func(m map[string]any) { obj(first(m["results"])["key"])["subject"] = "ns/Pod/x y/app/c" },
+	"empty pool":             func(m map[string]any) { obj(first(m["results"])["key"])["pool"] = "" },
+	"extra key field":        func(m map[string]any) { obj(first(m["results"])["key"])["extra"] = 1 },
+	"missing requirement":    func(m map[string]any) { delete(obj(first(m["results"])["key"]), "requirement") },
+	"bad outcome":            func(m map[string]any) { first(m["changes"])["from"] = "" },
+	"negative count":         func(m map[string]any) { obj(m["coverage"])["pass"] = -1 },
+	"fractional count":       func(m map[string]any) { obj(m["coverage"])["fail"] = 1.5 },
+	"missing count":          func(m map[string]any) { delete(obj(m["coverage"]), "blocked") },
+	"unassessed extra field": func(m map[string]any) {
+		withUnassessed(m, "ns/Deployment/web/app/c", "args", "quay.io/a/b:1")["extra"] = 1
+	},
+	"unassessed empty ref": func(m map[string]any) { withUnassessed(m, "ns/Deployment/web/app/c", "args", "") },
+	"unassessed bad location": func(m map[string]any) {
+		withUnassessed(m, "ns/Deployment/web/app/c", "env", "quay.io/a/b:1")
+	},
 	"unassessed object args": func(m map[string]any) {
-		u := first(obj(m["coverage"])["unassessed"])
-		u["subject"] = "monitoring/Prometheus.monitoring.coreos.com/kps"
+		withUnassessed(m, "ns/Widget.example.invalid/w", "args", "quay.io/a/b:1")
 	},
 	"unassessed object no spec": func(m map[string]any) {
-		u := first(obj(m["coverage"])["unassessed"])
-		u["subject"] = "monitoring/Prometheus.monitoring.coreos.com/kps"
-		u["location"] = "metadata.name"
+		withUnassessed(m, "ns/Widget.example.invalid/w", "metadata.name", "quay.io/a/b:1")
 	},
 	"unassessed object no group": func(m map[string]any) {
-		u := first(obj(m["coverage"])["unassessed"])
-		u["subject"] = "monitoring/Prometheus/kps"
-		u["location"] = "spec.image"
+		withUnassessed(m, "ns/Widget/w", "spec.image", "quay.io/a/b:1")
 	},
 	"exit code 4":           func(m map[string]any) { obj(m["gate"])["exitCode"] = 4 },
 	"exit code negative":    func(m map[string]any) { obj(m["gate"])["exitCode"] = -1 },
@@ -284,15 +296,21 @@ func TestScalarFactsAndReasonCodes(t *testing.T) {
 	report := compile(t, "report.schema.json")
 	ok := map[string]func(m map[string]any){
 		"false": func(m map[string]any) {
-			f := obj(m["facts"].([]any)[2])
+			f := poolFact(m)
 			f["type"], f["value"] = "boolean", false
 		},
 		"zero": func(m map[string]any) {
-			f := obj(m["facts"].([]any)[2])
+			f := poolFact(m)
 			f["type"], f["value"] = "integer", 0
 		},
+		"unassessed argument": func(m map[string]any) {
+			withUnassessed(m, "ns/Deployment/web/app/c", "args", "quay.io/a/b:1")
+		},
+		"unassessed custom resource": func(m map[string]any) {
+			withUnassessed(m, "ns/Widget.example.invalid/w", "spec.image", "quay.io/a/b:1")
+		},
 		"absent integer": func(m map[string]any) {
-			f := obj(m["facts"].([]any)[2])
+			f := poolFact(m)
 			f["type"], f["state"] = "integer", "absent"
 			delete(f, "value")
 		},
@@ -347,7 +365,7 @@ func TestInvalidReports(t *testing.T) {
 func releaseCopy(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
-	if err := os.CopyFS(dir, os.DirFS("../testdata/mvp/releases/93.0.0")); err != nil {
+	if err := os.CopyFS(dir, os.DirFS("../testdata/nonroot/releases/0.25.2")); err != nil {
 		t.Fatal(err)
 	}
 	return dir
@@ -356,12 +374,12 @@ func releaseCopy(t *testing.T) string {
 func TestInvalidReleases(t *testing.T) {
 	release := compile(t, "release.schema.json")
 	dir := releaseCopy(t)
-	profile := "../testdata/mvp/profiles/arm64.json"
+	profile := "../testdata/nonroot/profiles/arm64.json"
 	if _, err := input.Read(dir, "", profile); err != nil {
 		t.Fatalf("reader rejects the unmodified release: %v", err)
 	}
 	base := func() map[string]any {
-		data, _ := os.ReadFile("../testdata/mvp/releases/93.0.0/release.json")
+		data, _ := os.ReadFile("../testdata/nonroot/releases/0.25.2/release.json")
 		var m map[string]any
 		if err := json.Unmarshal(data, &m); err != nil {
 			t.Fatal(err)
@@ -419,7 +437,7 @@ func TestInvalidProfiles(t *testing.T) {
 		return err
 	}
 	base := func() map[string]any {
-		data, _ := os.ReadFile("../testdata/mvp/profiles/arm64.json")
+		data, _ := os.ReadFile("../testdata/nonroot/profiles/arm64.json")
 		var m map[string]any
 		if err := json.Unmarshal(data, &m); err != nil {
 			t.Fatal(err)
@@ -477,8 +495,7 @@ func TestInvalidProfiles(t *testing.T) {
 
 func TestExpectedReports(t *testing.T) {
 	report := compile(t, "report.schema.json")
-	files := append(glob(t, "../testdata/mvp/reports/*.json"), glob(t, "../testdata/nonroot/reports/*.json")...)
-	for _, f := range files {
+	for _, f := range glob(t, "../testdata/nonroot/reports/*.json") {
 		data, err := os.ReadFile(f)
 		if err != nil {
 			t.Fatal(err)
@@ -505,7 +522,7 @@ func TestBrokenReportContainsDocExample(t *testing.T) {
 	if err := json.Unmarshal(docExample(t), &doc); err != nil {
 		t.Fatal(err)
 	}
-	data, err := os.ReadFile("../testdata/mvp/reports/broken.json")
+	data, err := os.ReadFile("../testdata/nonroot/reports/broken.json")
 	if err != nil {
 		t.Fatal(err)
 	}

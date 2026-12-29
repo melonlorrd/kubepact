@@ -6,15 +6,15 @@ KubePact is an offline checker for Kubernetes releases. It compares a candidate 
 
 ## Example
 
-Prometheus Operator `v0.95.1` was published with an image index that lists only `linux/amd64`. Upgrading `kube-prometheus-stack` from `92.22.0` to `93.0.0` therefore fails on ARM64 nodes and succeeds on AMD64 nodes.
+The Dex image changed its user from `1001:1001` to the name `dex:dex` in `v2.45.0`. With `runAsNonRoot: true` and no `runAsUser`, the kubelet cannot verify that a named user is not root and refuses to start the container. Upgrading the Dex chart from `0.24.1` to `0.25.2` therefore stalls the rollout.
 
-| Target | Baseline `92.22.0` | Candidate `93.0.0` | Result |
-|---|---|---|---|
-| ARM64 | `linux/arm64` available | `linux/arm64` missing | pass → fail |
-| AMD64 | `linux/amd64` available | `linux/amd64` available | pass |
-| ARM64, index not supplied | `linux/arm64` available | No evidence | unknown |
+| Candidate `0.25.2` | Result |
+|---|---|
+| `runAsNonRoot: true` | pass → fail, the image user `dex:dex` is a name |
+| `runAsNonRoot: true` and `runAsUser: 1001` | pass |
+| `runAsNonRoot: true`, image details missing | pass → unknown |
 
-The current [MVP](docs/mvp.md) adds a second failure: a Dex upgrade that stalls because the new image names its user instead of numbering it. Its predictions will be verified on real clusters.
+The `oci.platform` check compares the platforms in an image index with the target. An index that lists only `linux/amd64` fails an ARM64 target. The [MVP](docs/mvp.md) documents both checks. Their predictions will be verified on real clusters.
 
 ## Documentation
 

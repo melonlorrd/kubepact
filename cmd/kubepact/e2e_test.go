@@ -13,15 +13,15 @@ func TestBinaryExitCodes(t *testing.T) {
 	if out, err := exec.Command("go", "build", "-o", bin, ".").CombinedOutput(); err != nil {
 		t.Fatalf("build: %v\n%s", err, out)
 	}
-	base, arm, amd := root+"releases/92.22.0", root+"profiles/arm64.json", root+"profiles/amd64.json"
+	base, arm := root+"releases/0.24.1", root+"profiles/arm64.json"
 	tests := []struct {
 		name string
 		args []string
 		want int
 	}{
-		{"pass", []string{"check", root + "releases/93.0.0", "--baseline", base, "--profile", amd}, 0},
-		{"fail", []string{"check", root + "releases/93.0.0", "--baseline", base, "--profile", arm}, 1},
-		{"strict", []string{"check", root + "releases/93.0.0", "--baseline", base, "--profile", amd, "--strict"}, 2},
+		{"pass", []string{"check", root + "releases/0.25.2-repaired", "--baseline", base, "--profile", arm}, 0},
+		{"fail", []string{"check", root + "releases/0.25.2", "--baseline", base, "--profile", arm}, 1},
+		{"strict", []string{"check", root + "releases/0.25.2-withheld", "--baseline", base, "--profile", arm, "--strict"}, 2},
 		{"usage", []string{"check"}, 3},
 		{"input", []string{"check", root + "missing", "--profile", arm}, 3},
 	}

@@ -54,7 +54,7 @@ The baseline is chart `0.24.1` with `runAsNonRoot: true` in every case. Outcomes
 | Terminal and JSON reports | Exceptions, contracts and external packs |
 | Embedded Rego v2 rules | Additional policy engines |
 
-`oci.platform` remains in the checker with its [cases and tests](spec/checks.md#platform-coverage). Its predictions are not confirmed on clusters and are not part of the exit criteria.
+`oci.platform` remains in the checker with its [decision table](spec/checks.md#platform-decision-table) and rule tests. Its predictions are not confirmed on clusters and are not part of the exit criteria.
 
 A `kubelet.nonroot` pass means that the kubelet non-root check accepts the container. It does not predict that the process starts or becomes ready.
 
@@ -104,12 +104,12 @@ The rows follow the [kubelet check](https://github.com/kubernetes/kubernetes/blo
 
 ## Unassessed images
 
-Operators can start Pods with images that no Pod template in the chart contains. The checker reports these references without a verdict. The examples come from the [platform cases](spec/checks.md#platform-cases). The Dex chart has none.
+Operators can start Pods with images that no Pod template in the chart contains. The checker reports these references without a verdict. The Dex chart has none.
 
 | Location | Example |
 |---|---|
-| Custom resource or unsupported built-in kind with an `image` string at any depth in its spec | `Prometheus`, `Alertmanager` |
-| Container argument whose value is an image reference | `--prometheus-config-reloader=quay.io/prometheus-operator/prometheus-config-reloader:v0.95.1` |
+| Custom resource or unsupported built-in kind with an `image` string at any depth in its spec | `Widget` with `spec.image` |
+| Container argument whose value is an image reference | `--reloader=example.invalid/app/reloader:1` |
 
 An argument value is the whole argument or the part after its last `=`. It is an image reference if it has a registry host, repository and tag or digest. A registry host contains a dot or port, or is `localhost`. The report contains only the matched reference, never the full argument.
 
@@ -117,8 +117,8 @@ Each entry has a `subject`, a `location` and a `reference`:
 
 | Source | `subject` | `location` |
 |---|---|---|
-| Container argument | Container subject, such as `monitoring/Deployment/gateway/app/api` | `args` |
-| Custom resource or unsupported kind | `namespace/Kind.group/name`, such as `monitoring/Prometheus.monitoring.coreos.com/kps-kube-prometheus-stack-prometheus` | Field path, such as `spec.image` |
+| Container argument | Container subject, such as `prod/Deployment/gateway/app/api` | `args` |
+| Custom resource or unsupported kind | `namespace/Kind.group/name`, such as `prod/Widget.example.invalid/w` | Field path, such as `spec.image` |
 
 - The namespace is `_` when the manifest omits it. The render does not show whether the resource is cluster-scoped.
 - The group of a core kind is `core`, such as `prod/ReplicationController.core/web`.
@@ -131,19 +131,6 @@ Each entry has a `subject`, a `location` and a `reference`:
 ### Terminal
 
 ```text
-FAIL   oci.platform   monitoring/Deployment/kps-kube-prometheus-stack-operator/app/kube-prometheus-stack
-       pass → fail    pool=general   PLATFORM_MISSING
-
-       Required       linux/arm64
-       Baseline       quay.io/prometheus-operator/prometheus-operator:v0.94.2
-                      linux/amd64, linux/arm/v7, linux/arm64, linux/ppc64le, linux/s390x
-       Candidate      quay.io/prometheus-operator/prometheus-operator:v0.95.1
-                      linux/amd64
-```
-
-The example shows `oci.platform`. The block for `kubelet.nonroot` has the same layout:
-
-```text
 FAIL   kubelet.nonroot   dex/Deployment/dex/app/dex
        pass → fail    pool=general   IMAGE_USER_NAMED
 
@@ -153,6 +140,8 @@ FAIL   kubelet.nonroot   dex/Deployment/dex/app/dex
        Candidate      ghcr.io/dexidp/dex:v2.45.1
                       image user dex:dex
 ```
+
+The `oci.platform` block has the same layout, with the pool platform, such as `linux/arm64`, after `Required` and the index platforms, such as `linux/amd64, linux/arm64`, under each image.
 
 An effective `runAsUser` replaces the image user line, such as `runAsUser 1001`. When the check does not apply, the line shows `runAsNonRoot false` or `runAsNonRoot not set`.
 
@@ -164,35 +153,65 @@ An effective `runAsUser` replaces the image user line, such as `runAsUser 1001`.
 
 ### JSON
 
-The example shows one container of the platform case `broken`. Angle brackets mark values computed by the run.
+The example shows the `kubelet.nonroot` result of the `broken` case for one container. Angle brackets mark values computed by the run.
 
 ```json
 {
   "apiVersion": "kubepact.dev/v1alpha1",
   "run": {
     "evaluatorID": "<evaluator>",
-    "releaseID": "93.0.0",
-    "baselineID": "92.22.0",
+    "releaseID": "0.25.2",
+    "baselineID": "0.24.1",
     "profileID": "lab-arm64",
     "profileRevision": "1",
     "asOf": "2026-12-29T12:00:00Z",
     "policyID": "builtin",
-    "assumptions": ["admissionUnchanged:image", "tagsResolveToSuppliedDigests"]
+    "assumptions": [
+      "admissionUnchanged:image",
+      "admissionUnchanged:securityContext",
+      "tagsResolveToSuppliedDigests"
+    ]
   },
   "facts": [
     {
-      "id": "baseline/monitoring/Deployment/kps-kube-prometheus-stack-operator/app/kube-prometheus-stack#image.platforms",
-      "type": "string list",
+      "id": "baseline/dex/Deployment/dex/app/dex#image.user",
+      "type": "string",
       "state": "known",
-      "value": ["linux/amd64", "linux/arm/v7", "linux/arm64", "linux/ppc64le", "linux/s390x"],
-      "origin": "sha256:c7edf0379b7271ef1705dce258d2bb73820e299cc95559369e9f6fc3321639ec"
+      "value": "1001:1001",
+      "origin": "sha256:a967bd4f383d97fd4a0d83a9b4c2ada31284b473b7f44ea5de4db27f80c02650"
     },
     {
-      "id": "candidate/monitoring/Deployment/kps-kube-prometheus-stack-operator/app/kube-prometheus-stack#image.platforms",
-      "type": "string list",
+      "id": "baseline/dex/Deployment/dex/app/dex#securityContext.runAsNonRoot",
+      "type": "boolean",
       "state": "known",
-      "value": ["linux/amd64"],
-      "origin": "sha256:9c2490af910d58ec2abd77642d340e30bd5e2de5c80fd19ab4b49e28dc7bbb83"
+      "value": true,
+      "origin": "rendered.yaml#dex/Deployment/dex"
+    },
+    {
+      "id": "baseline/dex/Deployment/dex/app/dex#securityContext.runAsUser",
+      "type": "integer",
+      "state": "absent",
+      "origin": "rendered.yaml#dex/Deployment/dex"
+    },
+    {
+      "id": "candidate/dex/Deployment/dex/app/dex#image.user",
+      "type": "string",
+      "state": "known",
+      "value": "dex:dex",
+      "origin": "sha256:b79cf220951b3851b322a85ac9eeacdc38cfcca49dbe3cdbc55d2b2020f35feb"
+    },
+    {
+      "id": "candidate/dex/Deployment/dex/app/dex#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "rendered.yaml#dex/Deployment/dex"
+    },
+    {
+      "id": "candidate/dex/Deployment/dex/app/dex#securityContext.runAsUser",
+      "type": "integer",
+      "state": "absent",
+      "origin": "rendered.yaml#dex/Deployment/dex"
     },
     {
       "id": "pool/general#platform",
@@ -205,16 +224,18 @@ The example shows one container of the platform case `broken`. Angle brackets ma
   "results": [
     {
       "key": {
-        "subject": "monitoring/Deployment/kps-kube-prometheus-stack-operator/app/kube-prometheus-stack",
+        "subject": "dex/Deployment/dex/app/dex",
         "pool": "general",
-        "assertion": "oci.platform",
+        "assertion": "kubelet.nonroot",
         "requirement": "_"
       },
       "disposition": "evaluated",
       "verdict": "fail",
-      "reasonCode": "PLATFORM_MISSING",
+      "reasonCode": "IMAGE_USER_NAMED",
       "evidenceRefs": [
-        "candidate/monitoring/Deployment/kps-kube-prometheus-stack-operator/app/kube-prometheus-stack#image.platforms",
+        "candidate/dex/Deployment/dex/app/dex#image.user",
+        "candidate/dex/Deployment/dex/app/dex#securityContext.runAsNonRoot",
+        "candidate/dex/Deployment/dex/app/dex#securityContext.runAsUser",
         "pool/general#platform"
       ],
       "blockingPrerequisites": []
@@ -223,33 +244,26 @@ The example shows one container of the platform case `broken`. Angle brackets ma
   "changes": [
     {
       "key": {
-        "subject": "monitoring/Deployment/kps-kube-prometheus-stack-operator/app/kube-prometheus-stack",
+        "subject": "dex/Deployment/dex/app/dex",
         "pool": "general",
-        "assertion": "oci.platform",
+        "assertion": "kubelet.nonroot",
         "requirement": "_"
       },
       "from": "pass",
       "to": "fail",
       "evidenceRefs": [
-        "baseline/monitoring/Deployment/kps-kube-prometheus-stack-operator/app/kube-prometheus-stack#image.platforms",
-        "candidate/monitoring/Deployment/kps-kube-prometheus-stack-operator/app/kube-prometheus-stack#image.platforms"
+        "baseline/dex/Deployment/dex/app/dex#image.user",
+        "baseline/dex/Deployment/dex/app/dex#securityContext.runAsNonRoot",
+        "baseline/dex/Deployment/dex/app/dex#securityContext.runAsUser",
+        "candidate/dex/Deployment/dex/app/dex#image.user",
+        "candidate/dex/Deployment/dex/app/dex#securityContext.runAsNonRoot",
+        "candidate/dex/Deployment/dex/app/dex#securityContext.runAsUser"
       ]
     }
   ],
   "coverage": {
     "pass": 0, "fail": 1, "unknown": 0, "blocked": 0, "inapplicable": 0,
-    "unassessed": [
-      {
-        "subject": "monitoring/Deployment/kps-kube-prometheus-stack-operator/app/kube-prometheus-stack",
-        "location": "args",
-        "reference": "quay.io/prometheus-operator/prometheus-config-reloader:v0.95.1"
-      },
-      {
-        "subject": "monitoring/Deployment/kps-kube-prometheus-stack-operator/app/kube-prometheus-stack",
-        "location": "args",
-        "reference": "quay.io/thanos/thanos:v0.42.5"
-      }
-    ]
+    "unassessed": []
   },
   "gate": {"strict": false, "exitCode": 1},
   "errors": []
@@ -302,7 +316,6 @@ The example shows one container of the platform case `broken`. Angle brackets ma
 | `lab` | `collect.sh` for artifact collection and the kind harness, never imported by the checker |
 | `schemas` | JSON schemas for release, profile and report |
 | `testdata/nonroot` | Dex releases, profiles and expected outcomes for the acceptance cases |
-| `testdata/mvp` | Releases, profiles and expected outcomes for the [platform cases](spec/checks.md#platform-cases) |
 
 ## Fixtures
 
@@ -320,25 +333,12 @@ The example shows one container of the platform case `broken`. Angle brackets ma
 - `withheld` keeps the image manifests and omits the image configs.
 - Secret values in the renders are replaced with the base64 form of `KUBEPACT_SECRET_MARKER`.
 
-### Platform cases
-
-| Path in `testdata/mvp` | Contents |
-|---|---|
-| `cases.json` | Inputs, exit codes and the expected `oci.platform` outcome of every container per case |
-| `profiles/` | One ARM64 and one AMD64 profile |
-| `reports/` | Expected JSON and terminal reports per case, in default mode at `2026-12-29T12:00:00Z` |
-| `releases/` | Output of `lab/collect.sh`: rendered charts, raw indexes and `release.json` |
-
-- The chart generates a random Grafana password on each render, which also changes a Pod template checksum. The script sets a fixed marker to keep renders comparable.
-- Every nonempty Secret value is the base64 form of `KUBEPACT_SECRET_MARKER`.
-- `cases.json` was derived from the artifacts before the checker existed.
-- `reports/` predates `kubelet.nonroot` and is no longer compared with the output.
-- Task 12 removes this directory.
-
 ### Collection
 
-- `sh lab/collect.sh` regenerates `releases/` in both directories. It requires Helm, curl, jq and network access.
+- `sh lab/collect.sh` regenerates `releases/`. It requires Helm, curl, jq and network access.
 - `lab/collect.lock` pins chart archives and indexes by digest. Manifests and configs are verified against the digests that reference them. A mismatch stops the script and preserves the existing output.
+
+Other behaviors, such as several workload kinds, init containers and unassessed images, are tested with small releases that the tests write inline.
 
 ## Tasks
 
@@ -350,7 +350,7 @@ Tasks 1–7 are done. They delivered the command, the comparison, the reports, `
 9. **Readers.** Done. Read the security context fields and the [image blobs](spec/inputs.md#image-blobs). Extend the release schema. A digest mismatch, malformed blob or invalid field exits 3.
 10. **Resolver.** Done. Produce the security context and image user facts, with boolean and integer fact types. Cover rows 1–5 and 8–10, every supported workload kind and init containers.
 11. **Rule and reports.** Done. Add the Rego rule for rows 6, 7 and 11–14, and the terminal block. Match every outcome and exit code in `testdata/nonroot/cases.json`. Add the expected reports.
-12. **Cleanup.** Move the remaining tests from `testdata/mvp` to the non-root cases or inline inputs. Then remove `testdata/mvp`, its part of `lab/collect.sh` and the platform cases in the docs. `oci.platform` and its rule tests stay. Coverage does not drop.
+12. **Cleanup.** Done. Move the remaining tests to the non-root cases or inline inputs. Then remove the old platform fixtures, their part of `lab/collect.sh` and the platform cases in the docs. `oci.platform` and its rule tests stay. Coverage does not drop.
 13. **Boundaries.** Run the boundary tests on the non-root cases. Automate exit 3 for a corrupted image blob.
 14. **Lab.** Run the [lab protocol](testing/lab.md) on ARM64.
 

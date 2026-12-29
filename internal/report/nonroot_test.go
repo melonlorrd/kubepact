@@ -271,35 +271,12 @@ func TestNonrootBlockForAbsentContainer(t *testing.T) {
 	}
 }
 
-func firstNonrootDocBlock(t *testing.T) string {
-	t.Helper()
-	doc, err := os.ReadFile("../../docs/mvp.md")
-	if err != nil {
-		t.Fatal(err)
-	}
-	rest := string(doc)
-	for {
-		_, after, ok := strings.Cut(rest, "```text\n")
-		if !ok {
-			t.Fatal("no text block with kubelet.nonroot")
-		}
-		block, tail, ok := strings.Cut(after, "```")
-		if !ok {
-			t.Fatal("unterminated block")
-		}
-		if strings.Contains(block, "kubelet.nonroot") {
-			return strings.TrimSuffix(block, "\n")
-		}
-		rest = tail
-	}
-}
-
 func TestDocumentedNonrootBlock(t *testing.T) {
 	data, err := os.ReadFile("../../testdata/nonroot/reports/broken.txt")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := firstNonrootDocBlock(t); !strings.HasPrefix(string(data), want+"\n\n") {
+	if want := docBlock(t); !strings.HasPrefix(string(data), want+"\n\n") {
 		t.Errorf("broken report differs from docs/mvp.md:\n%s\nwant prefix:\n%s", data, want)
 	}
 }

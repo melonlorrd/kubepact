@@ -9,8 +9,6 @@ import (
 	"testing"
 )
 
-const nonroot = "../../testdata/nonroot"
-
 type rel struct {
 	t   *testing.T
 	dir string
@@ -85,8 +83,6 @@ func entry(arch, digest string) string {
 
 func userConfig(user string) string { return `{"config":{"User":"` + user + `"}}` }
 
-func amdProfile() string { return filepath.Join(fixtures, "profiles", "amd64.json") }
-
 func TestNonrootFixtures(t *testing.T) {
 	yes, uid := true, int64(1001)
 	tests := []struct {
@@ -103,7 +99,7 @@ func TestNonrootFixtures(t *testing.T) {
 	for _, tt := range tests {
 		for _, profile := range []string{"arm64", "amd64"} {
 			t.Run(tt.release+"/"+profile, func(t *testing.T) {
-				in, err := Read(filepath.Join(nonroot, "releases", tt.release), "", filepath.Join(nonroot, "profiles", profile+".json"))
+				in, err := Read(releasePath(tt.release), "", filepath.Join(fixtures, "profiles", profile+".json"))
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -134,28 +130,6 @@ func TestNonrootFixtures(t *testing.T) {
 					t.Errorf("%d matching entries", matched)
 				}
 			})
-		}
-	}
-}
-
-func TestMVPReleasesHaveNoImages(t *testing.T) {
-	for _, release := range []string{"92.22.0", "93.0.0", "93.0.0-repaired", "93.0.0-withheld"} {
-		for profile, arch := range map[string]string{"arm64": "arm64", "amd64": "amd64"} {
-			in, err := Read(releasePath(release), "", filepath.Join(fixtures, "profiles", profile+".json"))
-			if err != nil {
-				t.Fatal(err)
-			}
-			for ref, idx := range in.Candidate.Indexes {
-				for _, e := range idx.Entries {
-					want := Image{}
-					if e.Platform != nil && e.Platform.OS == "linux" && e.Platform.Architecture == arch {
-						want = Image{Status: ImageMissing}
-					}
-					if e.Image != want {
-						t.Errorf("%s %s %s %+v: image %+v, want %+v", release, profile, ref, e.Platform, e.Image, want)
-					}
-				}
-			}
 		}
 	}
 }
