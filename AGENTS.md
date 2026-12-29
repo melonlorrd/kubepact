@@ -1,6 +1,6 @@
 # KubePact agent reference
 
-KubePact is an offline checker for Kubernetes releases. Prose uses `KubePact`. The CLI is `kubepact`. The repository contains the design, the MVP fixtures, the model types and the schemas.
+KubePact is an offline checker for Kubernetes releases. Prose uses `KubePact`. The CLI is `kubepact`. [docs/mvp.md](docs/mvp.md#tasks) records which parts are implemented.
 
 ## Scope
 

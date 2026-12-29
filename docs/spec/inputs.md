@@ -83,6 +83,8 @@ The following complete manifest uses a layout and a placeholder digest. A mutabl
 
 The target owner supplies `site.json`. Each pool records the relevant platform and component versions. Site evidence can also describe admission, observed settings, restart plans, collection scope and timestamps.
 
+The MVP requires `"inventory": "complete"`. Without it, pools missing from the profile would go unnoticed.
+
 This illustrative profile assumes only the security context remains unchanged at admission. A file check may still need mount evidence and a precise runtime version.
 
 ```json
@@ -132,4 +134,6 @@ The application owner declares what the app needs. The resolver must establish w
 | Unfamiliar Kubernetes feature | Preserve object identity and list affected coverage gaps |
 | Workload inventory empty or unsupported | Incomplete coverage |
 
-All KubePact-owned JSON documents carry `apiVersion`. Examples illustrate the v1alpha1 design. The executable parser and schema validation are pending.
+All KubePact-owned JSON documents carry `apiVersion`. Examples illustrate the v1alpha1 design. The implemented readers accept only the [MVP](../mvp.md#scope) subset defined by the files in `schemas/`.
+
+Errors in rendered YAML name the document and the field path or line. They never contain input values.

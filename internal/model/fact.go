@@ -181,9 +181,11 @@ func (f *Fact) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+const maxNesting = 256
+
 func checkDuplicateKeys(data []byte) error {
 	dec := json.NewDecoder(bytes.NewReader(data))
-	if err := scanKeys(dec); err != nil {
+	if err := scanKeys(dec, 1); err != nil {
 		return err
 	}
 	if _, err := dec.Token(); err != io.EOF {
@@ -192,7 +194,7 @@ func checkDuplicateKeys(data []byte) error {
 	return nil
 }
 
-func scanKeys(dec *json.Decoder) error {
+func scanKeys(dec *json.Decoder, depth int) error {
 	tok, err := dec.Token()
 	if err != nil {
 		return err
@@ -201,9 +203,12 @@ func scanKeys(dec *json.Decoder) error {
 	if !ok {
 		return nil
 	}
+	if depth > maxNesting {
+		return fmt.Errorf("nesting exceeds %d levels", maxNesting)
+	}
 	if d == '[' {
 		for dec.More() {
-			if err := scanKeys(dec); err != nil {
+			if err := scanKeys(dec, depth+1); err != nil {
 				return err
 			}
 		}
@@ -221,7 +226,7 @@ func scanKeys(dec *json.Decoder) error {
 			return fmt.Errorf("duplicate key %q", key)
 		}
 		seen[key] = true
-		if err := scanKeys(dec); err != nil {
+		if err := scanKeys(dec, depth+1); err != nil {
 			return err
 		}
 	}

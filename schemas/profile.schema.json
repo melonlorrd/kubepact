@@ -3,7 +3,7 @@
   "title": "KubePact target profile (MVP)",
   "type": "object",
   "additionalProperties": false,
-  "required": ["apiVersion", "site", "revision", "pools"],
+  "required": ["apiVersion", "site", "revision", "inventory", "pools"],
   "properties": {
     "apiVersion": {"const": "kubepact.dev/v1alpha1"},
     "site": {"type": "string", "minLength": 1},

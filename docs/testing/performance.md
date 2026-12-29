@@ -32,8 +32,9 @@ flowchart LR
 | Resource | Proposed ceiling |
 |---|---|
 | Rendered input | 32 MiB per release |
-| YAML nesting | 256 levels |
-| Objects | 10,000 per run |
+| Release manifest, profile or index file | 32 MiB per file |
+| YAML and JSON nesting | 256 levels |
+| Objects | 10,000 per run, counted across candidate and baseline |
 | Expanded layer data | 1 GiB per image |
 | Layer entries | 250,000 per image |
 | Evaluation time | 60 seconds per check run |

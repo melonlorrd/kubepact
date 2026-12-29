@@ -11,6 +11,7 @@ import (
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
 
+	"github.com/melonlorrd/kubepact/internal/input"
 	"github.com/melonlorrd/kubepact/internal/model"
 )
 
@@ -248,8 +249,22 @@ func TestInvalidReports(t *testing.T) {
 	}
 }
 
+func releaseCopy(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	if err := os.CopyFS(dir, os.DirFS("../testdata/mvp/releases/93.0.0")); err != nil {
+		t.Fatal(err)
+	}
+	return dir
+}
+
 func TestInvalidReleases(t *testing.T) {
 	release := compile(t, "release.schema.json")
+	dir := releaseCopy(t)
+	profile := "../testdata/mvp/profiles/arm64.json"
+	if _, err := input.Read(dir, "", profile); err != nil {
+		t.Fatalf("reader rejects the unmodified release: %v", err)
+	}
 	base := func() map[string]any {
 		data, _ := os.ReadFile("../testdata/mvp/releases/93.0.0/release.json")
 		var m map[string]any
@@ -282,13 +297,28 @@ func TestInvalidReleases(t *testing.T) {
 		f(m)
 		data, _ := json.Marshal(m)
 		if err := validate(t, release, data); err == nil {
-			t.Errorf("%s: accepted", name)
+			t.Errorf("%s: schema accepted the release", name)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "release.json"), data, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := input.Read(dir, "", profile); err == nil {
+			t.Errorf("%s: reader accepted the release", name)
 		}
 	}
 }
 
 func TestInvalidProfiles(t *testing.T) {
 	profile := compile(t, "profile.schema.json")
+	dir := releaseCopy(t)
+	read := func(data []byte) error {
+		path := filepath.Join(t.TempDir(), "profile.json")
+		if err := os.WriteFile(path, data, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		_, err := input.Read(dir, "", path)
+		return err
+	}
 	base := func() map[string]any {
 		data, _ := os.ReadFile("../testdata/mvp/profiles/arm64.json")
 		var m map[string]any
@@ -298,15 +328,16 @@ func TestInvalidProfiles(t *testing.T) {
 		return m
 	}
 	tests := map[string]func(m map[string]any){
-		"apiVersion":       func(m map[string]any) { m["apiVersion"] = "v1" },
-		"missing site":     func(m map[string]any) { delete(m, "site") },
-		"missing revision": func(m map[string]any) { delete(m, "revision") },
-		"missing pools":    func(m map[string]any) { delete(m, "pools") },
-		"extra field":      func(m map[string]any) { m["extra"] = 1 },
-		"inventory":        func(m map[string]any) { m["inventory"] = "partial" },
-		"admission type":   func(m map[string]any) { m["admissionUnchanged"] = "image" },
-		"admission item":   func(m map[string]any) { m["admissionUnchanged"] = []any{1} },
-		"no pools":         func(m map[string]any) { m["pools"] = []any{} },
+		"apiVersion":        func(m map[string]any) { m["apiVersion"] = "v1" },
+		"missing site":      func(m map[string]any) { delete(m, "site") },
+		"missing revision":  func(m map[string]any) { delete(m, "revision") },
+		"missing pools":     func(m map[string]any) { delete(m, "pools") },
+		"extra field":       func(m map[string]any) { m["extra"] = 1 },
+		"inventory":         func(m map[string]any) { m["inventory"] = "partial" },
+		"missing inventory": func(m map[string]any) { delete(m, "inventory") },
+		"admission type":    func(m map[string]any) { m["admissionUnchanged"] = "image" },
+		"admission item":    func(m map[string]any) { m["admissionUnchanged"] = []any{1} },
+		"no pools":          func(m map[string]any) { m["pools"] = []any{} },
 		"two pools": func(m map[string]any) {
 			p := first(m["pools"])
 			m["pools"] = []any{p, p}
@@ -326,16 +357,21 @@ func TestInvalidProfiles(t *testing.T) {
 		f(m)
 		data, _ := json.Marshal(m)
 		if err := validate(t, profile, data); err == nil {
-			t.Errorf("%s: accepted", name)
+			t.Errorf("%s: schema accepted the profile", name)
+		}
+		if err := read(data); err == nil {
+			t.Errorf("%s: reader accepted the profile", name)
 		}
 	}
 	m := base()
-	delete(m, "inventory")
 	delete(m, "admissionUnchanged")
 	delete(first(m["pools"]), "kubelet")
 	delete(first(m["pools"]), "runtime")
 	data, _ := json.Marshal(m)
 	if err := validate(t, profile, data); err != nil {
 		t.Errorf("minimal profile: %v", err)
+	}
+	if err := read(data); err != nil {
+		t.Errorf("minimal profile: reader: %v", err)
 	}
 }

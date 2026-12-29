@@ -316,7 +316,6 @@ func encodeJSON(v any) ([]byte, error) {
 	return bytes.TrimSuffix(b.Bytes(), []byte("\n")), nil
 }
 
-// MarshalJSON validates the report.
 func Encode(r Report) ([]byte, error) {
 	var b bytes.Buffer
 	enc := json.NewEncoder(&b)
@@ -329,22 +328,30 @@ func Encode(r Report) ([]byte, error) {
 }
 
 func Decode(data []byte) (Report, error) {
-	if err := checkDuplicateKeys(data); err != nil {
-		return Report{}, err
-	}
-	if err := checkShape(data, reflect.TypeOf(Report{}), "report"); err != nil {
-		return Report{}, err
-	}
 	var r Report
-	dec := json.NewDecoder(bytes.NewReader(data))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&r); err != nil {
+	if err := DecodeStrict(data, &r); err != nil {
 		return Report{}, err
 	}
 	if err := r.Validate(); err != nil {
 		return Report{}, fmt.Errorf("invalid report: %w", err)
 	}
 	return r, nil
+}
+
+func DecodeStrict(data []byte, v any) error {
+	rv := reflect.ValueOf(v)
+	if rv.Kind() != reflect.Pointer || rv.IsNil() {
+		return errors.New("decode target must be a non-nil pointer")
+	}
+	if err := checkDuplicateKeys(data); err != nil {
+		return err
+	}
+	if err := checkShape(data, rv.Type().Elem(), "$"); err != nil {
+		return err
+	}
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.DisallowUnknownFields()
+	return dec.Decode(v)
 }
 
 var (

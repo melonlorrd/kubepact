@@ -1,6 +1,6 @@
 # MVP
 
-The MVP predicts one published upgrade failure from release artifacts, before rollout. This page defines its scope, contracts, tasks and acceptance criteria. The fixtures, model types and schemas exist. The checker and lab harness are not implemented.
+The MVP predicts one published upgrade failure from release artifacts, before rollout. This page defines its scope, contracts, tasks and acceptance criteria. The fixtures, model types, schemas, input readers and resolver exist. The command, policy rule, reports and lab harness are not implemented.
 
 ## Reference incident
 
@@ -76,7 +76,9 @@ Rows are evaluated in order for each container. The first match applies.
 | 8 | No entry matches | fail | `PLATFORM_MISSING` |
 
 - Attestation entries (`unknown/unknown`) are ignored.
-- `arm64` and `arm64/v8` are equivalent. An amd64 entry with a variant above `v1` is ambiguous.
+- `arm64` and `arm64/v8` are equivalent, as are `amd64` and `amd64/v1`. Any other variant of the pool architecture is ambiguous.
+- Row 3 applies when `spec.os`, the node selector or every required node affinity term excludes the pool. An unrecognized affinity operator counts as an exclusion.
+- Index lookup requires the exact image reference from the manifest.
 - Matching uses the platform in the index descriptor. The image config is not consulted. In this incident the configs name the correct architectures and the pull still fails.
 - Go resolves rows 1–5 and 7. Rego decides rows 6 and 8.
 
@@ -88,21 +90,24 @@ The operator starts further Pods with images that no Pod template in the chart c
 
 | Location | Example in this chart |
 |---|---|
-| Custom resource with an `image` field in its spec | `Prometheus`, `Alertmanager` |
+| Custom resource or unsupported built-in kind with an `image` string at any depth in its spec | `Prometheus`, `Alertmanager` |
 | Container argument whose value is an image reference | `--prometheus-config-reloader=quay.io/prometheus-operator/prometheus-config-reloader:v0.95.1` |
 
 The config reloader `v0.95.1` index has the same defect as the operator index. The MVP lists the reference as unassessed and does not predict its failure.
 
-An argument value is an image reference if it has a registry host, repository and tag or digest. The report contains only the matched reference, never the full argument.
+An argument value is the whole argument or the part after its last `=`. It is an image reference if it has a registry host, repository and tag or digest. A registry host contains a dot or port, or is `localhost`. The report contains only the matched reference, never the full argument.
 
 Each entry has a `subject`, a `location` and a `reference`:
 
 | Source | `subject` | `location` |
 |---|---|---|
 | Container argument | Container subject, such as `monitoring/Deployment/gateway/app/api` | `args` |
-| Custom resource | `namespace/Kind.group/name`, such as `monitoring/Prometheus.monitoring.coreos.com/kps-kube-prometheus-stack-prometheus` | Field path, such as `spec.image` |
+| Custom resource or unsupported kind | `namespace/Kind.group/name`, such as `monitoring/Prometheus.monitoring.coreos.com/kps-kube-prometheus-stack-prometheus` | Field path, such as `spec.image` |
 
-- The namespace of a custom resource is `_` when the manifest omits it. The render does not show whether the resource is cluster-scoped.
+- The namespace is `_` when the manifest omits it. The render does not show whether the resource is cluster-scoped.
+- The group of a core kind is `core`, such as `prod/ReplicationController.core/web`.
+- Arguments of workloads excluded by row 1 are not reported.
+- An image split across fields, such as `repository` and `tag`, is not reported. Each custom resource combines such fields in its own way.
 - The three-part form is valid only in `unassessed`, never in a result key.
 
 ## Report
@@ -217,6 +222,17 @@ The example shows one container of the `broken` case. Angle brackets mark values
 - `verdict` is present only when the disposition is `evaluated`. `value` is present only when the fact is `known`.
 - `results` describes the candidate. `changes` lists every key whose outcome differs from the baseline.
 - An outcome is the verdict of an evaluated result, otherwise its disposition. A key present in only one release has the outcome `absent` in the other.
+- Each result cites only the facts that decide it:
+
+  | Fact | Rows | State |
+  |---|---|---|
+  | `<release>/<subject>#helm.hook` | 1 | `known` |
+  | `profile#admissionUnchanged` | 2 | `known`, or `missing` when the profile omits the list |
+  | `<release>/<subject>#placement` | 3 | `unsupported` |
+  | `<release>/<subject>#image.platforms` | 4–8 | `missing` in row 4, `unsupported` in row 5 and in row 7 when an entry has no platform, otherwise `known` |
+  | `pool/<id>#platform` | 3–8 | `known` |
+
+- `<release>` is `baseline` or `candidate`. Platform lists omit attestations and write equivalent variants without the variant.
 - Platform lists are unique and sorted. Facts are sorted by ID and results by key.
 - Unassessed images count as unresolved required checks. [Exit codes](spec/reporting.md#exit-codes) defines the priority.
 
@@ -255,8 +271,8 @@ Tasks are sequential. Each ends with passing tests.
 
 1. **Fixtures.** Done. See [Fixtures](#fixtures).
 2. **Types.** Done. Create module `github.com/melonlorrd/kubepact`, the model types and the schemas. Validate the JSON example after filling its placeholders.
-3. **Readers.** Parse inputs, apply the relevant [input limits](testing/performance.md#input-limits) and verify index digests. Malformed input, duplicate keys, path escapes and digest mismatches exit 3.
-4. **Resolver.** Produce the facts and unassessed references. Cover every supported workload kind.
+3. **Readers.** Done. Parse inputs, apply the relevant [input limits](testing/performance.md#input-limits) and verify index digests. Malformed input, duplicate keys, path escapes and digest mismatches exit 3.
+4. **Resolver.** Done. Produce the facts and unassessed references. Cover every supported workload kind.
 5. **Rule.** Pin OPA `v1.23.3` and evaluate one prepared Rego v2 query. Cover every decision table row. Undefined or malformed output exits 3.
 6. **Comparison and reports.** Match every outcome and exit code in `cases.json` in both modes. Add the full expected reports to `testdata/mvp`. Shuffled input order produces identical output.
 7. **Boundaries.** Run with networking denied, a sentinel kubeconfig and Secret markers. The kubeconfig is never read and markers never appear in output.

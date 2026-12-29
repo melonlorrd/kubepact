@@ -433,3 +433,72 @@ func TestDecodeOptionalAndValues(t *testing.T) {
 		}
 	}
 }
+
+func TestDecodeStrict(t *testing.T) {
+	type inner struct {
+		N string   `json:"n"`
+		L []string `json:"l,omitempty"`
+	}
+	type doc struct {
+		A string  `json:"a"`
+		I inner   `json:"i"`
+		P []inner `json:"p"`
+	}
+	const good = `{"a":"x","i":{"n":"y"},"p":[{"n":"z","l":["q"]}]}`
+	tests := []struct{ name, in, want string }{
+		{"valid", good, ""},
+		{"duplicate key", `{"a":"x","a":"y","i":{"n":"y"},"p":[]}`, "duplicate key"},
+		{"nested duplicate key", `{"a":"x","i":{"n":"y","n":"y"},"p":[]}`, "duplicate key"},
+		{"unknown field", `{"a":"x","i":{"n":"y"},"p":[],"b":1}`, "unknown field"},
+		{"wrong case", `{"A":"x","i":{"n":"y"},"p":[]}`, "missing required field"},
+		{"missing field", `{"a":"x","p":[]}`, `missing required field "i"`},
+		{"missing nested field", `{"a":"x","i":{},"p":[]}`, `$.i`},
+		{"null", `{"a":null,"i":{"n":"y"},"p":[]}`, "null"},
+		{"null element", `{"a":"x","i":{"n":"y"},"p":[null]}`, "null"},
+		{"empty optional", `{"a":"x","i":{"n":"y","l":""},"p":[]}`, "empty"},
+		{"null optional", `{"a":"x","i":{"n":"y","l":null},"p":[]}`, "null"},
+		{"trailing", good + " 1", "trailing"},
+		{"wrong type", `{"a":1,"i":{"n":"y"},"p":[]}`, "cannot unmarshal"},
+	}
+	for _, tt := range tests {
+		var d doc
+		err := DecodeStrict([]byte(tt.in), &d)
+		if tt.want == "" {
+			if err != nil || d.A != "x" || d.I.N != "y" {
+				t.Errorf("%s: %v %+v", tt.name, err, d)
+			}
+			continue
+		}
+		if err == nil || !strings.Contains(err.Error(), tt.want) {
+			t.Errorf("%s: error = %v, want %q", tt.name, err, tt.want)
+		}
+	}
+	var d doc
+	if err := DecodeStrict([]byte(good), d); err == nil {
+		t.Error("non-pointer target accepted")
+	}
+	if err := DecodeStrict([]byte(good), (*doc)(nil)); err == nil {
+		t.Error("nil target accepted")
+	}
+}
+
+func TestDecodeStrictNesting(t *testing.T) {
+	nest := func(n int) []byte {
+		return []byte(strings.Repeat("[", n) + strings.Repeat("]", n))
+	}
+	var v any
+	if err := DecodeStrict(nest(maxNesting), &v); err != nil {
+		t.Errorf("%d levels: %v", maxNesting, err)
+	}
+	if err := DecodeStrict(nest(maxNesting+1), &v); err == nil || !strings.Contains(err.Error(), "nesting") {
+		t.Errorf("%d levels: %v", maxNesting+1, err)
+	}
+	objects := strings.Repeat(`{"a":`, maxNesting+1) + "1" + strings.Repeat("}", maxNesting+1)
+	if err := DecodeStrict([]byte(objects), &v); err == nil {
+		t.Error("deep objects accepted")
+	}
+	hostile := []byte(strings.Repeat("[", 8<<20))
+	if err := DecodeStrict(hostile, &v); err == nil || !strings.Contains(err.Error(), "nesting") {
+		t.Errorf("8 MiB of brackets: %v", err)
+	}
+}
