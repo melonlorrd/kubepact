@@ -36,6 +36,7 @@ These pages cover the full v1alpha1 design, including features outside the MVP.
 | [Decisions](background/decisions.md) | Tradeoffs and conditions for revisiting them |
 | [Roadmap](background/roadmap.md) | Candidate work after the MVP |
 | [Incidents](background/incidents.md) | Usefulness gate and public failure reports |
+| [Image availability proposal](background/image-scope.md) | Proposed scope change and its demand test |
 
 ## Maintenance
 
