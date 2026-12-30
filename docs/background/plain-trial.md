@@ -62,6 +62,6 @@ With evaluator `kubepact/0.3.1`, all 99 results equal the expectation.
 
 ## Not tested
 
-- Files from `helm get manifest` and `helm get hooks`
+- Files from `helm get manifest` and `helm get hooks` on a real cluster. A later test used stored releases on a [local stand-in](../guide.md#limits).
 - Values other than the defaults
 - Any prediction on a cluster

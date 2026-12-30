@@ -20,6 +20,7 @@ The `storage.continuity` check follows each claim mounted by the baseline and re
 
 ## Documentation
 
+- [Check a Helm upgrade](docs/guide.md): step by step
 - [MVP](docs/mvp.md): scope, contracts, tasks and exit criteria
 - [Documentation index](docs/README.md): specification, testing and background
 - [AGENTS.md](AGENTS.md): reference for coding agents
