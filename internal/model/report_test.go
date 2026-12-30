@@ -520,6 +520,20 @@ func TestReasonCodeBelongsToOneOutcome(t *testing.T) {
 		ReasonImageUnselected: OutcomeUnknown, ReasonImageUserRoot: OutcomeFail, ReasonImageUserNamed: OutcomeFail,
 		ReasonImageUserInvalid: OutcomeFail, ReasonStorageKept: OutcomePass, ReasonStoragePathChanged: OutcomeUnknown,
 		ReasonStorageFolderUnresolved: OutcomeUnknown, ReasonStorageFolderChanged: OutcomeFail, ReasonStorageUnused: OutcomeFail,
+		ReasonStorageOrdinalsUnresolved: OutcomeUnknown,
+		ReasonServiceCompatible:         OutcomePass,
+		ReasonServiceTransitionGap:      OutcomeUnknown,
+		ReasonServiceBackendLost:        OutcomeFail,
+		ReasonServiceUnresolved:         OutcomeUnknown,
+		ReasonHookReady:                 OutcomePass,
+		ReasonHookTooLate:               OutcomeFail,
+		ReasonHookUnresolved:            OutcomeUnknown,
+		ReasonSelectorStable:            OutcomePass,
+		ReasonSelectorImmutable:         OutcomeFail,
+		ReasonSelectorUnresolved:        OutcomeUnknown,
+		ReasonConfigRefreshed:           OutcomePass,
+		ReasonConfigStale:               OutcomeUnknown,
+		ReasonConfigUnresolved:          OutcomeUnknown,
 	}
 	if len(want) != len(reasonNames) {
 		t.Fatalf("table lists %d codes, want %d", len(want), len(reasonNames))

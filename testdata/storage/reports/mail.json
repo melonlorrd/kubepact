@@ -1,7 +1,7 @@
 {
   "apiVersion": "kubepact.dev/v1alpha1",
   "run": {
-    "evaluatorID": "kubepact/0.4.1 opa/1.23.3",
+    "evaluatorID": "kubepact/0.5.0 opa/1.23.3",
     "releaseID": "mail-5.2.1",
     "baselineID": "mail-3.6.1",
     "profileID": "lab-arm64",
@@ -31,7 +31,7 @@
       "id": "baseline/apps/StatefulSet/app-mail/app/mail#storage[/var/spool/postfix].claim",
       "type": "string",
       "state": "known",
-      "value": "app-mail-app-mail-*",
+      "value": "app-mail-app-mail-0",
       "origin": "rendered.yaml#apps/StatefulSet/app-mail"
     },
     {
@@ -60,7 +60,7 @@
       "origin": "rendered.yaml#apps/StatefulSet/app-mail"
     },
     {
-      "id": "candidate/apps/app-mail-app-mail-*#found[/var/spool/postfix]",
+      "id": "candidate/apps/app-mail-app-mail-0#found[/var/spool/postfix]",
       "type": "string list",
       "state": "known",
       "value": [
@@ -69,7 +69,7 @@
       "origin": "rendered.yaml"
     },
     {
-      "id": "candidate/apps/app-mail-app-mail-*#mounts",
+      "id": "candidate/apps/app-mail-app-mail-0#mounts",
       "type": "string list",
       "state": "known",
       "value": [
@@ -100,8 +100,8 @@
         "baseline/apps/StatefulSet/app-mail/app/mail#storage[/var/spool/postfix].claim",
         "baseline/apps/StatefulSet/app-mail/app/mail#storage[/var/spool/postfix].folder",
         "candidate/apps/StatefulSet/app-mail/app/mail#present",
-        "candidate/apps/app-mail-app-mail-*#found[/var/spool/postfix]",
-        "candidate/apps/app-mail-app-mail-*#mounts"
+        "candidate/apps/app-mail-app-mail-0#found[/var/spool/postfix]",
+        "candidate/apps/app-mail-app-mail-0#mounts"
       ],
       "blockingPrerequisites": []
     },

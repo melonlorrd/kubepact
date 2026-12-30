@@ -176,7 +176,21 @@
             "STORAGE_PATH_CHANGED",
             "STORAGE_FOLDER_UNRESOLVED",
             "STORAGE_FOLDER_CHANGED",
-            "STORAGE_UNUSED"
+            "STORAGE_UNUSED",
+            "STORAGE_ORDINALS_UNRESOLVED",
+            "SERVICE_COMPATIBLE",
+            "SERVICE_TRANSITION_GAP",
+            "SERVICE_BACKEND_LOST",
+            "SERVICE_UNRESOLVED",
+            "HOOK_READY",
+            "HOOK_TOO_LATE",
+            "HOOK_UNRESOLVED",
+            "SELECTOR_STABLE",
+            "SELECTOR_IMMUTABLE",
+            "SELECTOR_UNRESOLVED",
+            "CONFIG_REFRESHED",
+            "CONFIG_STALE",
+            "CONFIG_UNRESOLVED"
           ]
         },
         "evidenceRefs": {"type": "array", "items": {"type": "string", "minLength": 1}},

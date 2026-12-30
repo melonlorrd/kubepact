@@ -2,7 +2,7 @@ FAIL   storage.continuity   apps/StatefulSet/app-mail/app/mail
        fail            STORAGE_FOLDER_CHANGED
 
        Path           /var/spool/postfix
-       Baseline       claim app-mail-app-mail-*
+       Baseline       claim app-mail-app-mail-0
                       folder /
        Candidate      apps/StatefulSet/app-mail/app/mail
                       /var/spool/postfix, folder /spool

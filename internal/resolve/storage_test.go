@@ -343,53 +343,17 @@ func TestStorageFoundPerContainer(t *testing.T) {
 	}
 }
 
-func TestStorageSameClaim(t *testing.T) {
-	tests := []struct {
-		a, b string
-		want bool
+func TestClaimRange(t *testing.T) {
+	for _, c := range []struct {
+		name, prefix string
+		lo, hi       int64
 	}{
-		{"data", "data", true},
-		{"data", "other", false},
-		{"data-app-*", "data-app-0", true},
-		{"data-app-0", "data-app-*", true},
-		{"data-app-*", "data-app-10", true},
-		{"data-app-*", "data-app-123", true},
-		{"data-app-*", "data-app-01", false},
-		{"data-app-*", "data-app-x", false},
-		{"data-app-*", "data-app-", false},
-		{"data-app-*", "data-app--1", false},
-		{"data-app-*", "data-app-1x", false},
-		{"data-app-*", "data-app", false},
-		{"data-app-*", "data-apps-0", false},
-		{"data-app-*", "other-app-0", false},
-		{"data-app-*", "data-app-*", true},
-		{"data-app-*", "data-app-1-*", false},
-		{"data-app-*", "data-app-1-2", false},
-	}
-	for _, tc := range tests {
-		if got := sameClaim(tc.a, tc.b); got != tc.want {
-			t.Errorf("sameClaim(%q, %q) = %v, want %v", tc.a, tc.b, got, tc.want)
+		{"data-app-0", "data-app", 0, 1}, {"data-app-01", "data-app-01#", 0, 1}, {"data-app-[1:4]", "data-app", 1, 4}, {"data-app-1-2", "data-app-1", 2, 3},
+	} {
+		prefix, lo, hi := claimRange(c.name)
+		if prefix != c.prefix || lo != c.lo || hi != c.hi {
+			t.Fatal(c.name, prefix, lo, hi)
 		}
-		if got := sameClaim(tc.b, tc.a); got != tc.want {
-			t.Errorf("sameClaim(%q, %q) = %v, want %v", tc.b, tc.a, got, tc.want)
-		}
-	}
-}
-
-func TestStorageTemplateAndDirectClaims(t *testing.T) {
-	for _, tc := range []struct{ baseline, candidate string }{{"data-web-*", "data-web-0"}, {"data-web-0", "data-web-*"}} {
-		t.Run(tc.baseline+" to "+tc.candidate, func(t *testing.T) {
-			c := storageOne(t, simple([]input.Mount{mount("/data", tc.baseline, "/")}, []input.Mount{mount("/data", tc.candidate, "/")}))
-			for _, f := range c.Evidence {
-				if strings.HasSuffix(f.ID(), "#mounts") {
-					mustEqual(t, f.ID(), "candidate/ns/"+tc.baseline+"#mounts")
-					list, ok := f.List()
-					if !ok || !slices.Equal(list, []string{entry("c", "/data", "/")}) {
-						t.Fatalf("mounts = %v", list)
-					}
-				}
-			}
-		})
 	}
 }
 

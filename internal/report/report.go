@@ -12,7 +12,7 @@ import (
 	"github.com/melonlorrd/kubepact/internal/resolve"
 )
 
-var EvaluatorID = "kubepact/0.4.1 opa/" + version.Version
+var EvaluatorID = "kubepact/0.5.0 opa/" + version.Version
 
 func Build(in input.Inputs, asOf time.Time, res resolve.Resolution, results []model.Result, changes []model.Change, strict bool) (model.Report, error) {
 	run := model.Run{
@@ -34,6 +34,9 @@ func Build(in input.Inputs, asOf time.Time, res resolve.Resolution, results []mo
 		run.Assumptions = append(run.Assumptions, "admissionUnchanged:volumes")
 	}
 	run.Assumptions = append(run.Assumptions, "tagsResolveToSuppliedDigests")
+	if in.Candidate.Inventory != nil {
+		run.Assumptions = append(run.Assumptions, "renderedHelmUpgrade")
+	}
 	if in.Candidate.RepeatedKeys || (in.Baseline != nil && in.Baseline.RepeatedKeys) {
 		run.Assumptions = append(run.Assumptions, "repeatedKeysUseLastValue")
 	}
@@ -43,6 +46,12 @@ func Build(in input.Inputs, asOf time.Time, res resolve.Resolution, results []mo
 		changes = nil
 	}
 
+	baselineGap := in.Baseline != nil && in.Baseline.Manifests != "" && !slices.ContainsFunc(res.Baseline, func(c resolve.Container) bool {
+		return c.Decision == nil || c.Decision.Disposition == model.DispositionEvaluated
+	})
+	if baselineGap {
+		run.Assumptions = append(run.Assumptions, "baselineHasNoApplicableWorkloads")
+	}
 	r := model.Report{
 		APIVersion: model.APIVersion,
 		Run:        run,
@@ -76,7 +85,7 @@ func Build(in input.Inputs, asOf time.Time, res resolve.Resolution, results []mo
 	switch {
 	case cv.Fail > 0:
 		r.Gate.ExitCode = 1
-	case strict && (cv.Unknown > 0 || cv.Blocked > 0 || len(cv.Unassessed) > 0 || !evaluated):
+	case strict && (cv.Unknown > 0 || cv.Blocked > 0 || len(cv.Unassessed) > 0 || !evaluated || baselineGap):
 		r.Gate.ExitCode = 2
 	}
 	return r, r.Validate()

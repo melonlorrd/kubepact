@@ -141,20 +141,20 @@ func TestStorageParentThroughResolver(t *testing.T) {
 		want      storageWant
 	}{
 		{"openldap shape",
-			map[string][]mountSpec{"c": {{"/var/lib/ldap", "data-web-*", "/data"}}},
-			map[string][]mountSpec{"c": {{"/bitnami/openldap", "data-web-*", "/"}}}, moved},
+			map[string][]mountSpec{"c": {{"/var/lib/ldap", "data-web-0", "/data"}}},
+			map[string][]mountSpec{"c": {{"/bitnami/openldap", "data-web-0", "/"}}}, moved},
 		{"subPath removed, same path kept",
-			map[string][]mountSpec{"c": {{"/var/lib/mysql", "data-web-*", "/data"}}},
-			map[string][]mountSpec{"c": {{"/var/lib/mysql", "data-web-*", "/"}}}, changed},
+			map[string][]mountSpec{"c": {{"/var/lib/mysql", "data-web-0", "/data"}}},
+			map[string][]mountSpec{"c": {{"/var/lib/mysql", "data-web-0", "/"}}}, changed},
 		{"parent mounted by a sidecar only, container keeps nothing",
-			map[string][]mountSpec{"c": {{"/var/lib/ldap", "data-web-*", "/data"}}},
-			map[string][]mountSpec{"c": nil, "side": {{"/bitnami/openldap", "data-web-*", "/"}}}, moved},
+			map[string][]mountSpec{"c": {{"/var/lib/ldap", "data-web-0", "/data"}}},
+			map[string][]mountSpec{"c": nil, "side": {{"/bitnami/openldap", "data-web-0", "/"}}}, moved},
 		{"parent mount with a space in the baseline folder",
-			map[string][]mountSpec{"c": {{"/var/lib/ldap", "data-web-*", "/my data/sub"}}},
-			map[string][]mountSpec{"c": {{"/other", "data-web-*", "/my data"}}}, moved},
+			map[string][]mountSpec{"c": {{"/var/lib/ldap", "data-web-0", "/my data/sub"}}},
+			map[string][]mountSpec{"c": {{"/other", "data-web-0", "/my data"}}}, moved},
 		{"prefix trap",
-			map[string][]mountSpec{"c": {{"/var/lib/ldap", "data-web-*", "/database"}}},
-			map[string][]mountSpec{"c": {{"/other", "data-web-*", "/data"}}}, changed},
+			map[string][]mountSpec{"c": {{"/var/lib/ldap", "data-web-0", "/database"}}},
+			map[string][]mountSpec{"c": {{"/other", "data-web-0", "/data"}}}, changed},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

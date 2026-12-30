@@ -90,7 +90,7 @@ func TestStorageRows(t *testing.T) {
 		want      storageWant
 	}{
 		{"row 4 same container keeps the folder", map[string][]mountSpec{"c": {data}}, kept},
-		{"row 5 other container keeps the folder", map[string][]mountSpec{"d": {data}}, kept},
+		{"row 5 other container keeps the folder", map[string][]mountSpec{"d": {data}}, moved},
 		{"row 6 other path", map[string][]mountSpec{"c": {{"/other", "data", "/sub"}}}, moved},
 		{"row 6 other container, container exists", map[string][]mountSpec{"c": nil, "d": {data}}, moved},
 		{"row 7 subPathExpr", map[string][]mountSpec{"c": {{"/data", "data", ""}}}, unmatched},
@@ -132,10 +132,10 @@ func TestStorageTemplateClaims(t *testing.T) {
 		baseline, candidate string
 		want                storageWant
 	}{
-		{"data-web-*", "data-web-0", kept},
-		{"data-web-0", "data-web-*", kept},
-		{"data-web-*", "data-web-01", unused},
-		{"data-web-*", "data-other-0", unused},
+		{"data-web-0", "data-web-0", kept},
+		{"data-web-[0:2]", "data-web-[1:3]", storageWant{model.VerdictUnknown, model.ReasonStorageOrdinalsUnresolved}},
+		{"data-web-0", "data-web-01", unused},
+		{"data-web-0", "data-other-0", unused},
 	}
 	for _, tc := range tests {
 		t.Run(tc.baseline+" "+tc.candidate, func(t *testing.T) {
@@ -162,8 +162,8 @@ func TestStorageRowPrecedence(t *testing.T) {
 	}{
 		{"4 before 6", map[string][]mountSpec{"c": {data}, "d": {elsewhere}}, kept},
 		{"4 before 7", map[string][]mountSpec{"c": {data, expr}}, kept},
-		{"5 before 6", map[string][]mountSpec{"d": {data}, "e": {elsewhere}}, kept},
-		{"5 before 7", map[string][]mountSpec{"d": {data}, "e": {expr}}, kept},
+		{"5 before 6", map[string][]mountSpec{"d": {data}, "e": {elsewhere}}, moved},
+		{"5 before 7", map[string][]mountSpec{"d": {data}, "e": {expr}}, moved},
 		{"6 before 7", map[string][]mountSpec{"c": {elsewhere, expr}}, moved},
 		{"6 before 8", map[string][]mountSpec{"c": {elsewhere, wrong}}, moved},
 		{"7 before 8", map[string][]mountSpec{"c": {expr, wrong}}, unmatched},

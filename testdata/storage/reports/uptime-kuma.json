@@ -1,7 +1,7 @@
 {
   "apiVersion": "kubepact.dev/v1alpha1",
   "run": {
-    "evaluatorID": "kubepact/0.4.1 opa/1.23.3",
+    "evaluatorID": "kubepact/0.5.0 opa/1.23.3",
     "releaseID": "uptime-kuma-4.0.0",
     "baselineID": "uptime-kuma-3.0.0",
     "profileID": "lab-arm64",
@@ -82,7 +82,7 @@
       "id": "baseline/apps/StatefulSet/app-mariadb/app/mariadb#storage[/bitnami/mariadb].claim",
       "type": "string",
       "state": "known",
-      "value": "data-app-mariadb-*",
+      "value": "data-app-mariadb-0",
       "origin": "rendered.yaml#apps/StatefulSet/app-mariadb"
     },
     {
@@ -162,13 +162,13 @@
       "origin": "rendered.yaml"
     },
     {
-      "id": "candidate/apps/data-app-mariadb-*#found[/bitnami/mariadb]",
+      "id": "candidate/apps/data-app-mariadb-0#found[/bitnami/mariadb]",
       "type": "string list",
       "state": "absent",
       "origin": "rendered.yaml"
     },
     {
-      "id": "candidate/apps/data-app-mariadb-*#mounts",
+      "id": "candidate/apps/data-app-mariadb-0#mounts",
       "type": "string list",
       "state": "absent",
       "origin": "rendered.yaml"
@@ -273,8 +273,8 @@
         "baseline/apps/StatefulSet/app-mariadb/app/mariadb#storage[/bitnami/mariadb].claim",
         "baseline/apps/StatefulSet/app-mariadb/app/mariadb#storage[/bitnami/mariadb].folder",
         "candidate/apps/StatefulSet/app-mariadb/app/mariadb#present",
-        "candidate/apps/data-app-mariadb-*#found[/bitnami/mariadb]",
-        "candidate/apps/data-app-mariadb-*#mounts"
+        "candidate/apps/data-app-mariadb-0#found[/bitnami/mariadb]",
+        "candidate/apps/data-app-mariadb-0#mounts"
       ],
       "blockingPrerequisites": []
     }

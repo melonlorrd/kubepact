@@ -89,7 +89,7 @@ mounted_unresolved if {
 mounted if some _ in input.mounts.value
 
 outcome := ["pass", "STORAGE_KEPT"] if kept_by_same_container
-else := ["pass", "STORAGE_KEPT"] if kept_by_other_container
+else := ["unknown", "STORAGE_PATH_CHANGED"] if kept_by_other_container
 else := ["unknown", "STORAGE_PATH_CHANGED"] if path_changed
 else := ["unknown", "STORAGE_FOLDER_UNRESOLVED"] if mounted_unresolved
 else := ["fail", "STORAGE_FOLDER_CHANGED"] if mounted

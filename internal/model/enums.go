@@ -74,6 +74,20 @@ const (
 	ReasonStorageFolderUnresolved
 	ReasonStorageFolderChanged
 	ReasonStorageUnused
+	ReasonStorageOrdinalsUnresolved
+	ReasonServiceCompatible
+	ReasonServiceTransitionGap
+	ReasonServiceBackendLost
+	ReasonServiceUnresolved
+	ReasonHookReady
+	ReasonHookTooLate
+	ReasonHookUnresolved
+	ReasonSelectorStable
+	ReasonSelectorImmutable
+	ReasonSelectorUnresolved
+	ReasonConfigRefreshed
+	ReasonConfigStale
+	ReasonConfigUnresolved
 )
 
 var reasonNames = []string{
@@ -82,6 +96,20 @@ var reasonNames = []string{
 	"NONROOT_NOT_REQUIRED", "RUNTIME_UNSUPPORTED", "RUN_AS_ROOT", "NONROOT_UID", "IMAGE_CONFIG_MISSING",
 	"IMAGE_UNSELECTED", "IMAGE_USER_ROOT", "IMAGE_USER_NAMED", "IMAGE_USER_INVALID",
 	"STORAGE_KEPT", "STORAGE_PATH_CHANGED", "STORAGE_FOLDER_UNRESOLVED", "STORAGE_FOLDER_CHANGED", "STORAGE_UNUSED",
+	"STORAGE_ORDINALS_UNRESOLVED",
+	"SERVICE_COMPATIBLE",
+	"SERVICE_TRANSITION_GAP",
+	"SERVICE_BACKEND_LOST",
+	"SERVICE_UNRESOLVED",
+	"HOOK_READY",
+	"HOOK_TOO_LATE",
+	"HOOK_UNRESOLVED",
+	"SELECTOR_STABLE",
+	"SELECTOR_IMMUTABLE",
+	"SELECTOR_UNRESOLVED",
+	"CONFIG_REFRESHED",
+	"CONFIG_STALE",
+	"CONFIG_UNRESOLVED",
 }
 
 func enumString(names []string, v int) string {

@@ -9,7 +9,7 @@ FAIL   storage.continuity   apps/StatefulSet/app-mariadb/app/mariadb
        fail            STORAGE_UNUSED
 
        Path           /bitnami/mariadb
-       Baseline       claim data-app-mariadb-*
+       Baseline       claim data-app-mariadb-0
                       folder /
        Candidate      claim not mounted
 

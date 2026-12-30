@@ -344,7 +344,7 @@ func TestNonrootRows(t *testing.T) {
 
 func TestNonrootKubeletAndRuntime(t *testing.T) {
 	for kubelet, supported := range map[string]bool{
-		"1.37": true, "1.37.0": true, "1.37.9": true, "1.370": false, "1.37.": true, "1.36.0": false,
+		"1.37": true, "1.37.0": true, "1.37.9": true, "1.370": false, "1.37.": false, "1.37.bad": false, "1.37.0+k3s1": true, "1.36.0": false,
 		"1.38.0": false, "v1.37.0": false, "": false,
 	} {
 		for runtime, ok := range map[string]bool{"containerd": true, "cri-o": false, "": false} {

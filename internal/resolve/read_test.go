@@ -49,7 +49,7 @@ func writeFile(t *testing.T, path, content string) {
 func readYAML(t *testing.T, rendered string) input.Inputs {
 	t.Helper()
 	dir := t.TempDir()
-	idx := `{"schemaVersion":2,"manifests":[{"platform":{"os":"linux","architecture":"arm64"}}]}`
+	idx := `{"schemaVersion":2,"manifests":[{"mediaType":"application/vnd.oci.image.manifest.v1+json","size":1,"digest":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","platform":{"os":"linux","architecture":"arm64"}}]}`
 	sum := sha256.Sum256([]byte(idx))
 	d := "sha256:" + hex.EncodeToString(sum[:])
 	writeFile(t, filepath.Join(dir, "rendered.yaml"), rendered)

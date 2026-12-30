@@ -47,14 +47,14 @@ The baseline is chart `0.24.1` with `runAsNonRoot: true` in every case. Outcomes
 
 | Included | Excluded |
 |---|---|
-| `kubelet.nonroot`, `oci.platform` and `storage.continuity` checks | All other checks |
+| `kubelet.nonroot`, `oci.platform` and `storage.continuity`, plus [upgrade checks](#upgrade-checks) | Other checks |
 | Baseline and candidate comparison | Stored reports as baselines |
 | Release directories and [plain files](#plain-files) | Chart rendering and standard input |
 | [Image data](#image-data) from public registries, collected by a separate program | Private registries and network access of the checker |
 | Pod, Deployment, StatefulSet, DaemonSet, Job and CronJob | Custom resource interpretation |
 | Regular and init containers | Injected and ephemeral containers |
 | One required Linux pool, amd64 or arm64 | Multiple pools and scheduling |
-| Image indexes, manifests and the user in image configs | Layers and passwd files |
+| Image indexes, manifests and the user and volume declarations in image configs | Layers and passwd files |
 | Kubelet 1.37 with containerd for `kubelet.nonroot` | Other kubelet versions and runtimes |
 | Terminal and JSON reports | Exceptions, contracts and external packs |
 | Claims mounted by regular containers, for `storage.continuity` | Other volume types and the content of volumes |
@@ -68,7 +68,7 @@ A `kubelet.nonroot` pass means that the kubelet non-root check accepts the conta
 
 ```sh
 kubepact check <candidate-dir|file> --baseline <dir|file> --profile <file> \
-  [--namespace <name>] [--images <dir>] [--format terminal|json] [--as-of <UTC time>] [--strict]
+  [--namespace <name>] [--images <dir>] [--upgrade] [--baseline-images <dir>] [--format terminal|json] [--as-of <UTC time>] [--strict]
 ```
 
 - `--profile` is required. `--baseline` is optional. Without it, the report contains no changes.
@@ -178,7 +178,7 @@ kubepact-images --profile <file> --out <new-dir> <file>...
 ### Images in the checker
 
 - `--images` names a directory in the [image directory format](spec/inputs.md#image-directory). It applies to plain files only. An empty value and the option without a plain file exit 3.
-- The candidate and the baseline share the directory, so a tag has the same digest in both. An image that was published again under the same tag between the two releases is not visible. The report lists `tagsResolveToSuppliedDigests`.
+- By default the candidate and the baseline share the directory, so a tag has the same digest in both. An image that was published again under the same tag between the two releases is not visible. The report lists `tagsResolveToSuppliedDigests`.
 - A reference that the directory does not contain is missing evidence. References that no file uses are ignored.
 - A malformed directory or a digest mismatch exits 3.
 - With complete image data, a plain file gives the same results as a release directory with the same objects and images.
@@ -257,7 +257,7 @@ It compares the two releases directly. It needs only their manifests and the pro
 
 | Term | Meaning |
 |---|---|
-| Claim | A PersistentVolumeClaim, identified by namespace and name. The claims of a StatefulSet template are written `<template>-<statefulset>-*`. A claim named directly with a number in place of `*` is the same claim. |
+| Claim | A PersistentVolumeClaim, identified by namespace and name. A StatefulSet template uses its start ordinal and replica count. Partial overlap and scaled-to-zero templates yield unknown. |
 | Folder | The part of the claim that a mount exposes: its `subPath`, or `/` when unset |
 | Persistent path | The mount path of a claim in a regular container of the baseline |
 | Found folder | The claim and folder that a path leads to in a container. The deepest mount that contains the path decides. A path below that mount adds the remaining directories to the folder. |
@@ -274,7 +274,7 @@ Rows are evaluated in order for each baseline container and persistent path. The
 | 2 | Profile does not list `volumes` in `admissionUnchanged` | unknown | `ADMISSION_UNRESOLVED` |
 | 3 | Baseline mount uses `subPathExpr` | unknown | `STORAGE_FOLDER_UNRESOLVED` |
 | 4 | The same container finds the same folder of the claim at the path | pass | `STORAGE_KEPT` |
-| 5 | The container does not exist in the candidate, and another container finds the same folder of the claim at the path | pass | `STORAGE_KEPT` |
+| 5 | The container does not exist in the candidate, and another container finds the same folder of the claim at the path | unknown | `STORAGE_PATH_CHANGED` |
 | 6 | The candidate mounts the same folder of the claim at another path or in another container, or it mounts a [parent folder](#mounted-parent-folders) | unknown | `STORAGE_PATH_CHANGED` |
 | 7 | The candidate mounts the claim with `subPathExpr` | unknown | `STORAGE_FOLDER_UNRESOLVED` |
 | 8 | The candidate mounts the claim, but not the folder | fail | `STORAGE_FOLDER_CHANGED` |
@@ -337,7 +337,7 @@ FAIL   storage.continuity   apps/StatefulSet/app-mail/app/mail
        fail            STORAGE_FOLDER_CHANGED
 
        Path           /var/spool/postfix
-       Baseline       claim app-mail-app-mail-*
+       Baseline       claim app-mail-app-mail-0
                       folder /
        Candidate      apps/StatefulSet/app-mail/app/mail
                       /var/spool/postfix, folder /spool
@@ -689,6 +689,24 @@ Task 32 resolves the [wrong failure](background/image-trial.md#mounted-parent-fo
 Task 8 requires Helm, curl, jq and network access. Tasks 9–13, 17–19, 22, 23, 25, 26, 28–30 and 32 require Go. Task 16 has the requirements of task 8. Tasks 14 and 20 require an Apple silicon Mac, Nix, Go, Helm, jq and network access. They use [vfkit-nix](https://github.com/melonlorrd/vfkit-nix) at a pinned commit. Task 14 runs `lab/run.sh` and task 20 runs `lab/storage.sh`. Tasks 24 and 31 require Go, Helm and network access and run nothing on a cluster.
 
 The boundary tests block networking with `sandbox-exec` on macOS and with user and network namespaces on Linux. They skip where neither is available.
+
+33. Harden image collection, reporting, storage identity, evidence validation, resource limits and lab scoring.
+34. Repeat the image trial on fresh releases. Record the sample separately from the original gates.
+35. Add upgrade checks for Helm hook dependencies, Service transitions, immutable Deployment selectors and stale ConfigMap consumers.
+36. Compare image volume declarations with PVC coverage.
+37. Compare independently captured image evidence and report rollback coverage.
+
+## Upgrade checks
+
+`--upgrade` requires a baseline. It selects a Helm upgrade and evaluates the rendered transition. Only ordinary workloads and upgrade hooks run in this model. Hooks do not establish persistent storage continuity. Pair results are separate from the two release snapshots. Unknown results affect enforcement only under strict mode.
+
+- Check required Secret and ConfigMap inputs of pre-upgrade Jobs against the baseline and earlier weighted hooks.
+- Evaluate the four Service and Pod template combinations, including selector and named port resolution. A match describes rendered routing, without predicting readiness.
+- Check in-place Deployment selector changes and changes to ConfigMaps used through environment variables or subPath without a template change.
+- Compare declared image volumes and the mounts covering them. An image declaration is a hint about a data directory. The application may write elsewhere.
+- Allow an independent plain baseline snapshot via `--baseline-images`. Compare historical digests with evidence collected for the same references today. Missing current evidence cannot prove deletion. Rollback checks concern image evidence only.
+
+For task 34, use fresh adjacent stable pairs of podinfo and metrics-server, the OpenLDAP regression and both published positive controls from the image trial. Report collection failures and inspect failed predictions. This smaller repeat cannot replace the original 33-pair gate.
 
 ## Exit criteria
 

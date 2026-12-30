@@ -162,7 +162,7 @@ func TestStorageParentFolderCommand(t *testing.T) {
 			baseline: statefulSetWithMount("/var/lib/ldap", "data"), candidate: statefulSetWithMount("/bitnami/openldap", ""),
 			code: 0, strictCode: 2,
 			wantBlock: []string{"WARN   storage.continuity   apps/StatefulSet/ldap/app/ldap", "STORAGE_PATH_CHANGED",
-				"Path           /var/lib/ldap", "claim data-ldap-*", "folder /data", "/bitnami/openldap, folder /"},
+				"Path           /var/lib/ldap", "claim data-ldap-0", "folder /data", "/bitnami/openldap, folder /"},
 		},
 		{
 			name:     "subPath removed",

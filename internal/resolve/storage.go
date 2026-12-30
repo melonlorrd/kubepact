@@ -5,6 +5,7 @@ import (
 	"path"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/melonlorrd/kubepact/internal/input"
@@ -88,7 +89,10 @@ func unescapeEntry(s string) (string, error) {
 type storageResolver struct {
 	*resolver
 	candidate       input.Release
-	counted         []input.Container
+	subjects        map[model.Subject]bool
+	byClaim         map[string][]input.Container
+	claims          map[string]map[string]bool
+	remaining       int
 	volumesAdmitted bool
 }
 
@@ -97,9 +101,29 @@ func (r *resolver) storage(in input.Inputs) ([]Container, error) {
 	if err != nil {
 		return nil, fmt.Errorf("candidate: %w", err)
 	}
-	s := storageResolver{r, in.Candidate, counted, slices.Contains(in.Profile.AdmissionUnchanged, "volumes")}
+	s := storageResolver{resolver: r, candidate: in.Candidate, subjects: map[model.Subject]bool{}, byClaim: map[string][]input.Container{}, claims: map[string]map[string]bool{}, remaining: 250000, volumesAdmitted: slices.Contains(in.Profile.AdmissionUnchanged, "volumes")}
+	for _, c := range counted {
+		s.subjects[c.Subject] = true
+		ns := c.Subject.Namespace + "/"
+		seen := map[string]bool{}
+		for _, m := range c.Mounts {
+			if m.Claim == "" || seen[m.Claim] {
+				continue
+			}
+			seen[m.Claim] = true
+			s.byClaim[ns+m.Claim] = append(s.byClaim[ns+m.Claim], c)
+			prefix, _, _ := claimRange(m.Claim)
+			if s.claims[ns+prefix] == nil {
+				s.claims[ns+prefix] = map[string]bool{}
+			}
+			s.claims[ns+prefix][m.Claim] = true
+		}
+	}
 	var out []Container
 	for _, w := range in.Baseline.Workloads {
+		if in.Baseline.Inventory != nil && w.Hook != "" {
+			continue
+		}
 		for _, c := range w.Containers {
 			if err := c.Subject.Validate(); err != nil {
 				return nil, fmt.Errorf("baseline: %w", err)
@@ -126,6 +150,9 @@ func (r *resolver) storage(in input.Inputs) ([]Container, error) {
 func countedContainers(rel input.Release) ([]input.Container, error) {
 	var out []input.Container
 	for _, w := range rel.Workloads {
+		if rel.Inventory != nil && w.Hook != "" {
+			continue
+		}
 		for _, c := range w.Containers {
 			if err := c.Subject.Validate(); err != nil {
 				return nil, err
@@ -138,7 +165,7 @@ func countedContainers(rel input.Release) ([]input.Container, error) {
 	return out, nil
 }
 
-func (s storageResolver) mount(t target, m input.Mount) (Container, error) {
+func (s *storageResolver) mount(t target, m input.Mount) (Container, error) {
 	out := s.container(t, StorageAssertion)
 	out.Key.Pool, out.Key.Requirement = "_", m.Path
 	manifest := t.manifest()
@@ -165,31 +192,51 @@ func (s storageResolver) mount(t target, m input.Mount) (Container, error) {
 
 	origin := s.candidate.Manifests
 	subject := t.c.Subject
-	present, err := model.NewBool("candidate/"+subject.String()+"#present", s.present(subject), origin)
+	present, err := model.NewBool("candidate/"+subject.String()+"#present", s.subjects[subject], origin)
 	if err != nil {
 		return Container{}, err
 	}
 	claimID := "candidate/" + subject.Namespace + "/" + m.Claim
-	mounts, err := entriesFact(claimID+"#mounts", s.mounts(subject.Namespace, m.Claim), origin)
+	ns := subject.Namespace + "/"
+	prefix, lo, hi := claimRange(m.Claim)
+	partial := lo == hi
+	var overlaps []string
+	for other := range s.claims[ns+prefix] {
+		s.remaining--
+		if s.remaining < 0 {
+			return Container{}, fmt.Errorf("storage comparison limit exceeded")
+		}
+		_, a, b := claimRange(other)
+		if other != m.Claim && (a == b || (lo < b && a < hi)) {
+			partial = true
+			overlaps = append(overlaps, other)
+		}
+	}
+	if partial {
+		slices.Sort(overlaps)
+		ranges, err := entriesFact(claimID+"#overlap", overlaps, origin)
+		return s.finish(out, unknown(model.ReasonStorageOrdinalsUnresolved), err, claim, folder, ranges)
+	}
+	consumers := s.byClaim[ns+m.Claim]
+	for _, consumer := range consumers {
+		s.remaining -= len(consumer.Mounts)
+	}
+	if s.remaining < 0 {
+		return Container{}, fmt.Errorf("storage comparison limit exceeded")
+	}
+	mounts, err := entriesFact(claimID+"#mounts", mountsAtClaim(consumers, m.Claim), origin)
 	if err != nil {
 		return Container{}, err
 	}
-	found, err := entriesFact(claimID+"#found["+m.Path+"]", s.found(subject.Namespace, m.Claim, m.Path), origin)
+	found, err := entriesFact(claimID+"#found["+m.Path+"]", foundAtPath(consumers, m.Claim, m.Path), origin)
 	return s.finish(out, nil, err, claim, folder, present, mounts, found)
 }
 
-func (s storageResolver) present(subject model.Subject) bool {
-	return slices.ContainsFunc(s.counted, func(c input.Container) bool { return c.Subject == subject })
-}
-
-func (s storageResolver) mounts(namespace, claim string) []string {
+func mountsAtClaim(consumers []input.Container, claim string) []string {
 	var out []string
-	for _, c := range s.counted {
-		if c.Subject.Namespace != namespace {
-			continue
-		}
+	for _, c := range consumers {
 		for _, m := range c.Mounts {
-			if m.Claim != "" && sameClaim(claim, m.Claim) {
+			if m.Claim != "" && claim == m.Claim {
 				out = append(out, StorageMount{c.Subject, m.Path, m.Folder}.Entry())
 			}
 		}
@@ -197,19 +244,16 @@ func (s storageResolver) mounts(namespace, claim string) []string {
 	return out
 }
 
-func (s storageResolver) found(namespace, claim, persistent string) []string {
+func foundAtPath(consumers []input.Container, claim, persistent string) []string {
 	var out []string
-	for _, c := range s.counted {
-		if c.Subject.Namespace != namespace {
-			continue
-		}
+	for _, c := range consumers {
 		var deepest *input.Mount
 		for i, m := range c.Mounts {
 			if covers(m.Path, persistent) && (deepest == nil || len(m.Path) > len(deepest.Path)) {
 				deepest = &c.Mounts[i]
 			}
 		}
-		if deepest == nil || deepest.Claim == "" || !sameClaim(claim, deepest.Claim) {
+		if deepest == nil || deepest.Claim == "" || claim != deepest.Claim {
 			continue
 		}
 		var folder *string
@@ -226,19 +270,24 @@ func covers(dir, p string) bool {
 	return dir == p || dir == "/" || strings.HasPrefix(p, dir+"/")
 }
 
-var ordinal = regexp.MustCompile(`^(0|[1-9][0-9]*)$`)
+var ordinal = regexp.MustCompile(`^(.+)-(0|[1-9][0-9]*|\[([0-9]+):([0-9]+)\])$`)
 
-func sameClaim(a, b string) bool {
-	return a == b || isTemplateOf(a, b) || isTemplateOf(b, a)
-}
-
-func isTemplateOf(template, claim string) bool {
-	prefix, ok := strings.CutSuffix(template, "-*")
-	if !ok {
-		return false
+// Template ranges are half-open and do not expand with replica count.
+func claimRange(name string) (string, int64, int64) {
+	m := ordinal.FindStringSubmatch(name)
+	if m == nil {
+		return name + "#", 0, 1
 	}
-	suffix, ok := strings.CutPrefix(claim, prefix+"-")
-	return ok && ordinal.MatchString(suffix)
+	if m[3] == "" {
+		n, err := strconv.ParseInt(m[2], 10, 40)
+		if err != nil {
+			return name + "#", 0, 1
+		}
+		return m[1], n, n + 1
+	}
+	lo, _ := strconv.ParseInt(m[3], 10, 64)
+	hi, _ := strconv.ParseInt(m[4], 10, 64)
+	return m[1], lo, hi
 }
 
 func entriesFact(id string, entries []string, origin string) (model.Fact, error) {

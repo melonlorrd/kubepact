@@ -6,9 +6,11 @@ import (
 	"fmt"
 	"maps"
 	"reflect"
+	"regexp"
 	"slices"
 	"strings"
 
+	"github.com/melonlorrd/kubepact/internal/imageref"
 	"github.com/melonlorrd/kubepact/internal/input"
 	"github.com/melonlorrd/kubepact/internal/model"
 )
@@ -32,11 +34,12 @@ type Container struct {
 }
 
 type Resolution struct {
-	Facts      []model.Fact
-	Candidate  []Container
-	Baseline   []Container
-	Storage    []Container
-	Unassessed []model.Unassessed
+	Facts       []model.Fact
+	Candidate   []Container
+	Baseline    []Container
+	Storage     []Container
+	Transitions []Container
+	Unassessed  []model.Unassessed
 }
 
 type resolver struct {
@@ -100,6 +103,8 @@ func resolve(in input.Inputs, checks []check) (Resolution, error) {
 	return res, nil
 }
 
+var kubeletVersion = regexp.MustCompile(`^1\.37(\.(0|[1-9][0-9]*)([+-][a-zA-Z0-9]+([.-][a-zA-Z0-9]+)*)?)?$`)
+
 func newResolver(p input.Profile) (*resolver, error) {
 	if p.File == "" || p.Pool.ID == "" {
 		return nil, errors.New("profile file and pool ID must not be empty")
@@ -125,7 +130,7 @@ func newResolver(p input.Profile) (*resolver, error) {
 			return nil, err
 		}
 	}
-	r.kubeletSupported = p.Pool.Kubelet == "1.37" || strings.HasPrefix(p.Pool.Kubelet, "1.37.")
+	r.kubeletSupported = kubeletVersion.MatchString(p.Pool.Kubelet)
 	r.runtimeSupported = p.Pool.Runtime == "containerd"
 	id, origin := "profile#admissionUnchanged", p.File+"#admissionUnchanged"
 	if p.AdmissionUnchanged == nil {
@@ -164,7 +169,7 @@ func (r *resolver) release(name string, rel input.Release, checks []check) ([]Co
 func (r *resolver) container(t target, assertion string) Container {
 	return Container{
 		Key:   model.Key{Subject: t.c.Subject, Pool: r.poolID, Assertion: assertion, Requirement: "_"},
-		Image: t.c.Image,
+		Image: imageref.Display(t.c.Image),
 	}
 }
 
@@ -228,12 +233,4 @@ func (r *resolver) finish(c Container, d *Decision, err error, facts ...model.Fa
 	return c, nil
 }
 
-func onlyTestHook(annotation string) bool {
-	return !slices.ContainsFunc(strings.Split(annotation, ","), func(h string) bool {
-		switch strings.ToLower(strings.TrimSpace(h)) {
-		case "test", "test-success": // Helm treats the deprecated name as the same hook
-			return false
-		}
-		return true
-	})
-}
+func onlyTestHook(annotation string) bool { return input.OnlyTestHook(annotation) }

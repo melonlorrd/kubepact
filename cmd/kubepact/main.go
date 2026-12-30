@@ -26,6 +26,7 @@ const (
 )
 
 type options struct {
+	upgrade                                                 bool
 	candidate, baseline, profile, format, namespace, images string
 	asOf                                                    time.Time
 	strict                                                  bool
@@ -76,6 +77,30 @@ func check(args []string, now func() time.Time) (output, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 
+	type response struct {
+		out output
+		err error
+	}
+	done := make(chan response, 1)
+	go func() {
+		var r response
+		defer func() {
+			if recover() != nil {
+				r.err = errors.New("internal error")
+			}
+			done <- r
+		}()
+		r.out, r.err = evaluate(ctx, opts)
+	}()
+	select {
+	case <-ctx.Done():
+		return output{}, ctx.Err()
+	case result := <-done:
+		return result.out, result.err
+	}
+}
+
+func evaluate(ctx context.Context, opts options) (output, error) {
 	in, err := input.ReadWithOptions(opts.candidate, opts.baseline, opts.profile, input.Options{Namespace: opts.namespace, Images: opts.images})
 	if err != nil {
 		return output{}, err
