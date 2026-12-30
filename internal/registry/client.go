@@ -11,6 +11,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/melonlorrd/kubepact/internal/imageref"
 )
 
 type Error string
@@ -39,7 +41,7 @@ type Client struct {
 }
 
 func DefaultTransport() http.RoundTripper {
-	return &http.Transport{Proxy: http.ProxyFromEnvironment, ForceAttemptHTTP2: true, TLSHandshakeTimeout: 30 * time.Second}
+	return &http.Transport{DialContext: dialPublic, MaxResponseHeaderBytes: 1 << 20, ForceAttemptHTTP2: true, TLSHandshakeTimeout: 30 * time.Second}
 }
 
 type Session struct {
@@ -53,20 +55,22 @@ type Session struct {
 // The session ends with the timeout of the client or when stop is called.
 func (c *Client) Open(ctx context.Context, ref Reference) (s *Session, stop func()) {
 	ctx, stop = context.WithTimeout(ctx, c.Timeout)
-	return &Session{ctx: ctx, ref: ref, remaining: MaxImageBytes, http: &http.Client{Transport: c.Transport, CheckRedirect: checkRedirect}}, stop
+	transport := c.Transport
+	if transport == nil {
+		transport = DefaultTransport()
+	}
+	return &Session{ctx: ctx, ref: ref, remaining: MaxImageBytes, http: &http.Client{Transport: transport, CheckRedirect: checkRedirect}}, stop
 }
 
 func checkRedirect(req *http.Request, via []*http.Request) error {
 	if len(via) > maxRedirects {
 		return errors.New("too many redirects")
 	}
-	if req.URL.Scheme != "https" {
+	if req.URL.Scheme != "https" || req.URL.User != nil {
 		return errors.New("redirect away from https")
 	}
 	req.Header.Del("Referer")
-	if req.URL.Host != via[0].URL.Host {
-		req.Header.Del("Authorization")
-	}
+	req.Header.Del("Authorization")
 	return nil
 }
 
@@ -96,7 +100,7 @@ func (s *Session) Blob(digest string) ([]byte, error) {
 }
 
 func (s *Session) get(kind, target, accept string) ([]byte, error) {
-	if s.ref.Tag != target && !sha256Hex.MatchString(target) {
+	if s.ref.Tag != target && !imageref.Digest(target) {
 		return nil, Unsupported
 	}
 	u := url.URL{Scheme: "https", Host: s.ref.Host, Path: "/v2/" + s.ref.Repository + "/" + kind + "/" + target}

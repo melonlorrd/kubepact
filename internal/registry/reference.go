@@ -1,69 +1,13 @@
 package registry
 
-import (
-	"regexp"
-	"strings"
-)
+import "github.com/melonlorrd/kubepact/internal/imageref"
 
-type Reference struct {
-	Host       string
-	Repository string
-	Tag        string
-	Digest     string
-}
+type Reference = imageref.Reference
 
-const (
-	dockerHub     = "docker.io"
-	dockerHubHost = "registry-1.docker.io"
-	maxRepository = 255
-)
-
-var (
-	component  = `[a-z0-9]+(?:(?:[._]|__|[-]+)[a-z0-9]+)*`
-	domainName = `(?:[a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9-]*[a-zA-Z0-9])(?:\.(?:[a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9-]*[a-zA-Z0-9]))*`
-	domain     = regexp.MustCompile(`^(?:` + domainName + `|\[[a-fA-F0-9:]+\])(?::[0-9]+)?$`)
-	remainder  = regexp.MustCompile(`^(` + component + `(?:/` + component + `)*)(?::([\w][\w.-]{0,127}))?(?:@([A-Za-z][A-Za-z0-9]*(?:[-_+.][A-Za-z][A-Za-z0-9]*)*:[0-9a-fA-F]{32,}))?$`)
-	sha256Hex  = regexp.MustCompile(`^sha256:[a-f0-9]{64}$`)
-	bareID     = regexp.MustCompile(`^[a-f0-9]{64}$`)
-)
-
-// Follows ParseDockerRef of containerd: Docker Hub names and the tag latest are added.
 func Parse(text string) (Reference, error) {
-	if bareID.MatchString(text) {
+	ref, ok := imageref.Parse(text)
+	if !ok {
 		return Reference{}, Unsupported
-	}
-	host, rest := dockerHub, text
-	if i := strings.IndexByte(text, '/'); i >= 0 {
-		if first := text[:i]; strings.ContainsAny(first, ".:") || first == "localhost" || strings.ToLower(first) != first {
-			host, rest = first, text[i+1:]
-		}
-	}
-	if host == "index.docker.io" {
-		host = dockerHub
-	}
-	if host == dockerHub && !strings.Contains(rest, "/") {
-		rest = "library/" + rest
-	}
-	m := remainder.FindStringSubmatch(rest)
-	if m == nil || !domain.MatchString(host) || len(m[1]) > maxRepository {
-		return Reference{}, Unsupported
-	}
-	ref := Reference{Host: host, Repository: m[1], Tag: m[2], Digest: m[3]}
-	if ref.Digest != "" && !sha256Hex.MatchString(ref.Digest) {
-		return Reference{}, Unsupported
-	}
-	if ref.Tag == "" && ref.Digest == "" {
-		ref.Tag = "latest"
-	}
-	if ref.Host == dockerHub {
-		ref.Host = dockerHubHost
 	}
 	return ref, nil
-}
-
-func (r Reference) Target() string {
-	if r.Digest != "" {
-		return r.Digest
-	}
-	return r.Tag
 }
