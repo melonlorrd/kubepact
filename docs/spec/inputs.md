@@ -116,7 +116,25 @@ The optional `release.json` field `blobs` names a directory with raw image manif
 - `images` and `blobs` have the format of the release manifest. The digest in the example is a placeholder.
 - `reference` is the exact text of the rendered manifest, without added defaults.
 - `index` names the image index, or the image manifest when the reference has no index.
+- An optional `failures` array records unsuccessful anonymous collection attempts. Each record contains only the validated reference, collector platform, stage and [reason](../mvp.md#image-collection). Invalid references are redacted on stderr and omitted from the directory.
+- Stages are `manifest` for the top-level request, `platformManifest` for a selected manifest, `config` for a blob, `token` for authorization, `redirect` for a failed redirect or its HTTP response and `validation` for content rejected during inspection.
+- At most 512 references are allowed across images and failures. Each reference can appear once. The checker validates the entire directory and applies diagnostics only to exact references collected for the pool platform. An older directory without failures remains valid.
 - The directory holds complete image configs. They can contain environment values and build commands of the image. Treat snapshots as confidential. A snapshot supplied through `--baseline-images` belongs exclusively to the plain baseline. The checker cannot verify its date or provenance.
+
+An example from a partial collection follows.
+
+```json
+{
+  "apiVersion": "kubepact.dev/v1alpha1",
+  "images": [],
+  "failures": [{
+    "reference": "example.org/worker:2",
+    "platform": "linux/arm64",
+    "stage": "manifest",
+    "reason": "rate limited"
+  }]
+}
+```
 
 ### Persistent storage
 

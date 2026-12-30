@@ -109,10 +109,11 @@ func ReadWithOptions(candidatePath, baselinePath, profilePath string, opts Optio
 				return Inputs{}, errors.New("historical and current image directories must differ")
 			}
 		}
-		baseline.Indexes, err = readImageDirectory(opts.BaselineImages, platform)
+		snapshot, err := readImageDirectory(opts.BaselineImages, platform)
 		if err != nil {
 			return Inputs{}, fmt.Errorf("%s: %w", opts.BaselineImages, err)
 		}
+		snapshot.apply(baseline)
 		history = true
 		plain = slices.DeleteFunc(plain, func(r *Release) bool { return r == baseline })
 	}
@@ -120,12 +121,12 @@ func ReadWithOptions(candidatePath, baselinePath, profilePath string, opts Optio
 		if len(plain) == 0 {
 			return Inputs{}, errors.New("--images: neither input is a plain file")
 		}
-		indexes, err := readImageDirectory(opts.Images, platform)
+		snapshot, err := readImageDirectory(opts.Images, platform)
 		if err != nil {
 			return Inputs{}, fmt.Errorf("%s: %w", opts.Images, err)
 		}
 		for _, r := range plain {
-			r.Indexes = indexes
+			snapshot.apply(r)
 		}
 	}
 	return Inputs{History: history, Profile: profile, Candidate: *candidate, Baseline: baseline}, nil

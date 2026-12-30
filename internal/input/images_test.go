@@ -318,3 +318,34 @@ func appendFile(t *testing.T, path, text string) {
 		t.Fatal(err)
 	}
 }
+
+func TestCollectionFailureValidation(t *testing.T) {
+	const entry = `{"reference":"example.org/b:2","platform":"linux/arm64","reason":"rate limited","stage":"manifest"}`
+	f := newImageFixture(t, "1001")
+	dir := t.TempDir()
+	f.writeFiles(t, dir)
+	read := func(records string) (Inputs, error) {
+		write(t, dir, "images.json", f.imagesJSON(`"failures":[`+records+`],`))
+		return readImageDir(t, dir)
+	}
+	for _, entries := range []string{
+		entry + "," + strings.Replace(entry, "rate limited", "not found", 1),
+		strings.Replace(entry, "example.org/b:2", f.reference, 1),
+		strings.Replace(entry, "example.org/b:2", "PRIVATE_VALUE@example.org/b:2", 1),
+		strings.Replace(entry, "rate limited", "PRIVATE_VALUE", 1),
+		strings.Replace(entry, `"stage"`, `"stage":"token","stage"`, 1),
+		strings.Repeat(entry+",", MaxImages-1) + entry,
+	} {
+		if _, err := read(entries); err == nil || strings.Contains(err.Error(), "PRIVATE_VALUE") {
+			t.Fatal("invalid or sensitive record")
+		}
+	}
+	in, err := read(entry)
+	if err != nil || in.Candidate.CollectionFailures["example.org/b:2"].Reason != "rate limited" || len(in.Candidate.Indexes) != 1 {
+		t.Fatal("missing failure or lost data", err)
+	}
+	in, err = read(strings.Replace(entry, "arm64", "amd64", 1))
+	if err != nil || len(in.Candidate.CollectionFailures) > 0 {
+		t.Fatal("wrong pool", err)
+	}
+}

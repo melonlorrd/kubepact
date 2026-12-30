@@ -1,9 +1,12 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -44,7 +47,7 @@ func goodToken(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, `{"token"
 
 func TestReasons(t *testing.T) {
 	good := buildImage("1000")
-	_, _, configDigest := good.digests()
+	_, manifestDigest, configDigest := good.digests()
 	tests := []struct {
 		name, reference, reason string
 		redacted                bool
@@ -52,6 +55,20 @@ func TestReasons(t *testing.T) {
 	}{
 		{name: "manifest 404", reason: "not found", prepare: func(f *fake) { f.handle = answer(404) }},
 		{name: "image absent", reason: "not found", prepare: func(f *fake) { f.tags = nil; f.content = map[string][]byte{}; f.tags = map[string]string{} }},
+		{name: "platform manifest 404", reason: "not found", prepare: func(f *fake) { delete(f.content, manifestDigest) }},
+		{name: "token service 404", reason: "not found", prepare: func(f *fake) {
+			f.handle = tokenFlow(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(404) })
+		}},
+		{name: "redirect 404", reason: "not found", prepare: func(f *fake) {
+			f.handle = func(w http.ResponseWriter, r *http.Request) bool {
+				if r.URL.Path == "/temporary" {
+					http.Error(w, "PRIVATE_BODY", 404)
+				} else {
+					http.Redirect(w, r, "/temporary?signature=PRIVATE_LOCATION", 302)
+				}
+				return true
+			}
+		}},
 		{name: "config 404", reason: "not found", prepare: func(f *fake) { delete(f.content, configDigest) }},
 		{name: "401", reason: "access denied", prepare: func(f *fake) { f.handle = answer(401) }},
 		{name: "403", reason: "access denied", prepare: func(f *fake) { f.handle = answer(403) }},
@@ -135,6 +152,28 @@ func TestReasons(t *testing.T) {
 			want := fmt.Sprintf("kubepact-images: %s: %s\n", shown, tc.reason)
 			if r.code != 2 || r.stdout != "0 of 1 images have data\n" || r.stderr != want {
 				t.Fatalf("%v\nwant exit 2, stderr %q", r, want)
+			}
+			data, err := os.ReadFile(filepath.Join(s.out, "images.json"))
+			var doc imagesFile
+			if err != nil || json.Unmarshal(data, &doc) != nil || strings.Contains(string(data), "PRIVATE_") {
+				t.Fatal("invalid or sensitive failure metadata")
+			}
+			if tc.redacted {
+				if len(doc.Failures) != 0 || strings.Contains(string(data), reference) {
+					t.Fatal("invalid reference persisted")
+				}
+			} else {
+				if len(doc.Failures) != 1 {
+					t.Fatal("missing collection failure")
+				}
+				failure := doc.Failures[0]
+				if failure.Reference != reference || failure.Platform != "linux/arm64" || failure.Reason != tc.reason {
+					t.Fatal("wrong failure metadata")
+				}
+				stages := map[string]string{"manifest 404": "manifest", "platform manifest 404": "platformManifest", "config 404": "config", "redirect 404": "redirect", "token service 404": "token", "token service 429": "token", "schema 1": "validation"}
+				if expected, ok := stages[tc.name]; ok && failure.Stage != expected {
+					t.Errorf("stage %s, want %s", failure.Stage, expected)
+				}
 			}
 			images, blobs := readImagesJSON(t, s.out)
 			if len(images) != 0 || len(blobs) != 0 {

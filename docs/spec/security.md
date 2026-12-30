@@ -36,7 +36,7 @@ A digest identifies content. Review unfamiliar packs in a restricted environment
 | Sent data | Image names, tags and digests. No other content of the files, and no name of the target. |
 | Identity | Anonymous. Docker configuration, credential helpers and kubeconfig are not read. A token goes only to the registry for which it was requested and never to a redirect target. |
 | Received data | Untrusted. Each image is limited to 32 MiB. A collection is limited to 512 references and 256 MiB of evidence, and every digest is verified. Nothing is unpacked or executed. |
-| Written data | Only the new directory named by `--out`. The rendered files are not copied, because they can contain Secret values. |
+| Written data | Only the new directory named by `--out`. The rendered files can contain Secret values and stay outside the directory. Failure metadata is limited to validated references, platforms, stages and fixed reason strings. Never persist error text, responses, challenge parameters, redirect URLs, headers or credentials in failure records. |
 
 Use `kubepact-images --list` to review references offline. Untrusted artifacts can still choose public destinations. Isolate the collector from internal services and restrict egress independently, including public addresses used internally. Protect the complete public image configs on disk.
 

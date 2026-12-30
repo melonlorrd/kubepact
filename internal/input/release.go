@@ -9,18 +9,20 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/melonlorrd/kubepact/internal/imageref"
 	"github.com/melonlorrd/kubepact/internal/model"
 )
 
 type Release struct {
-	Inventory    *Inventory
-	Revision     string
-	Manifests    string
-	Namespace    string
-	Indexes      map[string]Index
-	Workloads    []Workload
-	Objects      []Object
-	RepeatedKeys bool
+	Inventory          *Inventory
+	Revision           string
+	Manifests          string
+	Namespace          string
+	Indexes            map[string]Index
+	CollectionFailures map[string]imageref.Failure
+	Workloads          []Workload
+	Objects            []Object
+	RepeatedKeys       bool
 }
 
 type releaseFile struct {
@@ -190,12 +192,23 @@ func readIndex(raw []byte, digest string, blobs *blobReader, platform Platform, 
 }
 
 type imagesFile struct {
-	APIVersion string      `json:"apiVersion"`
-	Images     []imageFile `json:"images"`
-	Blobs      string      `json:"blobs,omitempty"`
+	Failures   []imageref.Failure `json:"failures,omitempty"`
+	APIVersion string             `json:"apiVersion"`
+	Images     []imageFile        `json:"images"`
+	Blobs      string             `json:"blobs,omitempty"`
 }
 
-func readImageDirectory(dir string, platform Platform) (map[string]Index, error) {
+type imageDirectory struct {
+	indexes  map[string]Index
+	failures map[string]imageref.Failure
+}
+
+func (d imageDirectory) apply(r *Release) {
+	r.Indexes = d.indexes
+	r.CollectionFailures = d.failures
+}
+
+func readImageDirectory(dir string, platform Platform) (*imageDirectory, error) {
 	root, read, err := openDirectory(dir)
 	if err != nil {
 		return nil, err
@@ -215,7 +228,37 @@ func readImageDirectory(dir string, platform Platform) (map[string]Index, error)
 	if err := validateImages(f.Images); err != nil {
 		return nil, fmt.Errorf("images.json: %w", err)
 	}
-	return readImages(read, root, "images.json", f.Blobs, f.Images, platform)
+	if len(f.Images)+len(f.Failures) > MaxImages {
+		return nil, errors.New("too many image references")
+	}
+	if f.Failures != nil && len(f.Failures) == 0 {
+		return nil, errors.New("images.json: empty failures")
+	}
+	seen := map[string]bool{}
+	for _, img := range f.Images {
+		seen[img.Reference] = true
+	}
+	var failures map[string]imageref.Failure
+	for i, failure := range f.Failures {
+		if err := failure.Validate(); err != nil {
+			return nil, fmt.Errorf("images.json: failures[%d]: %w", i, err)
+		}
+		if seen[failure.Reference] {
+			return nil, fmt.Errorf("images.json: failures[%d].reference: duplicate", i)
+		}
+		seen[failure.Reference] = true
+		if failure.Platform == platform.OS+"/"+platform.Architecture {
+			if failures == nil {
+				failures = map[string]imageref.Failure{}
+			}
+			failures[failure.Reference] = failure
+		}
+	}
+	indexes, err := readImages(read, root, "images.json", f.Blobs, f.Images, platform)
+	if err != nil {
+		return nil, err
+	}
+	return &imageDirectory{indexes, failures}, nil
 }
 
 func openDirectory(dir string) (*os.Root, func(string) ([]byte, error), error) {

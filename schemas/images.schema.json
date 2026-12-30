@@ -7,6 +7,21 @@
   "properties": {
     "apiVersion": {"const": "kubepact.dev/v1alpha1"},
     "blobs": {"type": "string", "minLength": 1},
+    "failures": {
+      "type": "array", "minItems": 1, "maxItems": 512, "uniqueItems": true,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["reference", "platform", "stage", "reason"],
+        "properties": {
+          "reference": {"type": "string", "minLength": 1, "maxLength": 640},
+          "platform": {"enum": ["linux/arm64", "linux/amd64"]},
+          "stage": {"enum": ["manifest", "platformManifest", "config", "token", "redirect", "validation"]},
+          "reason": {"enum": ["not found", "access denied", "rate limited", "unreachable", "unsupported", "invalid content"]}
+        },
+        "if": {"properties": {"stage": {"const": "validation"}}},
+        "then": {"properties": {"reason": {"enum": ["unsupported", "invalid content"]}}}
+      }
+    },
     "images": {
       "type": "array",
       "items": {

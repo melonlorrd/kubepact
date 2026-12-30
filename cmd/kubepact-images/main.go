@@ -43,9 +43,10 @@ type imageEntry struct {
 }
 
 type imagesFile struct {
-	APIVersion string       `json:"apiVersion"`
-	Images     []imageEntry `json:"images"`
-	Blobs      string       `json:"blobs"`
+	APIVersion string             `json:"apiVersion"`
+	Images     []imageEntry       `json:"images"`
+	Blobs      string             `json:"blobs"`
+	Failures   []imageref.Failure `json:"failures,omitempty"`
 }
 
 type outcome struct {
@@ -182,15 +183,27 @@ func collect(ctx context.Context, args []string, client registry.Client) (outcom
 		return outcome{}, err
 	}
 
-	images := []imageEntry{}
+	snapshot := imagesFile{APIVersion: model.APIVersion, Images: []imageEntry{}, Blobs: input.BlobsDirectory}
 	res := outcome{total: len(references)}
 	for _, text := range references {
 		if ctx.Err() != nil {
 			return outcome{}, errors.New("interrupted")
 		}
-		digest, files, err := collectImage(ctx, client, platform, text)
+		digest, files, stage, err := collectImage(ctx, client, platform, text)
 		if err != nil {
-			res.failures = append(res.failures, imageref.Display(text)+": "+reason(err))
+			why := reason(err)
+			res.failures = append(res.failures, imageref.Display(text)+": "+why)
+			if stage != "" {
+				var request *registry.StageError
+				if errors.As(err, &request) {
+					stage = request.Stage
+				}
+				failure := imageref.Failure{Reference: text, Platform: platform.OS + "/" + platform.Architecture, Stage: stage, Reason: why}
+				if err := failure.Validate(); err != nil {
+					return outcome{}, err
+				}
+				snapshot.Failures = append(snapshot.Failures, failure)
+			}
 			continue
 		}
 		for name, data := range files {
@@ -202,12 +215,12 @@ func collect(ctx context.Context, args []string, client registry.Client) (outcom
 				return outcome{}, err
 			}
 		}
-		images = append(images, imageEntry{Reference: text, Index: input.BlobsDirectory + "/" + strings.TrimPrefix(digest, "sha256:"), Digest: digest})
+		snapshot.Images = append(snapshot.Images, imageEntry{Reference: text, Index: input.BlobsDirectory + "/" + strings.TrimPrefix(digest, "sha256:"), Digest: digest})
 	}
 	if ctx.Err() != nil {
 		return outcome{}, errors.New("interrupted")
 	}
-	if err := writeImages(filepath.Join(tmp, "images.json"), images); err != nil {
+	if err := writeImages(filepath.Join(tmp, "images.json"), snapshot); err != nil {
 		return outcome{}, err
 	}
 	if err := os.Rename(tmp, opts.out); err != nil {
@@ -216,35 +229,38 @@ func collect(ctx context.Context, args []string, client registry.Client) (outcom
 	return res, nil
 }
 
-func writeImages(path string, images []imageEntry) error {
+func writeImages(path string, snapshot imagesFile) error {
 	var b bytes.Buffer
 	enc := json.NewEncoder(&b)
 	enc.SetEscapeHTML(false)
 	enc.SetIndent("", "  ")
-	if err := enc.Encode(imagesFile{APIVersion: model.APIVersion, Images: images, Blobs: input.BlobsDirectory}); err != nil {
+	if err := enc.Encode(snapshot); err != nil {
 		return err
 	}
 	return os.WriteFile(path, b.Bytes(), 0o600)
 }
 
 // Returns the files of the image by hex digest, written only if the whole image was read.
-func collectImage(ctx context.Context, client registry.Client, platform input.Platform, text string) (string, map[string][]byte, error) {
+func collectImage(ctx context.Context, client registry.Client, platform input.Platform, text string) (string, map[string][]byte, string, error) {
 	ref, err := registry.Parse(text)
 	if err != nil {
-		return "", nil, err
+		return "", nil, "", err
 	}
 	session, stop := client.Open(ctx, ref)
 	defer stop()
 	index, digest, err := session.Manifest(ref.Target())
 	if err != nil {
-		return "", nil, err
+		return "", nil, "manifest", err
 	}
 	files := map[string][]byte{strings.TrimPrefix(digest, "sha256:"): index}
-	keep := func(fetch func(string) ([]byte, error)) func(string) ([]byte, error) {
+	stage := "validation"
+	keep := func(operation string, fetch func(string) ([]byte, error)) func(string) ([]byte, error) {
 		return func(d string) ([]byte, error) {
 			data, err := fetch(d)
 			if err == nil {
 				files[strings.TrimPrefix(d, "sha256:")] = data
+			} else {
+				stage = operation
 			}
 			return data, err
 		}
@@ -253,10 +269,10 @@ func collectImage(ctx context.Context, client registry.Client, platform input.Pl
 		data, _, err := session.Manifest(d)
 		return data, err
 	}
-	if err := input.WalkImage(index, digest, platform, keep(manifest), keep(session.Blob)); err != nil {
-		return "", nil, err
+	if err := input.WalkImage(index, digest, platform, keep("platformManifest", manifest), keep("config", session.Blob)); err != nil {
+		return "", nil, stage, err
 	}
-	return digest, files, nil
+	return digest, files, "", nil
 }
 
 func reason(err error) string {

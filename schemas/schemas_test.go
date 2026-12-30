@@ -485,26 +485,40 @@ func TestImageDirectorySchemaAndReaderAgree(t *testing.T) {
 		}
 		return m
 	}
+	failure := func(field string, v any) func(map[string]any) {
+		return func(m map[string]any) {
+			record := map[string]any{"reference": "example.org/demo:2", "reason": "not found", "platform": "linux/arm64", "stage": "manifest"}
+			record[field] = v
+			m["failures"] = []any{record}
+		}
+	}
 	valid := map[string]func(m map[string]any){
+		"recorded failure":   failure("reason", "access denied"),
 		"unchanged":          func(m map[string]any) {},
 		"empty list":         func(m map[string]any) { m["images"] = []any{} },
 		"no blobs":           func(m map[string]any) { delete(m, "blobs") },
 		"empty and no blobs": func(m map[string]any) { m["images"] = []any{}; delete(m, "blobs") },
 	}
 	invalid := map[string]func(m map[string]any){
-		"apiVersion":       func(m map[string]any) { m["apiVersion"] = "v1" },
-		"no apiVersion":    func(m map[string]any) { delete(m, "apiVersion") },
-		"missing images":   func(m map[string]any) { delete(m, "images") },
-		"null images":      func(m map[string]any) { m["images"] = nil },
-		"extra field":      func(m map[string]any) { m["extra"] = 1 },
-		"release field":    func(m map[string]any) { m["revision"] = "r" },
-		"layout":           func(m map[string]any) { delete(first(m["images"]), "index"); first(m["images"])["layout"] = "images/x" },
-		"layout and index": func(m map[string]any) { first(m["images"])["layout"] = "images/x" },
-		"no index":         func(m map[string]any) { delete(first(m["images"]), "index") },
-		"no digest":        func(m map[string]any) { delete(first(m["images"]), "digest") },
-		"no reference":     func(m map[string]any) { delete(first(m["images"]), "reference") },
-		"empty reference":  func(m map[string]any) { first(m["images"])["reference"] = "" },
-		"empty index":      func(m map[string]any) { first(m["images"])["index"] = "" },
+		"apiVersion":          func(m map[string]any) { m["apiVersion"] = "v1" },
+		"no apiVersion":       func(m map[string]any) { delete(m, "apiVersion") },
+		"empty failures":      func(m map[string]any) { m["failures"] = []any{} },
+		"failure stage":       failure("stage", "other"),
+		"failure reason":      failure("reason", "other"),
+		"failure platform":    failure("platform", "linux/mips"),
+		"failure extra field": failure("details", "arbitrary"),
+		"validation 404":      failure("stage", "validation"),
+		"missing images":      func(m map[string]any) { delete(m, "images") },
+		"null images":         func(m map[string]any) { m["images"] = nil },
+		"extra field":         func(m map[string]any) { m["extra"] = 1 },
+		"release field":       func(m map[string]any) { m["revision"] = "r" },
+		"layout":              func(m map[string]any) { delete(first(m["images"]), "index"); first(m["images"])["layout"] = "images/x" },
+		"layout and index":    func(m map[string]any) { first(m["images"])["layout"] = "images/x" },
+		"no index":            func(m map[string]any) { delete(first(m["images"]), "index") },
+		"no digest":           func(m map[string]any) { delete(first(m["images"]), "digest") },
+		"no reference":        func(m map[string]any) { delete(first(m["images"]), "reference") },
+		"empty reference":     func(m map[string]any) { first(m["images"])["reference"] = "" },
+		"empty index":         func(m map[string]any) { first(m["images"])["index"] = "" },
 		"uppercase digest": func(m map[string]any) {
 			first(m["images"])["digest"] = "sha256:" + strings.Repeat("A", 64)
 		},

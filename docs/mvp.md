@@ -714,7 +714,7 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 45. Done. Group repeated unresolved ConfigMap references in the terminal. Preserve per-consumer facts, JSON, counts and enforcement.
 46. Done. Run 14 built examples, [19 disposable ARM64 cases](testing/lab.md#recorded-upgrade-run) and the [public chart replay](testing/upgrade-trial.md#placement-and-writer-replay). Retain the [unprobed writer discrepancy](testing/lab.md#unprobed-writer-discrepancy).
 
-47. Planned. Save bounded, sanitized image collection failures alongside verified images. Distinguish top-level manifests, platform manifests, configs, token requests, redirects and content validation.
+47. Done. Save bounded, sanitized image collection failures alongside verified images. Distinguish top-level manifests, platform manifests, configs, token requests, redirects and content validation.
 48. Planned. Surface collection diagnostics in both report formats, preserving prior snapshots and isolation between historical and current evidence.
 49. Planned. Verify both commands with synthetic registry responses, built examples and offline replay. Check redaction, determinism, legacy inputs and unchanged enforcement.
 

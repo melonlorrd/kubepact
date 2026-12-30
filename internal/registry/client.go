@@ -15,6 +15,14 @@ import (
 	"github.com/melonlorrd/kubepact/internal/imageref"
 )
 
+type StageError struct {
+	Stage string
+	Err   error
+}
+
+func (e *StageError) Error() string { return e.Err.Error() }
+func (e *StageError) Unwrap() error { return e.Err }
+
 type Error string
 
 func (e Error) Error() string { return string(e) }
@@ -112,17 +120,22 @@ func (s *Session) get(kind, target, accept string) ([]byte, error) {
 		challenge := resp.Header.Values("Www-Authenticate")
 		resp.Body.Close()
 		if s.token, err = s.requestToken(challenge); err != nil {
-			return nil, err
+			return nil, &StageError{Stage: "token", Err: err}
 		}
 		if resp, err = s.fetch(u.String(), accept, s.token); err != nil {
 			return nil, err
 		}
 	}
 	defer resp.Body.Close()
-	if err := statusError(resp.StatusCode); err != nil {
-		return nil, err
+	err = statusError(resp.StatusCode)
+	var data []byte
+	if err == nil {
+		data, err = s.readLimited(resp.Body, s.remaining, true)
 	}
-	return s.readLimited(resp.Body, s.remaining, true)
+	if err != nil && resp.Request != nil && resp.Request.Response != nil {
+		return nil, &StageError{Stage: "redirect", Err: err}
+	}
+	return data, err
 }
 
 func statusError(code int) error {
@@ -152,6 +165,9 @@ func (s *Session) fetch(rawURL, accept, token string) (*http.Response, error) {
 	}
 	resp, err := s.http.Do(req)
 	if err != nil {
+		if resp != nil {
+			return nil, &StageError{Stage: "redirect", Err: Unreachable}
+		}
 		return nil, Unreachable
 	}
 	return resp, nil
