@@ -405,7 +405,7 @@ The `oci.platform` block has the same layout, with the pool platform, such as `l
 
 An effective `runAsUser` replaces the image user line, such as `runAsUser 1001`. When the check does not apply, the line shows `runAsNonRoot false` or `runAsNonRoot not set`.
 
-- One block appears for each failed, unknown or changed result, except for [missing indexes](#missing-indexes-in-the-terminal-report). Unchanged passes and exclusions appear only in the counts.
+- One block appears for each failed, unknown or changed result, except for [missing indexes](#missing-indexes-in-the-terminal-report) and repeated `CONFIG_UNRESOLVED` results for the same namespaced ConfigMap. The latter share one block with counts and up to three example consumers. Unchanged passes and exclusions appear only in the counts.
 - The label is `FAIL`, `WARN` for unknown, `PASS`, `SKIP` for inapplicable or `GONE` for a container absent from the candidate.
 - Without a baseline, the second line shows only the current outcome and the `Baseline` entry is omitted.
 - After the blocks, the report lists the [checks](#checks-in-the-terminal-report), the missing evidence, the unassessed images, the assumptions, the compared releases with the profile, the counts and the exit code.
@@ -709,7 +709,7 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 
 43. Done. Check same-node init dependencies between rendered DaemonSets against complete node label sets for the single pool.
 44. Done. Check for overlapping writers during a single-replica Deployment upgrade, using an explicit profile declaration for exclusive application locks.
-45. Planned. Group repeated unresolved ConfigMap references in the terminal. Preserve per-consumer facts, JSON, counts and enforcement.
+45. Done. Group repeated unresolved ConfigMap references in the terminal. Preserve per-consumer facts, JSON, counts and enforcement.
 46. Planned. Run built examples, disposable ARM64 controls and the public chart replay for these changes.
 
 ### Upgrade lab acceptance

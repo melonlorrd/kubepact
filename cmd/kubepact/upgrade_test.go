@@ -302,3 +302,38 @@ func TestWriterOverlap(t *testing.T) {
 		t.Fatal("RWO alone", code)
 	}
 }
+
+func TestConfigSummary(t *testing.T) {
+	doc := strings.Replace(readExample(t, "old"), "          ports:", `          envFrom: [{configMapRef: {name: missing}}, {configMapRef: {name: other}}, {configMapRef: {name: settings}}]
+          env:
+            - {name: FIRST, valueFrom: {configMapKeyRef: {name: missing, key: one}}}
+          ports:`, 1)
+	doc += "---\n" + strings.Split(readExample(t, "hook"), "---")[1]
+	other := strings.Split(doc, "---")[1]
+	for _, name := range []string{"two", "three", "four"} {
+		doc += "---" + strings.ReplaceAll(strings.ReplaceAll(other, "gateway", name), ", {configMapRef: {name: other}}", "")
+	}
+	changed := strings.Replace(doc, "mode: update", "mode: PRIVATE_VALUE", 1)
+	dir := t.TempDir()
+	args := []string{"check", exampleFile(t, dir, "new.yaml", changed), "--baseline", exampleFile(t, dir, "old.yaml", doc), "--profile", upgradeProfile, "--namespace", "apps", "--upgrade", "--strict", "--format"}
+	var terminal string
+	for _, format := range []string{"terminal", "terminal", "json"} {
+		code, out, stderr := invoke(t, fixedNow, append(args, format)...)
+		if code != 2 || stderr != "" || strings.Contains(out, "PRIVATE_VALUE") || strings.Count(out, "CONFIG_STALE") != 4 {
+			t.Fatal(format, code, stderr)
+		}
+		if format == "json" {
+			if strings.Count(out, "CONFIG_UNRESOLVED") != 9 {
+				t.Fatal("lost individual results")
+			}
+			continue
+		}
+		if terminal != "" && out != terminal {
+			t.Fatal("unstable summary")
+		}
+		terminal = out
+		if strings.Count(out, "CONFIG_UNRESOLVED") != 2 || !strings.Contains(out, "Results 8, consumers 4, distinct references 2") || !strings.Contains(out, "apps/ConfigMap/other") || !strings.Contains(out, "13 results, unknown 13") {
+			t.Fatal(out)
+		}
+	}
+}

@@ -65,7 +65,22 @@ func Terminal(w io.Writer, r model.Report, res resolve.Resolution, baseline []mo
 
 	var sections []string
 	omitted := 0
-	for _, key := range v.blockKeys() {
+	keys := v.blockKeys()
+	groups := map[string][]model.Key{}
+	for _, key := range keys {
+		if resource := v.unresolvedConfig(key); resource != "" {
+			groups[resource] = append(groups[resource], key)
+		}
+	}
+	for _, key := range keys {
+		if resource := v.unresolvedConfig(key); resource != "" {
+			if group := groups[resource]; len(group) > 1 {
+				if key == group[0] {
+					sections = append(sections, configSummary(resource, group))
+				}
+				continue
+			}
+		}
 		if !v.onlyNoIndex(key) {
 			sections = append(sections, v.block(key))
 		} else if _, ok := v.candidate[key]; ok {
@@ -85,6 +100,35 @@ func Terminal(w io.Writer, r model.Report, res resolve.Resolution, baseline []mo
 	}
 	_, err := io.WriteString(w, strings.Join(lines, "\n"))
 	return err
+}
+
+func (v view) unresolvedConfig(key model.Key) string {
+	if key.Assertion != resolve.ConfigAssertion || v.candidate[key].ReasonCode != model.ReasonConfigUnresolved {
+		return ""
+	}
+	resource, _, _ := strings.Cut(key.Requirement, "[")
+	return resource
+}
+
+func configSummary(resource string, keys []model.Key) string {
+	subjects := map[model.Subject]bool{}
+	requirements := map[string]bool{}
+	var examples []string
+	for _, key := range keys {
+		if !subjects[key.Subject] && len(examples) < 3 {
+			examples = append(examples, Clean(key.Subject.String()))
+		}
+		subjects[key.Subject] = true
+		requirements[key.Requirement] = true
+	}
+	lines := []string{
+		"WARN   config.refresh   " + Clean(resource),
+		indent + model.ReasonConfigUnresolved.String(),
+		fmt.Sprintf("%sResults %d, consumers %d, distinct references %d", indent, len(keys), len(subjects), len(requirements)),
+	}
+	lines = append(lines, field("Examples", examples...)...)
+	lines = append(lines, indent+"Use --format json for every consumer and reference.")
+	return strings.Join(lines, "\n")
 }
 
 func (v view) blockKeys() []model.Key {
