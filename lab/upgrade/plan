@@ -16,3 +16,4 @@ colocated placement.same-node pass SAME_NODE_COVERED reached
 separated placement.same-node fail SAME_NODE_GAP waiting
 recreate storage.writer-overlap pass WRITER_SERIALIZED acquired
 rolling storage.writer-overlap fail WRITER_OVERLAP contended
+unprobed storage.writer-overlap unknown WRITER_UNRESOLVED timing-dependent

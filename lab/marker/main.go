@@ -13,6 +13,12 @@ func main() {
 		time.Sleep(time.Hour)
 		return
 	}
+	if os.Args[1] == "ready" {
+		if _, err := os.Stat("/ready"); err != nil {
+			os.Exit(1)
+		}
+		return
+	}
 	if os.Args[1] == "lock" {
 		file, err := os.OpenFile("/data/lock", os.O_CREATE|os.O_RDWR, 0600)
 		if err != nil {
@@ -21,6 +27,9 @@ func main() {
 		defer file.Close()
 		switch syscall.Flock(int(file.Fd()), syscall.LOCK_EX|syscall.LOCK_NB) {
 		case nil:
+			if os.WriteFile("/ready", nil, 0600) != nil {
+				os.Exit(2)
+			}
 			fmt.Println("held")
 			time.Sleep(time.Hour)
 			return

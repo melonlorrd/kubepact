@@ -22,6 +22,7 @@ spec:
         image: 127.0.0.1:5000/lab/marker:stable
         imagePullPolicy: Always
         args: [lock]
+        readinessProbe: {exec: {command: [/marker, ready]}, periodSeconds: 1}
         volumeMounts: [{name: data, mountPath: /data}]
       volumes:
       - name: data

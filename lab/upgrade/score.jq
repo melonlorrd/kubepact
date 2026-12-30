@@ -6,8 +6,10 @@ then error("incomplete or duplicate observations") else . end |
   $seen[] | select(.case==$id) |
   {case:$id, assertion:$assertion, predicted:$verdict, reason:$reason, observed:.outcome,
    result:(if .outcome=="inconclusive" then "inconclusive"
-           elif .outcome!=$expected then "mismatch"
+           elif $id=="unprobed" and $verdict=="unknown" and $expected=="timing-dependent" and
+                (.outcome=="acquired" or .outcome=="contended") then "unresolved"
+           elif .outcome!=$expected or $expected=="timing-dependent" then "mismatch"
            elif $verdict=="unknown" then "warning-observed"
            else "match" end)}] as $rows |
 {toolCommit:$commit,tested:$node,skipped:["linux/amd64"],rows:$rows,
- gate:all($rows[]; .result=="match" or .result=="warning-observed")}
+ gate:all($rows[]; .result=="match" or .result=="warning-observed" or .result=="unresolved")}

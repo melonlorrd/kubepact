@@ -39,7 +39,7 @@ while read -r name assertion verdict reason outcome; do
   set --
   case "$name" in
     moved|republished) set -- --baseline-images original --images replacement ;;
-    kept|retag-control|rolling|recreate) set -- --baseline-images original --images retained ;;
+    kept|retag-control|rolling|recreate|unprobed) set -- --baseline-images original --images retained ;;
   esac
   site=$profile
   if [ -f "$name/profile.json" ]; then site=$name/profile.json; fi

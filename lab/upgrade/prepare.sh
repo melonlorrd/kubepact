@@ -40,9 +40,13 @@ for name in colocated separated; do
   { cat "$name/provider.yaml"; echo '---'; cat "$name/consumer.yaml"; } > "$name/new.yaml"
   jq '.nodeLabelSets=[{}]' "$profile" > "$name/profile.json"
 done
-for name in recreate rolling; do
+for name in recreate rolling unprobed; do
   mkdir "$name"
-  cp "$suite/writer.yaml" "$name/old.yaml"
+  if [ "$name" = unprobed ]; then
+    sed '/readinessProbe:/d' "$suite/writer.yaml" > "$name/old.yaml"
+  else
+    cp "$suite/writer.yaml" "$name/old.yaml"
+  fi
   strategy=RollingUpdate
   [ "$name" != recreate ] || strategy=Recreate
   sed "s/revision: first/revision: second/;s/replicas: 1/strategy: {type: $strategy}/" "$name/old.yaml" > "$name/new.yaml"

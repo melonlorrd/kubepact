@@ -96,8 +96,11 @@ func writer(ns string) (string, any, error) {
 	for range 30 {
 		time.Sleep(time.Second)
 		second, err := containerLog(ns, "second", "writer")
-		if err != nil {
-			continue
+		if err != nil || second == "" {
+			second, err = kc(ns, "logs", "-l", "revision=second", "-c", "writer", "--previous", "--tail=1", "--pod-running-timeout=2s")
+			if err != nil || second != "contended" {
+				continue
+			}
 		}
 		old, err := kc(ns, "get", "pods", "-l", "revision=first", "-o", "jsonpath={range .items[*]}{.status.containerStatuses[0].ready}{end}")
 		if err != nil {
@@ -107,7 +110,10 @@ func writer(ns string) (string, any, error) {
 		case second == "held" && old == "" && rollout(ns, "db") == nil:
 			return "acquired", map[string]string{"baseline": "held", "original": "removed", "replacement": "held"}, nil
 		case second == "contended" && old == "true":
-			return "contended", map[string]string{"baseline": "held", "original": "ready", "replacement": "contended"}, nil
+			ready, err := kc(ns, "get", "pods", "-l", "revision=second", "-o", "jsonpath={.items[0].status.containerStatuses[0].ready}")
+			if err == nil && ready == "false" {
+				return "contended", map[string]string{"baseline": "held", "original": "ready", "replacement": "contended", "replacementReady": "false"}, nil
+			}
 		}
 	}
 	return "", nil, errors.New("inconclusive lock observations")
