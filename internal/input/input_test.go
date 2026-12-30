@@ -422,7 +422,7 @@ kind: Secret
 metadata:
   name: s
   annotations: {note: ` + marker + `}
-data: {password: ` + marker + `}
+data: {password: ` + marker + `, password: ` + marker + `, ` + marker + `: a, ` + marker + `: b}
 stringData: {token: ` + marker + `}
 ---
 apiVersion: v1
@@ -493,8 +493,6 @@ func TestErrorsNeverContainInputValues(t *testing.T) {
 		"unclosed flow":              "a: [" + m + "\n",
 		"unterminated quote":         "a: \"" + m + "\n",
 		"bad indentation":            "a:\n  b: " + m + "\n c: 2\n",
-		"duplicate key":              m + ": 1\n" + m + ": 2\n",
-		"duplicate key in secret":    "apiVersion: v1\nkind: Secret\nmetadata: {name: s}\ndata:\n  " + m + ": a\n  " + m + ": b\n",
 		"bad int tag":                "a: !!int " + m + "\n",
 		"bad binary tag":             "a: !!binary " + m + "\n",
 		"bad merge":                  "a: {<<: " + m + "}\n",

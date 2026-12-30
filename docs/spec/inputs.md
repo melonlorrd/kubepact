@@ -56,7 +56,7 @@ helm template myapp repo/chart --version 2.0.0 -n apps \
 - `--kube-version` is the version of the target cluster. A chart that tests for installed APIs also needs `--api-versions`.
 - With `--is-upgrade`, some charts require the passwords of the installed release and otherwise do not render. A placeholder value is sufficient for the check.
 - `helm template` does not query the cluster. A chart that uses `lookup` can render differently in the real upgrade.
-- When an object contains a key twice, Helm uses the last value. The checker currently refuses the file. A [change](../mvp.md#repeated-keys) is planned.
+- When an object contains a key twice, the last value applies, [as in Helm](../mvp.md#repeated-keys).
 - Both files can contain Secret values. The reader discards them. The files themselves need restrictive permissions and are deleted after the check.
 
 The [profile](#profile-for-an-existing-cluster) describes the target cluster.
@@ -240,7 +240,9 @@ The application owner declares what the app needs. The resolver must establish w
 
 | Condition | Response |
 |---|---|
-| Unknown KubePact schema version, duplicate key, conflicting object identity or invalid type | Tool error |
+| Unknown KubePact schema version, conflicting object identity or invalid type | Tool error |
+| Repeated key in a KubePact file, an image index or a blob | Tool error |
+| Repeated key in rendered YAML | The last value applies, and the report lists an [assumption](../mvp.md#repeated-keys) |
 | Valid evidence source omitted or a field unavailable | Affected assertion is unknown |
 | Unfamiliar Kubernetes feature | Preserve object identity and list affected coverage gaps |
 | Workload inventory empty or unsupported | Incomplete coverage |

@@ -18,7 +18,7 @@ flowchart TD
 
 | Boundary | Required controls |
 |---|---|
-| Files | Read explicitly provided inputs. Reject absolute paths in bundles, escapes, unsafe links, duplicate fields and malformed archives. Write only requested output. |
+| Files | Read explicitly provided inputs. Reject absolute paths in bundles, escapes, unsafe links and malformed archives. Reject duplicate fields, except in [rendered YAML](../mvp.md#repeated-keys). Write only requested output. |
 | Images | Verify descriptors. Inspect bounded metadata without running images or unpacking layer paths onto the host. Apply [resource ceilings](../testing/performance.md#input-limits). |
 | Identity | No kubeconfig discovery, credential helpers, cluster clients or ambient registry authentication. |
 | Execution | No shell hooks, application execution, automatic chart rendering, network fallback, telemetry or executable plugins. |

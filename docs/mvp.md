@@ -136,7 +136,7 @@ Unclear report blocks are recorded and do not decide the trial. Results that are
 
 ## Image data
 
-Status: planned in tasks 28–31. A separate program collects the image data that plain files lack. The checker reads the result and stays offline.
+Status: planned in tasks 29–31. [Repeated keys](#repeated-keys) are implemented. A separate program collects the image data that plain files lack. The checker reads the result and stays offline.
 
 ```sh
 kubepact-images --profile site.json --out images new.yaml old.yaml
@@ -182,11 +182,12 @@ Some references lead to a single manifest and not to an index. On 2026-12-30 thi
 
 ### Repeated keys
 
-A chart can render an object that contains the same key twice. Helm `4.3.3` uses the last value, which was verified offline. The checker currently refuses such a file.
+A chart can render an object that contains the same key twice. Helm `4.3.3` uses the last value, which was verified offline. The checker does the same.
 
 - In rendered YAML, the last value of a repeated key applies. A repeated block replaces the earlier block as a whole.
 - The report lists the assumption `repeatedKeysUseLastValue` when a release contains a repeated key. A tool other than Helm can behave differently.
-- `release.json`, the profile, `images.json` and image data still refuse repeated keys.
+- Keys are compared by their text, so a quoted and an unquoted spelling are equal. A repeated merge key (`<<`) or a repeated key that is not a scalar is invalid YAML and exits 3.
+- `release.json`, the profile, `images.json` and image data refuse repeated keys.
 
 ### Trial with image data
 
@@ -652,7 +653,7 @@ Tasks 25 and 26 resolve two [open points](background/plain-trial.md#open-points)
 Tasks 27–31 add [image data](#image-data):
 
 27. **Image data scope.** Done. Define the collection, the directory, single-image manifests, repeated keys and the trial.
-28. **Repeated keys.** Accept them in rendered YAML and list the [assumption](#repeated-keys). Cover nested objects, objects in lists, repeated blocks and null values. Update [validation](spec/inputs.md#validation) and the [file controls](spec/security.md#offline-checker), which refuse every repeated key today. The evaluator version changes.
+28. **Repeated keys.** Done. Accept them in rendered YAML and list the [assumption](#repeated-keys). Cover nested objects, objects in lists, repeated blocks and null values. The evaluator version changes.
 29. **Image directory.** Add `--images`, its reader and schema, and [single-image manifests](#single-image-manifests). A plain file with images matches the release directory in every non-root case. Repeat the boundary tests with the option. The evaluator version changes.
 30. **Collection.** Add `kubepact-images`. The tests use a local registry and no public one. They cover every reason, every exit code, a wrong digest, a redirect and an interrupted run.
 31. **Trial with image data.** Run the [trial](#trial-with-image-data) and record the result.

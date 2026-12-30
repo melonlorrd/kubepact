@@ -67,7 +67,7 @@ The budibase case is still missed. Its image configs show the cause: the declare
 
 ### Repeated keys
 
-Two rendered files repeat a key within one object. Helm uses the last value. The checker [refuses](../spec/inputs.md) the file and names only the line of an invalid document. None of the 268 releases of the [scan](data-scan.md) has a repeated key. A [change](../mvp.md#repeated-keys) is planned.
+Two rendered files repeat a key within one object. Helm uses the last value. The checker refused such a file and named only the line of an invalid document. [Task 28](../mvp.md#tasks) resolved this. None of the 268 releases of the [scan](data-scan.md) has a repeated key.
 
 ## Limits
 

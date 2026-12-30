@@ -12,7 +12,7 @@ import (
 	"github.com/melonlorrd/kubepact/internal/resolve"
 )
 
-var EvaluatorID = "kubepact/0.3.1 opa/" + version.Version
+var EvaluatorID = "kubepact/0.3.2 opa/" + version.Version
 
 func Build(in input.Inputs, asOf time.Time, res resolve.Resolution, results []model.Result, changes []model.Change, strict bool) (model.Report, error) {
 	run := model.Run{
@@ -34,6 +34,9 @@ func Build(in input.Inputs, asOf time.Time, res resolve.Resolution, results []mo
 		run.Assumptions = append(run.Assumptions, "admissionUnchanged:volumes")
 	}
 	run.Assumptions = append(run.Assumptions, "tagsResolveToSuppliedDigests")
+	if in.Candidate.RepeatedKeys || (in.Baseline != nil && in.Baseline.RepeatedKeys) {
+		run.Assumptions = append(run.Assumptions, "repeatedKeysUseLastValue")
+	}
 	if in.Baseline != nil {
 		run.BaselineID = in.Baseline.Revision
 	} else {

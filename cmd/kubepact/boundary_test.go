@@ -483,9 +483,9 @@ func TestMarkersInInputs(t *testing.T) {
 		{"secret with broken yaml", func(t *testing.T, dir string) {
 			appendDocument(t, dir, "apiVersion: v1\nkind: Secret\nmetadata:\n  name: s\n  namespace: dex\nstringData:\n  a: ["+marker+"\n")
 		}, true, "", "", 0},
-		{"secret with duplicate key", func(t *testing.T, dir string) {
+		{"secret with repeated key", func(t *testing.T, dir string) {
 			appendDocument(t, dir, "apiVersion: v1\nkind: Secret\nmetadata:\n  name: s\n  namespace: dex\nstringData:\n  "+marker+": a\n  "+marker+": b\n")
-		}, true, "", "", 0},
+		}, false, "", "", 0},
 		{"secret with wrongly typed fields", func(t *testing.T, dir string) {
 			appendDocument(t, dir, "apiVersion: v1\nkind: Secret\nmetadata:\n  name: s\n  namespace: dex\nstringData: "+marker+"\ntype: [a]\n")
 		}, false, "", "", 0},

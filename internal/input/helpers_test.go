@@ -73,5 +73,6 @@ func mustErr(t *testing.T, err error, want string) {
 func parse(t *testing.T, yamlText string) ([]Workload, []Object, error) {
 	t.Helper()
 	n := 0
-	return parseRendered([]byte(yamlText), "rel", &n)
+	ws, objs, _, err := parseRendered([]byte(yamlText), "rel", &n)
+	return ws, objs, err
 }

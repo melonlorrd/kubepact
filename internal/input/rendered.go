@@ -83,28 +83,65 @@ type parser struct {
 	objs      []Object
 }
 
-func parseRendered(data []byte, namespace string, objects *int) ([]Workload, []Object, error) {
+func parseRendered(data []byte, namespace string, objects *int) (workloads []Workload, objs []Object, repeatedKeys bool, err error) {
 	p := &parser{namespace: namespace, objects: objects, seen: map[identity]int{}}
 	dec := yaml.NewDecoder(bytes.NewReader(data))
 	for p.doc = 1; ; p.doc++ {
-		var v any
-		err := dec.Decode(&v)
+		var node yaml.Node
+		err := dec.Decode(&node)
 		if errors.Is(err, io.EOF) {
-			return p.workloads, p.objs, nil
+			return p.workloads, p.objs, repeatedKeys, nil
 		}
 		if err != nil {
-			return nil, nil, p.yamlError(err)
+			return nil, nil, false, p.yamlError(err)
+		}
+		if dropEarlierRepeats(&node) {
+			repeatedKeys = true
+		}
+		var v any
+		if err := node.Decode(&v); err != nil {
+			return nil, nil, false, p.yamlError(err)
 		}
 		if v == nil {
 			continue
 		}
 		if tooDeep(v, 0) {
-			return nil, nil, p.fail("", fmt.Sprintf("nesting exceeds %d levels", maxNesting))
+			return nil, nil, false, p.fail("", fmt.Sprintf("nesting exceeds %d levels", maxNesting))
 		}
 		if err := p.document(v, ""); err != nil {
-			return nil, nil, err
+			return nil, nil, false, err
 		}
 	}
+}
+
+// Keeps the last pair of each scalar key, as Helm does. Aliases are not followed because their targets are part of the tree.
+func dropEarlierRepeats(n *yaml.Node) bool {
+	repeated := false
+	if n.Kind == yaml.MappingNode {
+		last := map[string]int{}
+		for i := 0; i+1 < len(n.Content); i += 2 {
+			if k := n.Content[i]; k.Kind == yaml.ScalarNode && k.Tag != "!!merge" {
+				last[k.Value] = i
+			}
+		}
+		kept := n.Content[:0:0]
+		for i := 0; i+1 < len(n.Content); i += 2 {
+			if k := n.Content[i]; k.Kind == yaml.ScalarNode && k.Tag != "!!merge" && last[k.Value] != i {
+				repeated = true
+				continue
+			}
+			kept = append(kept, n.Content[i], n.Content[i+1])
+		}
+		n.Content = kept
+	}
+	if n.Kind != yaml.AliasNode {
+		for _, c := range n.Content {
+			if dropEarlierRepeats(c) {
+				repeated = true
+			}
+		}
+	}
+	return repeated
 }
 
 var yamlLine = regexp.MustCompile(`^yaml: (?:unmarshal errors:\n\s*)?line (\d+):`)

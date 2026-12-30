@@ -526,8 +526,6 @@ func TestRenderedErrors(t *testing.T) {
 		{"expression values", deployWith("affinity: {nodeAffinity: {requiredDuringSchedulingIgnoredDuringExecution: {nodeSelectorTerms: [{matchExpressions: [{key: kubernetes.io/os, operator: In, values: [1]}]}]}}}\n" + podSpec), "values[0]: want a string"},
 		{"unclosed flow", "a: [\n", "document 1: invalid YAML"},
 		{"bad indentation", "a:\n  b: 1\n c: 2\n", "document 1: invalid YAML at line"},
-		{"duplicate key", "kind: A\nkind: B\n", "document 1: invalid YAML at line 2"},
-		{"duplicate nested key", meta + "metadata:\n  name: a\n  name: b\n", "document 1: invalid YAML at line 5"},
 		{"second document", configMap("a") + "---\n" + "a: [\n", "document 2: invalid YAML"},
 		{"after empty documents", "---\n---\n---\nkind: 5\n", "document 3: kind: want a string"},
 		{"alias bomb", "a: &a [x, x, x, x, x, x, x, x, x]\nb: &b [*a, *a, *a, *a, *a, *a, *a, *a, *a]\nc: &c [*b, *b, *b, *b, *b, *b, *b, *b, *b]\nd: &d [*c, *c, *c, *c, *c, *c, *c, *c, *c]\ne: &e [*d, *d, *d, *d, *d, *d, *d, *d, *d]\nf: &f [*e, *e, *e, *e, *e, *e, *e, *e, *e]\ng: &g [*f, *f, *f, *f, *f, *f, *f, *f, *f]\nh: &h [*g, *g, *g, *g, *g, *g, *g, *g, *g]\ni: &i [*h, *h, *h, *h, *h, *h, *h, *h, *h]\n", "invalid YAML"},
@@ -575,11 +573,11 @@ func TestObjectLimit(t *testing.T) {
 		return b.String()
 	}
 	n := 0
-	if _, _, err := parseRendered([]byte(many(maxObjects)), "rel", &n); err != nil || n != maxObjects {
+	if _, _, _, err := parseRendered([]byte(many(maxObjects)), "rel", &n); err != nil || n != maxObjects {
 		t.Fatalf("%d objects: %v (counted %d)", maxObjects, err, n)
 	}
 	n = 0
-	_, _, err := parseRendered([]byte(many(maxObjects+1)), "rel", &n)
+	_, _, _, err := parseRendered([]byte(many(maxObjects+1)), "rel", &n)
 	mustErr(t, err, "document 10001: run exceeds 10000 objects")
 
 	var list strings.Builder
@@ -588,7 +586,7 @@ func TestObjectLimit(t *testing.T) {
 		fmt.Fprintf(&list, "- {apiVersion: v1, kind: ConfigMap, metadata: {name: c%d}}\n", i)
 	}
 	n = 0
-	_, _, err = parseRendered([]byte(list.String()), "rel", &n)
+	_, _, _, err = parseRendered([]byte(list.String()), "rel", &n)
 	mustErr(t, err, "run exceeds 10000 objects")
 }
 
@@ -610,7 +608,7 @@ func FuzzParseRendered(f *testing.F) {
 	}
 	f.Fuzz(func(t *testing.T, data []byte) {
 		n := 0
-		ws, objs, err := parseRendered(data, "rel", &n)
+		ws, objs, _, err := parseRendered(data, "rel", &n)
 		if err != nil {
 			if ws != nil || objs != nil {
 				t.Fatal("results returned with an error")

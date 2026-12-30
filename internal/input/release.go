@@ -13,12 +13,13 @@ import (
 )
 
 type Release struct {
-	Revision  string
-	Manifests string
-	Namespace string
-	Indexes   map[string]Index
-	Workloads []Workload
-	Objects   []Object
+	Revision     string
+	Manifests    string
+	Namespace    string
+	Indexes      map[string]Index
+	Workloads    []Workload
+	Objects      []Object
+	RepeatedKeys bool
 }
 
 type releaseFile struct {
@@ -62,7 +63,7 @@ func readRelease(dir string, platform Platform, objects *int) (Release, error) {
 	if err != nil {
 		return Release{}, fmt.Errorf("release.json: manifests: %s: %w", f.Manifests, err)
 	}
-	workloads, objs, err := parseRendered(rendered, f.Namespace, objects)
+	workloads, objs, repeated, err := parseRendered(rendered, f.Namespace, objects)
 	if err != nil {
 		return Release{}, fmt.Errorf("%s: %w", f.Manifests, err)
 	}
@@ -90,12 +91,13 @@ func readRelease(dir string, platform Platform, objects *int) (Release, error) {
 		indexes[img.Reference] = idx
 	}
 	return Release{
-		Revision:  f.Revision,
-		Manifests: f.Manifests,
-		Namespace: f.Namespace,
-		Indexes:   indexes,
-		Workloads: workloads,
-		Objects:   objs,
+		Revision:     f.Revision,
+		Manifests:    f.Manifests,
+		Namespace:    f.Namespace,
+		Indexes:      indexes,
+		Workloads:    workloads,
+		Objects:      objs,
+		RepeatedKeys: repeated,
 	}, nil
 }
 
@@ -104,12 +106,12 @@ func readPlain(path, namespace string, objects *int) (Release, error) {
 	if err != nil {
 		return Release{}, err
 	}
-	workloads, objs, err := parseRendered(data, namespace, objects)
+	workloads, objs, repeated, err := parseRendered(data, namespace, objects)
 	if err != nil {
 		return Release{}, err
 	}
 	name := filepath.Base(path)
-	return Release{Revision: name, Manifests: name, Namespace: namespace, Indexes: map[string]Index{}, Workloads: workloads, Objects: objs}, nil
+	return Release{Revision: name, Manifests: name, Namespace: namespace, Indexes: map[string]Index{}, Workloads: workloads, Objects: objs, RepeatedKeys: repeated}, nil
 }
 
 func parseRelease(data []byte) (releaseFile, error) {

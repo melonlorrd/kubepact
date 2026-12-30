@@ -61,7 +61,7 @@ func TestBuild(t *testing.T) {
 	r := build(t, inputs(true), res, []model.Result{result("a", model.OutcomeFail)}, cand, false)
 
 	want := model.Run{
-		EvaluatorID: "kubepact/0.3.1 opa/" + version.Version, ReleaseID: "2.0.0", BaselineID: "1.0.0",
+		EvaluatorID: "kubepact/0.3.2 opa/" + version.Version, ReleaseID: "2.0.0", BaselineID: "1.0.0",
 		ProfileID: "site", ProfileRevision: "7", AsOf: asOf, PolicyID: "builtin",
 		Assumptions: []string{"admissionUnchanged:image", "tagsResolveToSuppliedDigests"},
 	}
@@ -113,7 +113,7 @@ func TestAssumptionsListAdmissionInOrder(t *testing.T) {
 }
 
 func TestEvaluatorID(t *testing.T) {
-	if want := "kubepact/0.3.1 opa/" + version.Version; EvaluatorID != want {
+	if want := "kubepact/0.3.2 opa/" + version.Version; EvaluatorID != want {
 		t.Errorf("evaluator ID %q, want %q", EvaluatorID, want)
 	}
 }
@@ -143,5 +143,33 @@ func TestBuildValidates(t *testing.T) {
 	dangling := result("a", model.OutcomePass, "missing/fact")
 	if _, err := Build(inputs(false), asOf, resolve.Resolution{}, []model.Result{dangling}, nil, false); err == nil || !strings.Contains(err.Error(), "names no fact") {
 		t.Errorf("dangling evidence ref: %v", err)
+	}
+}
+
+func TestRepeatedKeysAssumption(t *testing.T) {
+	tests := []struct {
+		name                string
+		baseline            bool
+		candidate, previous bool
+		admission           []string
+		want                []string
+	}{
+		{"none", true, false, false, []string{"image"}, []string{"admissionUnchanged:image", "tagsResolveToSuppliedDigests"}},
+		{"candidate only", true, true, false, []string{"image"}, []string{"admissionUnchanged:image", "tagsResolveToSuppliedDigests", "repeatedKeysUseLastValue"}},
+		{"baseline only", true, false, true, nil, []string{"tagsResolveToSuppliedDigests", "repeatedKeysUseLastValue"}},
+		{"both", true, true, true, []string{"volumes"}, []string{"admissionUnchanged:volumes", "tagsResolveToSuppliedDigests", "repeatedKeysUseLastValue"}},
+		{"no baseline", false, true, false, nil, []string{"tagsResolveToSuppliedDigests", "repeatedKeysUseLastValue"}},
+	}
+	for _, tt := range tests {
+		in := inputs(tt.baseline)
+		in.Profile.AdmissionUnchanged = tt.admission
+		in.Candidate.RepeatedKeys = tt.candidate
+		if in.Baseline != nil {
+			in.Baseline.RepeatedKeys = tt.previous
+		}
+		r := build(t, in, resolve.Resolution{}, nil, nil, false)
+		if !reflect.DeepEqual(r.Run.Assumptions, tt.want) {
+			t.Errorf("%s: assumptions %v, want %v", tt.name, r.Run.Assumptions, tt.want)
+		}
 	}
 }
