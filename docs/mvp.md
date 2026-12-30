@@ -717,6 +717,7 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 - Use a fresh, egress-blocked single-node guest for the synthetic upgrade suite. Record the predictions, inputs, checker and harness hashes before boot. Verify those hashes after confirmed deletion.
 - Compare both steady Service states and both intermediate states using ready EndpointSlice backends and HTTP requests. Test the immutable selector separately so rejection cannot hide a routing gap.
 - Require a specific missing input error for a blocked Job, an observed value for each ConfigMap consumer, a plain restart control for persistence, and observed image identity for tag reuse.
+- Compare settled DaemonSet placement against an init container's local request. Observe lock acquisition, contention and the original writer's state separately. A replacement without a readiness probe is a timing-dependent control. Retain any discrepancy alongside the repeat.
 - Include healthy controls. Score concrete predictions against observations. Report warnings and missing evidence separately from verified failures. A missing control, unrelated error or unverified observation cannot confirm a prediction.
 - Retain historical gates and report the repeat separately. Keep CI advisory while accuracy or usefulness remains unestablished.
 

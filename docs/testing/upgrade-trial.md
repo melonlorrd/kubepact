@@ -103,9 +103,16 @@ The [2026-12-30 results](upgrade-33-results.tsv) cover all 33 AMD64 pairs with e
 
 ### Placement and writer replay
 
-On 2026-12-30 evaluator 0.6.0 replayed all 33 AMD64 pairs with the same archived charts, profiles and saved image evidence. All 66 reports passed schema validation. The 512 snapshot results included nine failures and 67 unknowns. The 1,558 upgrade results included ten failures and 253 unknowns. The failure lists matched the recorded collection.
+On 2026-12-30 evaluators 0.6.0 and 0.6.1 each replayed all 33 AMD64 pairs with the same archived charts, profiles and saved image evidence. All 132 reports passed schema validation. The failure lists matched the recorded collection.
 
-- The [13 writer results](upgrade-33-writers.tsv) include nine `Recreate` passes and four unknowns. Discourse, in-falcone and two Harbor Deployments used surge while requiring one available replica. None of the profiles declared application locks. Those cases need confirmation from the application owner before changing rollout strategy.
+| Evaluator | Snapshot results | Snapshot failures | Snapshot unknowns | Upgrade results | Upgrade failures | Upgrade unknowns |
+|---|---:|---:|---:|---:|---:|---:|
+| 0.6.0 | 512 | 9 | 67 | 1,558 | 10 | 253 |
+| 0.6.1 | 512 | 9 | 67 | 1,558 | 10 | 252 |
+
+The in-falcone gateway ConfigMap changed from `CONFIG_STALE` to `CONFIG_REFRESHED` across renders, consistent with the previously observed variation in header ordering. The [readiness correction](lab.md#unprobed-writer-discrepancy) left all 13 writer verdicts unchanged.
+
+- The [13 writer results](upgrade-33-writers.tsv) include nine `Recreate` passes and four unknowns. Discourse, in-falcone and two Harbor Deployments used surge while requiring one available replica. None of the profiles declared application locks. Only three of the four Deployments had a readiness probe on their writers. Check the lock behavior with the application owner before changing rollout strategy.
 - No pair contained an applicable same-node declaration. The [synthetic lab](lab.md#synthetic-upgrades) covers that convention separately.
 - K10 produced one terminal block for `apps/ConfigMap/k10-config`. Its 152 unresolved results covered 17 consumers and 20 distinct references. JSON retained all 152 and both formats exited 0 in default mode.
 
