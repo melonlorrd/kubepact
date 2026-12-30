@@ -30,3 +30,21 @@ for name in stale refreshed; do
   sed 's/mode: old/mode: new/' "$name/old.yaml" > "$name/new.yaml"
 done
 sed 's/revision: first/revision: second/' stale/new.yaml > refreshed/new.yaml
+for name in colocated separated; do
+  mkdir "$name"
+  { cat "$suite/helper.yaml"; echo '---'; cat "$suite/waiter.yaml"; } > "$name/old.yaml"
+  arch=arm64
+  [ "$name" != separated ] || arch=amd64
+  sed "s/arch: arm64/arch: $arch/" "$suite/helper.yaml" > "$name/provider.yaml"
+  sed 's/revision: first/revision: second/' "$suite/waiter.yaml" > "$name/consumer.yaml"
+  { cat "$name/provider.yaml"; echo '---'; cat "$name/consumer.yaml"; } > "$name/new.yaml"
+  jq '.nodeLabelSets=[{}]' "$profile" > "$name/profile.json"
+done
+for name in recreate rolling; do
+  mkdir "$name"
+  cp "$suite/writer.yaml" "$name/old.yaml"
+  strategy=RollingUpdate
+  [ "$name" != recreate ] || strategy=Recreate
+  sed "s/revision: first/revision: second/;s/replicas: 1/strategy: {type: $strategy}/" "$name/old.yaml" > "$name/new.yaml"
+  jq --arg claim "$name/database" '.exclusiveClaims=[$claim]' "$profile" > "$name/profile.json"
+done

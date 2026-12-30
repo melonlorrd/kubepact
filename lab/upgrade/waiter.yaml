@@ -1,0 +1,32 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata: {name: waiter}
+spec:
+  selector: {matchLabels: {app: waiter}}
+  template:
+    metadata: {labels: {app: waiter, revision: first}}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 1
+      nodeSelector: {kubernetes.io/arch: arm64}
+      initContainers:
+      - name: wait
+        image: docker.io/rancher/mirrored-library-busybox:1.37.0
+        imagePullPolicy: Never
+        env:
+        - name: DEPENDENCY_POD_JSON
+          value: '[{"labels":{"app":"helper"},"requireSameNode":true}]'
+        command:
+        - sh
+        - -ec
+        - |
+          until [ "$(wget -q -T 2 -O - http://helper:8080/)" = local ]; do
+            echo waiting
+            sleep 1
+          done
+          echo reached
+      containers:
+      - name: worker
+        image: docker.io/rancher/mirrored-library-busybox:1.37.0
+        imagePullPolicy: Never
+        command: [sleep, "3600"]

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"syscall"
 	"time"
 )
 
@@ -11,6 +12,24 @@ func main() {
 	if len(os.Args) == 1 {
 		time.Sleep(time.Hour)
 		return
+	}
+	if os.Args[1] == "lock" {
+		file, err := os.OpenFile("/data/lock", os.O_CREATE|os.O_RDWR, 0600)
+		if err != nil {
+			os.Exit(2)
+		}
+		defer file.Close()
+		switch syscall.Flock(int(file.Fd()), syscall.LOCK_EX|syscall.LOCK_NB) {
+		case nil:
+			fmt.Println("held")
+			time.Sleep(time.Hour)
+			return
+		case syscall.EWOULDBLOCK:
+			fmt.Println("contended")
+			os.Exit(1)
+		default:
+			os.Exit(2)
+		}
 	}
 	path := os.Getenv("PGDATA")
 	if path != "/data/db" && path != "/srv/db" {

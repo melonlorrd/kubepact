@@ -39,10 +39,12 @@ while read -r name assertion verdict reason outcome; do
   set --
   case "$name" in
     moved|republished) set -- --baseline-images original --images replacement ;;
-    kept|retag-control) set -- --baseline-images original --images retained ;;
+    kept|retag-control|rolling|recreate) set -- --baseline-images original --images retained ;;
   esac
+  site=$profile
+  if [ -f "$name/profile.json" ]; then site=$name/profile.json; fi
   "$tmp/kubepact" check "$name/new.yaml" --baseline "$name/old.yaml" --upgrade --namespace "$name" \
-    --profile "$profile" --format json --as-of "$started" "$@" > "$report" || code=$?
+    --profile "$site" --format json --as-of "$started" "$@" > "$report" || code=$?
   [ "$code" -le 1 ] || die "$name: checker exited $code"
   jq -e --arg a "$assertion" --arg v "$verdict" --arg r "$reason" --argjson code "$code" '
     .gate.exitCode == $code and

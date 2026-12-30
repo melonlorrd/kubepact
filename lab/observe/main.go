@@ -37,6 +37,8 @@ func main() {
 		{"early", hook}, {"late", hook}, {"stale", config}, {"refreshed", config},
 		{"kept", dataPath}, {"moved", dataPath},
 		{"retag-control", rollback}, {"republished", rollback},
+		{"colocated", placement}, {"separated", placement},
+		{"recreate", writer}, {"rolling", writer},
 	}
 	for _, t := range tests {
 		fmt.Fprintln(os.Stderr, "observing", t.name)
