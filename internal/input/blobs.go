@@ -7,7 +7,9 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -25,6 +27,7 @@ const (
 type Image struct {
 	Status ImageStatus
 	User   string
+	Data   *DataPaths
 }
 
 var configMediaTypes = []string{
@@ -229,6 +232,7 @@ func parseImageConfig(data []byte) (Image, error) {
 	if !ok {
 		return Image{}, errors.New("config: want an object")
 	}
+	img.Data = imagePaths(config)
 	if config["User"] == nil {
 		return img, nil
 	}
@@ -236,4 +240,55 @@ func parseImageConfig(data []byte) (Image, error) {
 		return Image{}, errors.New("config.User: want a string")
 	}
 	return img, nil
+}
+
+type DataPaths struct {
+	Volumes     []string
+	PGData      string
+	Unsupported bool
+}
+
+var absoluteDataPath = regexp.MustCompile(`^/[a-zA-Z0-9._/-]{1,255}$`)
+
+func imagePaths(config map[string]any) *DataPaths {
+	var paths DataPaths
+	valid := func(dir string) bool { return absoluteDataPath.MatchString(dir) && path.Clean(dir) == dir }
+	if v := config["Volumes"]; v != nil {
+		volumes, ok := v.(map[string]any)
+		if !ok || len(volumes) > 64 {
+			return &DataPaths{Unsupported: true}
+		}
+		for dir := range volumes {
+			if !valid(dir) {
+				paths.Unsupported = true
+				continue
+			}
+			paths.Volumes = append(paths.Volumes, dir)
+		}
+		slices.Sort(paths.Volumes)
+	}
+	if config["Env"] != nil {
+		env, ok := config["Env"].([]any)
+		if !ok {
+			paths.Unsupported = true
+		}
+		for _, item := range env {
+			text, ok := item.(string)
+			if !ok {
+				paths.Unsupported = true
+				continue
+			}
+			if dir, ok := strings.CutPrefix(text, "PGDATA="); ok {
+				if !valid(dir) || paths.PGData != "" {
+					paths.Unsupported = true
+					continue
+				}
+				paths.PGData = dir
+			}
+		}
+	}
+	if len(paths.Volumes) == 0 && paths.PGData == "" && !paths.Unsupported {
+		return nil
+	}
+	return &paths
 }

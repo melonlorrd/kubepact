@@ -216,11 +216,11 @@ func TestSingleImageManifestFill(t *testing.T) {
 		config string
 		want   Image
 	}{
-		"user absent":                  {`{"config":{}}`, Image{ImageRead, ""}},
-		"user zero":                    {userConfig("0"), Image{ImageRead, "0"}},
-		"name":                         {userConfig("dex:dex"), Image{ImageRead, "dex:dex"}},
-		"number":                       {userConfig("1001:1001"), Image{ImageRead, "1001:1001"}},
-		"other platform in the config": {`{"architecture":"s390x","os":"windows","config":{"User":"7"}}`, Image{ImageRead, "7"}},
+		"user absent":                  {`{"config":{}}`, Image{Status: ImageRead, User: ""}},
+		"user zero":                    {userConfig("0"), Image{Status: ImageRead, User: "0"}},
+		"name":                         {userConfig("dex:dex"), Image{Status: ImageRead, User: "dex:dex"}},
+		"number":                       {userConfig("1001:1001"), Image{Status: ImageRead, User: "1001:1001"}},
+		"other platform in the config": {`{"architecture":"s390x","os":"windows","config":{"User":"7"}}`, Image{Status: ImageRead, User: "7"}},
 	}
 	for name, tt := range tests {
 		idx, err := read(t, singleImageFixture(t, tt.config), true)

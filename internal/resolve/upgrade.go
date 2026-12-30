@@ -29,6 +29,9 @@ type transition struct {
 
 func (r *resolver) upgrade(in input.Inputs) ([]Container, error) {
 	t := transition{r, *in.Baseline, in.Candidate, nil, map[model.Key]bool{}, 1000000}
+	if err := t.dataPaths(slices.Contains(in.Profile.AdmissionUnchanged, "volumes")); err != nil {
+		return nil, err
+	}
 	if err := t.services(); err != nil {
 		return nil, err
 	}

@@ -26,12 +26,13 @@ type Service struct {
 }
 
 type Template struct {
-	Labels     map[string]string
-	Ports      map[string]bool
-	Selector   map[string]any
-	Changed    bool
-	Hook       Hook
-	References map[model.Subject][]Reference
+	OverridesPGData map[model.Subject]bool
+	Labels          map[string]string
+	Ports           map[string]bool
+	Selector        map[string]any
+	Changed         bool
+	Hook            Hook
+	References      map[model.Subject][]Reference
 }
 
 type Hook struct {
@@ -171,7 +172,7 @@ func (inv *Inventory) workload(v, spec any, w Workload, h Hook) {
 	if w.Kind == "CronJob" {
 		template = nested(v, "spec", "jobTemplate", "spec", "template")
 	}
-	t := &Template{Hook: h, Labels: labels(nested(template, "metadata", "labels")), Ports: map[string]bool{}, References: map[model.Subject][]Reference{}}
+	t := &Template{OverridesPGData: map[model.Subject]bool{}, Hook: h, Labels: labels(nested(template, "metadata", "labels")), Ports: map[string]bool{}, References: map[model.Subject][]Reference{}}
 	if w.Kind == "Deployment" && textAt(v, "apiVersion") == "apps/v1" {
 		t.Selector, _ = nested(v, "spec", "selector").(map[string]any)
 	}
@@ -192,6 +193,7 @@ func (inv *Inventory) workload(v, spec any, w Workload, h Hook) {
 				}
 			}
 		}
+		t.OverridesPGData[c.Subject] = len(listAt(raw, "envFrom")) != 0 || slices.ContainsFunc(listAt(raw, "env"), func(e any) bool { return textAt(e, "name") == "PGDATA" })
 		t.References[c.Subject] = references(raw, w.Namespace)
 	}
 	// Required volumes are set up for the whole Pod.

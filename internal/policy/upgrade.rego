@@ -42,9 +42,16 @@ else := ["unknown", "CONFIG_STALE"] if {
 }
 else := ["pass", "CONFIG_REFRESHED"]
 
+data_path := ["unknown", "DATA_PATH_UNRESOLVED"] if f.available == false
+else := ["unknown", "DATA_PATH_MASKED"] if f.nestedVolume
+else := ["unknown", "DATA_PATH_UNCOVERED"] if f.covered == false
+else := ["unknown", "DATA_PATH_MOVED"] if f.changed
+else := ["pass", "DATA_PATH_COVERED"]
+
 outcome := service if input.assertion == "service.transition"
 else := dependency if input.assertion == "helm.dependency"
 else := selector if input.assertion == "deployment.selector"
+else := data_path if input.assertion == "storage.data-path"
 else := refresh if input.assertion == "config.refresh"
 
 decision := {"verdict": outcome[0], "reasonCode": outcome[1], "evidenceRefs": input.refs}

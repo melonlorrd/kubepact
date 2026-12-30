@@ -99,10 +99,10 @@ func TestNonrootFixtures(t *testing.T) {
 		security SecurityContext
 		image    Image
 	}{
-		{"0.24.1", SecurityContext{RunAsNonRoot: &yes}, Image{ImageRead, "1001:1001"}},
-		{"0.25.2", SecurityContext{RunAsNonRoot: &yes}, Image{ImageRead, "dex:dex"}},
-		{"0.25.2-repaired", SecurityContext{RunAsNonRoot: &yes, RunAsUser: &uid}, Image{ImageRead, "dex:dex"}},
-		{"0.25.2-unenforced", SecurityContext{}, Image{ImageRead, "dex:dex"}},
+		{"0.24.1", SecurityContext{RunAsNonRoot: &yes}, Image{Status: ImageRead, User: "1001:1001"}},
+		{"0.25.2", SecurityContext{RunAsNonRoot: &yes}, Image{Status: ImageRead, User: "dex:dex"}},
+		{"0.25.2-repaired", SecurityContext{RunAsNonRoot: &yes, RunAsUser: &uid}, Image{Status: ImageRead, User: "dex:dex"}},
+		{"0.25.2-unenforced", SecurityContext{}, Image{Status: ImageRead, User: "dex:dex"}},
 		{"0.25.2-withheld", SecurityContext{RunAsNonRoot: &yes}, Image{Status: ImageMissing}},
 	}
 	for _, tt := range tests {
@@ -151,15 +151,15 @@ func TestBlobChain(t *testing.T) {
 		want  Image
 	}{
 		{"read", func(r *rel) []string { return []string{entry("arm64", r.image(userConfig("1001:1001")))} },
-			Image{ImageRead, "1001:1001"}},
+			Image{Status: ImageRead, User: "1001:1001"}},
 		{"any variant", func(r *rel) []string {
 			return []string{`{"size":1,"mediaType":"application/vnd.oci.image.manifest.v1+json","digest":"` + r.image(userConfig("7")) + `","platform":{"os":"linux","architecture":"arm64","variant":"v8"}}`}
-		}, Image{ImageRead, "7"}},
+		}, Image{Status: ImageRead, User: "7"}},
 		{"docker config type", func(r *rel) []string {
 			cfg := r.put(userConfig("9"))
 			m := strings.Replace(manifestOf(cfg), "application/vnd.oci.image.config.v1+json", "application/vnd.docker.container.image.v1+json", 1)
 			return []string{entry("arm64", r.put(m))}
-		}, Image{ImageRead, "9"}},
+		}, Image{Status: ImageRead, User: "9"}},
 		{"absent manifest", func(r *rel) []string { return []string{entry("arm64", d)} }, Image{Status: ImageMissing}},
 		{"absent config", func(r *rel) []string { return []string{entry("arm64", r.put(manifestOf(d)))} }, Image{Status: ImageMissing}},
 		{"nested index", func(r *rel) []string {
@@ -183,19 +183,19 @@ func TestBlobChain(t *testing.T) {
 		{"other architecture is ignored", func(r *rel) []string {
 			r.putAs(d, "not json")
 			return []string{entry("amd64", d), entry("arm64", r.image(userConfig("5")))}
-		}, Image{ImageRead, "5"}},
+		}, Image{Status: ImageRead, User: "5"}},
 		{"other operating system is ignored", func(r *rel) []string {
 			r.putAs(d, "not json")
 			windows := strings.Replace(entry("arm64", d), `"linux"`, `"windows"`, 1)
 			return []string{windows, entry("arm64", r.image(userConfig("5")))}
-		}, Image{ImageRead, "5"}},
+		}, Image{Status: ImageRead, User: "5"}},
 		{"other architecture with a bad digest is ignored", func(r *rel) []string {
 			return []string{entry("amd64", "garbage"), entry("arm64", r.image(userConfig("5")))}
-		}, Image{ImageRead, "5"}},
+		}, Image{Status: ImageRead, User: "5"}},
 		{"unreferenced corrupt file is ignored", func(r *rel) []string {
 			r.putAs(d, "garbage")
 			return []string{entry("arm64", r.image(userConfig("5")))}
-		}, Image{ImageRead, "5"}},
+		}, Image{Status: ImageRead, User: "5"}},
 	}
 	for _, tt := range tests {
 		r := newBlobRelease(t)
@@ -401,7 +401,7 @@ func TestBlobsReadOncePerRelease(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, e := range idx.Entries {
-		if e.Image != (Image{ImageRead, "1"}) {
+		if e.Image != (Image{Status: ImageRead, User: "1"}) {
 			t.Errorf("%+v", e.Image)
 		}
 	}
@@ -423,7 +423,7 @@ func TestImageUserKeptRaw(t *testing.T) {
 		{`{"config":{"User":" 5 "}}`, " 5 "},
 	} {
 		img, err := parseImageConfig([]byte(tt.in))
-		if err != nil || img != (Image{ImageRead, tt.want}) {
+		if err != nil || img != (Image{Status: ImageRead, User: tt.want}) {
 			t.Errorf("%s: %v %+v", tt.in, err, img)
 		}
 	}

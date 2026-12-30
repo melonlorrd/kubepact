@@ -88,6 +88,11 @@ const (
 	ReasonConfigRefreshed
 	ReasonConfigStale
 	ReasonConfigUnresolved
+	ReasonDataPathCovered
+	ReasonDataPathMoved
+	ReasonDataPathUncovered
+	ReasonDataPathMasked
+	ReasonDataPathUnresolved
 )
 
 var reasonNames = []string{
@@ -110,6 +115,11 @@ var reasonNames = []string{
 	"CONFIG_REFRESHED",
 	"CONFIG_STALE",
 	"CONFIG_UNRESOLVED",
+	"DATA_PATH_COVERED",
+	"DATA_PATH_MOVED",
+	"DATA_PATH_UNCOVERED",
+	"DATA_PATH_MASKED",
+	"DATA_PATH_UNRESOLVED",
 }
 
 func enumString(names []string, v int) string {

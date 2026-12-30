@@ -190,7 +190,12 @@
             "SELECTOR_UNRESOLVED",
             "CONFIG_REFRESHED",
             "CONFIG_STALE",
-            "CONFIG_UNRESOLVED"
+            "CONFIG_UNRESOLVED",
+            "DATA_PATH_COVERED",
+            "DATA_PATH_MOVED",
+            "DATA_PATH_UNCOVERED",
+            "DATA_PATH_MASKED",
+            "DATA_PATH_UNRESOLVED"
           ]
         },
         "evidenceRefs": {"type": "array", "items": {"type": "string", "minLength": 1}},
