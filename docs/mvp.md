@@ -159,14 +159,14 @@ kubepact-images --profile <file> --out <new-dir> <file>...
 - All content is verified against its digest. The digest of a tag is computed from the content that the registry returns.
 - Access is anonymous and uses direct HTTPS on port 443. The [network controls](spec/security.md#image-collection) also cover token services and redirects. The program reads no registry credentials, so a private image stays without data.
 - `--out` names a directory that does not exist. It appears only when it is complete and is readable only by its owner.
-- The files of an image are written only when all of them were received and verified. Otherwise the image has no data, and the checker reports missing evidence.
+- The files of an image are written only when all of them were received and verified. Otherwise the image has no data, and the checker reports missing evidence. For valid references the collector also records the failed stage, platform and reason in the optional `failures` array of `images.json`.
 - An index without an entry for the platform is data. The checker has results for it.
 - stdout states how many images have data. stderr names each image without data and its reason.
 - Failed requests are not repeated. All requests for one image together can take 2 minutes.
 
 | Reason | Cause |
 |---|---|
-| `not found` | The registry has no such image. |
+| `not found` | The requested resource returned HTTP 404. The failed stage identifies the resource. |
 | `access denied` | The registry or its token service refuses anonymous access. Docker Hub gives this answer for repositories that do not exist. |
 | `rate limited` | The registry or its token service limits the requests. |
 | `unreachable` | Failed connection, timeout, redirect away from HTTPS or an unexpected HTTP status |
@@ -184,6 +184,8 @@ kubepact-images --profile <file> --out <new-dir> <file>...
 - `--images` names a directory in the [image directory format](spec/inputs.md#image-directory). It applies to plain files only. An empty value and the option without a plain file exit 3.
 - By default the candidate and the baseline share the directory, so a tag has the same digest in both. An image that was published again under the same tag between the two releases is not visible. The report lists `tagsResolveToSuppliedDigests`.
 - A reference that the directory does not contain is missing evidence. References that no file uses are ignored.
+- Show recorded collection failures for the matching platform and exact image spelling under `coverage.collectionFailures` and in the terminal. Keep the source directory role and the affected candidate, baseline and rollback subjects separate. Omit diagnostics when unavailable.
+- Anonymous responses describe the collection attempt only. They cannot establish the cluster's pull permissions or current registry state. They leave existing check decisions, counts and enforcement unchanged. Invalid failure metadata, duplicate references and success/failure conflicts exit 3.
 - A malformed directory or a digest mismatch exits 3. Each matching platform descriptor requires a manifest media type, a positive integral size and a SHA-256 digest, even without blobs. A supplied manifest must match its declared size.
 - With complete image data, a plain file gives the same results as a release directory with the same objects and images.
 
@@ -711,6 +713,10 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 44. Done. Check for overlapping writers during a single-replica Deployment upgrade, using an explicit profile declaration for exclusive application locks.
 45. Done. Group repeated unresolved ConfigMap references in the terminal. Preserve per-consumer facts, JSON, counts and enforcement.
 46. Done. Run 14 built examples, [19 disposable ARM64 cases](testing/lab.md#recorded-upgrade-run) and the [public chart replay](testing/upgrade-trial.md#placement-and-writer-replay). Retain the [unprobed writer discrepancy](testing/lab.md#unprobed-writer-discrepancy).
+
+47. Planned. Save bounded, sanitized image collection failures alongside verified images. Distinguish top-level manifests, platform manifests, configs, token requests, redirects and content validation.
+48. Planned. Surface collection diagnostics in both report formats, preserving prior snapshots and isolation between historical and current evidence.
+49. Planned. Verify both commands with synthetic registry responses, built examples and offline replay. Check redaction, determinism, legacy inputs and unchanged enforcement.
 
 ### Upgrade lab acceptance
 
