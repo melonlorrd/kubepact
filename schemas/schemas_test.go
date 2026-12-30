@@ -60,6 +60,13 @@ var fixtureSets = []string{"nonroot", "storage"}
 func TestFixturesValidate(t *testing.T) {
 	profile := compile(t, "profile.schema.json")
 	release := compile(t, "release.schema.json")
+	site, err := os.ReadFile("../testdata/upgrade/profile.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := validate(t, profile, site); err != nil {
+		t.Fatal(err)
+	}
 	for _, set := range fixtureSets {
 		for _, f := range glob(t, "../testdata/"+set+"/profiles/*.json") {
 			data, _ := os.ReadFile(f)
@@ -554,16 +561,20 @@ func TestInvalidProfiles(t *testing.T) {
 		return m
 	}
 	tests := map[string]func(m map[string]any){
-		"apiVersion":        func(m map[string]any) { m["apiVersion"] = "v1" },
-		"missing site":      func(m map[string]any) { delete(m, "site") },
-		"missing revision":  func(m map[string]any) { delete(m, "revision") },
-		"missing pools":     func(m map[string]any) { delete(m, "pools") },
-		"extra field":       func(m map[string]any) { m["extra"] = 1 },
-		"inventory":         func(m map[string]any) { m["inventory"] = "partial" },
-		"missing inventory": func(m map[string]any) { delete(m, "inventory") },
-		"admission type":    func(m map[string]any) { m["admissionUnchanged"] = "image" },
-		"admission item":    func(m map[string]any) { m["admissionUnchanged"] = []any{1} },
-		"no pools":          func(m map[string]any) { m["pools"] = []any{} },
+		"apiVersion":           func(m map[string]any) { m["apiVersion"] = "v1" },
+		"missing site":         func(m map[string]any) { delete(m, "site") },
+		"missing revision":     func(m map[string]any) { delete(m, "revision") },
+		"missing pools":        func(m map[string]any) { delete(m, "pools") },
+		"extra field":          func(m map[string]any) { m["extra"] = 1 },
+		"inventory":            func(m map[string]any) { m["inventory"] = "partial" },
+		"missing inventory":    func(m map[string]any) { delete(m, "inventory") },
+		"invalid node labels":  func(m map[string]any) { m["nodeLabelSets"] = []any{map[string]any{"control": nil}} },
+		"empty node inventory": func(m map[string]any) { m["nodeLabelSets"] = []any{} },
+		"unqualified claim":    func(m map[string]any) { m["exclusiveClaims"] = []string{"database"} },
+		"duplicate claims":     func(m map[string]any) { m["exclusiveClaims"] = []string{"apps/db", "apps/db"} },
+		"admission type":       func(m map[string]any) { m["admissionUnchanged"] = "image" },
+		"admission item":       func(m map[string]any) { m["admissionUnchanged"] = []any{1} },
+		"no pools":             func(m map[string]any) { m["pools"] = []any{} },
 		"two pools": func(m map[string]any) {
 			p := first(m["pools"])
 			m["pools"] = []any{p, p}

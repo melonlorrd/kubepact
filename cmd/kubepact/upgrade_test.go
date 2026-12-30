@@ -337,3 +337,30 @@ func TestConfigSummary(t *testing.T) {
 		}
 	}
 }
+
+func TestWriterEvidenceBoundaries(t *testing.T) {
+	doc := readExample(t, "writer")
+	next := strings.Replace(doc, "revision: first", "revision: second", 1)
+	site, err := os.ReadFile(upgradeProfile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	for _, tc := range []struct{ name, from, to string }{
+		{"missing volume guarantee", `"volumes"`, `"other"`},
+		{"different namespace", "apps/database", "other/database"},
+	} {
+		p := exampleFile(t, dir, "profile.json", strings.Replace(string(site), tc.from, tc.to, 1))
+		code, out := exampleProfileCheck(t, p, doc, next)
+		if code != 0 || !strings.Contains(out, "WRITER_UNRESOLVED") {
+			t.Fatal(tc.name, code)
+		}
+	}
+	for _, field := range []string{"mountPath", "claimName"} {
+		invalid := strings.Replace(next, field+":", "readOnly: PRIVATE_VALUE, "+field+":", 1)
+		code, out, stderr := invoke(t, fixedNow, "check", exampleFile(t, dir, "new.yaml", invalid), "--baseline", exampleFile(t, dir, "old.yaml", doc), "--namespace", "apps", "--profile", upgradeProfile, "--upgrade")
+		if code != 3 || out != "" || !strings.Contains(stderr, "readOnly: want a boolean") || strings.Contains(stderr, "PRIVATE_VALUE") {
+			t.Fatal(field, code)
+		}
+	}
+}
