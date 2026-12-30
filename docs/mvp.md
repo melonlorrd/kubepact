@@ -701,7 +701,7 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 36. Done. Compare image volume declarations with PVC coverage.
 37. Done. Compare independently captured image evidence and report rollback coverage.
 
-38. Planned. Harden the disposable vfkit-nix guests, bound their lifetime and verify isolation before testing.
+38. Done. Harden the disposable vfkit-nix guests, bound their lifetime and verify isolation before testing.
 39. Planned. Exercise both Service and Pod rollout orders and an OpenLDAP-derived selector change on ARM64 k3s.
 40. Planned. Exercise pre-upgrade Job dependencies with Helm and static ConfigMap consumers with and without Pod replacement.
 41. Planned. Check PVC markers across image data path changes and actual pulls after a local tag moves.

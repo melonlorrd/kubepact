@@ -40,7 +40,8 @@ trap finish EXIT
 trap 'exit 3' HUP INT TERM
 
 # Nothing may reach a cluster other than the lab VMs.
-unset KUBECONFIG HELM_KUBECONTEXT VF_INFO VF_BUILT VF_FLAKE
+umask 077
+unset KUBECONFIG HELM_KUBECONTEXT VF_INFO VF_BUILT VF_FLAKE VF_READY_TIMEOUT
 export HELM_CACHE_HOME=$tmp/helm/cache HELM_CONFIG_HOME=$tmp/helm/config HELM_DATA_HOME=$tmp/helm/data
 
 # host_checks TOOL...: refuse an unsuitable host or output directory before anything is built or started.
@@ -53,13 +54,18 @@ host_checks() {
   netstat -rn -f inet > "$tmp/routes" || die "the routing table could not be read"
   ! awk '{ for (i = 4; i <= NF; i++) if ($i ~ /^utun/) f = 1 } END { exit !f }' "$tmp/routes" ||
     die "an IPv4 route goes through a tunnel interface; disconnect it first"
+  netstat -rn -f inet6 > "$tmp/routes6" || die "IPv6 routes could not be read"
+  awk '$4 ~ /^utun/ && $1 !~ /^(fe[89ab]|ff)/ && !($1 == "default" && $3 ~ /I/) {bad=1}
+       END {exit bad}' "$tmp/routes6" || die "an IPv6 route goes through a tunnel interface"
   [ ! -e "$out" ] || die "$out exists"
   mkdir -p "$(dirname "$out")"
   out=$(cd "$(dirname "$out")" && pwd)/$(basename "$out")
 }
 
 build_vf() {
-  vf=$(nix build --no-link --print-out-paths "github:melonlorrd/vfkit-nix/$tool_commit#vf")/bin/vf
+  pkg=$(nix build --no-link --print-out-paths "github:melonlorrd/vfkit-nix/$tool_commit#vf") || die "vf build failed"
+  [ -x "$pkg/bin/vf" ] || die "vf unavailable"
+  vf=$pkg/bin/vf
 }
 
 start_home() {
@@ -67,7 +73,14 @@ start_home() {
   export KUBEPACT_RUN=$run VF_FILE=$root/lab/vf.nix
   vf_home=$(mktemp -d /tmp/kubepact-lab.XXXXXX)
   export VF_HOME=$vf_home
-  [ -z "$("$vf" list | awk 'NR > 1 && $3 != "absent"')" ] || die "$vf_home already contains VMs"
+  "$vf" list > "$tmp/vms" || die "cannot check VM state"
+  awk 'NR > 1 && $3 != "absent" {bad=1} END {exit bad || !NR}' "$tmp/vms" || die "unexpected VM state"
+}
+
+start_vm() {
+  live=$vm
+  "$vf" "$vm" up || die "VM startup failed"
+  "$vf" "$vm" ssh "sudo /usr/local/sbin/kubepact-isolate check $1" || die "guest isolation check failed"
 }
 
 vm_k3s() { "$vf" "$vm" ssh "sudo k3s $*"; }
@@ -76,6 +89,7 @@ kc() { vm_k3s kubectl "$@"; }
 # read_node: set node and node_name from the VM.
 read_node() {
   kc get nodes -o json > "$tmp/nodes"
+  jq -e '(.items | length) == 1' "$tmp/nodes" >/dev/null || die "expected exactly one node"
   node=$(jq -c '.items[0].status.nodeInfo | {kubeletVersion, containerRuntimeVersion, kernelVersion, osImage, architecture}' "$tmp/nodes")
   node_name=$(jq -r '.items[0].metadata.name' "$tmp/nodes")
 }

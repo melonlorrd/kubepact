@@ -14,7 +14,7 @@ The lab compares the four [MVP acceptance cases](../mvp.md#acceptance-cases) wit
 | Cluster | k3s `v1.37.0+k3s1`, one server that is also the worker. Traefik, the service load balancer, metrics-server and local storage are disabled. |
 | Chart | `dex` from `https://charts.dexidp.io`, pinned by archive digest in `lab/collect.lock` |
 | Release | Name `dex`, namespace `dex`, same Helm values as the [fixtures](../mvp.md#non-root-cases) |
-| Network | The guest uses macOS NAT, so it reaches every network the Mac reaches. It pulls images from public registries. The script refuses to start while an IPv4 route uses a tunnel interface (`utun`). Other private networks must be disconnected by hand. |
+| Network | The Dex and storage guests use macOS NAT for public registry pulls. Run them on an isolated Mac with no production connectivity. The upgrade guest uses preloaded images and blocks outbound connections. |
 | Requirements | Nix, Go, Helm, jq and network access |
 
 - k3s embeds the upstream kubelet and its own containerd build. The profile accepts a kubelet `v1.37.0` with any `+` suffix and a `containerd://` runtime.
@@ -23,6 +23,14 @@ The lab compares the four [MVP acceptance cases](../mvp.md#acceptance-cases) wit
 - Helm runs only as `helm pull` and `helm template` on the Mac, with private `HELM_*_HOME` directories.
 - `VF_HOME` is a new directory under `/tmp`, created by the run, so the VMs of the user are never listed or changed. The run refuses a `VF_HOME` that already contains VMs.
 - AMD64 is not tested. The report lists it as skipped work.
+
+## Guest safeguards
+
+- `sh lab/preflight.sh` boots and removes the upgrade guest without applying any release. It verifies the firewall, guest shutdown timer, credential permissions, node version, architecture and readiness.
+- The host refuses IPv4 tunnel routes and IPv6 tunnel routes other than link-local, multicast and interface-scoped defaults. This check alone cannot establish network isolation.
+- The pinned k3s blueprint is wrapped to omit its fixed token. k3s generates its own server token on first boot. The admin kubeconfig is root-owned with mode `0600`. Neither credential leaves the guest.
+- Before k3s starts, the guest schedules power-off after 75 minutes and filters the NAT interface. The offline guest permits only SSH replies. The older suites also allow DNS and root HTTPS for pulls, with private IPv4 destinations blocked for HTTPS. Guest-local and Pod traffic stays inside the VM. Guest setup or verification errors stop the run.
+- The upgrade VM receives a digest-pinned ARM64 k3s air-gap bundle through a read-only Nix artifact. No user folders are shared. The host needs network access for uncached build inputs.
 
 ## Procedure
 

@@ -23,6 +23,11 @@ cat > "$T/bin/netstat" <<'EOF'
 #!/bin/sh
 echo "Destination Gateway Flags Netif"
 echo "default 192.168.0.1 UGScg en0"
+if [ "$3" = inet6 ]; then
+  echo "default fe80::1%utun1 UGcIg utun1"
+  [ "$KT_SCENARIO" != tunnel6 ] || echo "fd00::/8 link#5 Uc utun2"
+  exit 0
+fi
 [ "$KT_SCENARIO" != tunnel ] || echo "10.0.0.0/8 link#20 UCS utun3"
 EOF
 
@@ -56,6 +61,7 @@ case \$cmd in
     rm -rf "\${VF_HOME:?}/\$vm" ;;
   ssh)
     case \$3 in
+      *kubepact-isolate*) [ "\$sc" != insecure ] ;;
       *"get nodes"*)
         [ "\$sc" != interrupt ] || sleep 3
         v=v1.37.0+k3s1; [ "\$sc" != wrong_kubelet ] || v=v1.36.4+k3s1
@@ -131,6 +137,10 @@ scenario render_differs 3
 expect "no VM starts after a render mismatch" "! grep -q '^up ' $T/calls"
 scenario tunnel 3
 expect "no VM starts with a tunnel route" "! grep -q '^up ' $T/calls"
+scenario tunnel6 3
+expect "no VM starts with a private IPv6 tunnel route" "! grep -q '^up ' $T/calls"
+scenario insecure 3
+expect "isolation failure stops before cluster access" "grep -q 'destroy' $T/calls && ! grep -q 'get nodes' $T/calls"
 scenario destroy_fail 3
 home=$(sed -n 's/.* home=//p' "$T/calls" | head -1)
 expect "the VM directory is kept when destroy fails" "[ -d '$home' ]"

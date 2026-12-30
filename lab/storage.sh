@@ -96,7 +96,7 @@ done
 
 hashes() {
   (cd "$out" && for f in predictions/*; do echo "$(sha "$f")  $f"; done)
-  (cd "$root" && { printf '%s\n' lab/storage.sh lab/vm.sh lab/common.sh lab/mask/main.go lab/vf.nix lab/collect.lock \
+  (cd "$root" && { printf '%s\n' lab/storage.sh lab/vm.sh lab/isolate.sh lab/common.sh lab/mask/main.go lab/vf.nix lab/collect.lock \
     testdata/storage/cases.json testdata/storage/profiles/arm64.json
     for dir in $dirs; do find "testdata/storage/releases/$dir" -type f; done; } | LC_ALL=C sort |
     while read -r f; do echo "$(sha "$f")  $f"; done)
@@ -299,8 +299,7 @@ run_case() {
     mkdir -p "$bundle"
     cp "$tmp/helm-linux/linux-arm64/helm" "$tmp/$baseline_dir.tgz" "$tmp/$candidate_dir.tgz" "$bundle"
     printf 'mirrors:\n  docker.io:\n    endpoint: ["https://mirror.gcr.io"]\n' > "$bundle/registries.yaml"
-    live=$vm
-    "$vf" "$vm" up
+    start_vm pulls
     observe_case
     destroy_vm "$vm"
   fi

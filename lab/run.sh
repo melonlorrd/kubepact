@@ -62,7 +62,7 @@ done
 
 hashes() {
   (cd "$out" && for f in predictions/*; do echo "$(sha "$f")  $f"; done)
-  (cd "$root" && { printf '%s\n' lab/run.sh lab/vm.sh lab/common.sh lab/mask/main.go lab/vf.nix lab/collect.lock lab/dex-values.yaml \
+  (cd "$root" && { printf '%s\n' lab/run.sh lab/vm.sh lab/isolate.sh lab/common.sh lab/mask/main.go lab/vf.nix lab/collect.lock lab/dex-values.yaml \
     testdata/nonroot/cases.json testdata/nonroot/profiles/arm64.json
     find testdata/nonroot/releases -type f; } | LC_ALL=C sort |
     while read -r f; do echo "$(sha "$f")  $f"; done)
@@ -165,8 +165,7 @@ run_case() {
   candidate_dir=$(case_field "$name" '.candidate | ltrimstr("releases/")')
   why= node='{}' baseline=null candidate=null events='[]'
   started=$(now)
-  live=$vm
-  "$vf" "$vm" up
+  start_vm pulls
   observe_case
   destroy_vm "$vm"
   jq -n --arg case "$name" --arg why "$why" --arg started "$started" --arg ended "$(now)" \

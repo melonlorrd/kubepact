@@ -118,6 +118,7 @@ case $cmd in
     c=$3
     echo "$c" >> "$KT_T/commands"
     case $c in
+      *kubepact-isolate*) : ;;
       *"get nodes"*)
         [ "$sc" != interrupt ] || sleep 3
         v=v1.37.0+k3s1; [ "$sc" != wrong_kubelet ] || v=v1.36.4+k3s1
