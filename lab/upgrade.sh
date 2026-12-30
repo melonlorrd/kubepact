@@ -1,0 +1,68 @@
+#!/bin/sh
+set -eu
+root=$(cd "$(dirname "$0")/.." && pwd)
+suite=$root/lab/upgrade
+profile=$root/testdata/storage/profiles/arm64.json
+tmp=$(mktemp -d)
+prog=upgrade
+vf_home= live= leftover= finished=
+die() { echo "$prog: $*" >&2; exit 3; }
+. "$root/lab/common.sh"
+. "$root/lab/vm.sh"
+out=${1:-$root/lab/results/$(date -u +%Y%m%dT%H%M%SZ)-upgrade}
+host_checks awk go jq nix tar
+build_vf
+mkdir "$out"
+mkdir "$out/predictions" "$tmp/bundle"
+cd "$root"
+go build -o "$tmp/kubepact" ./cmd/kubepact
+CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -o "$tmp/bundle/observe" ./lab/observe
+cd "$tmp/bundle"
+. "$suite/prepare.sh"
+
+started=$(now)
+while read -r name assertion verdict reason outcome; do
+  code=0
+  report=$out/predictions/$name.json
+  "$tmp/kubepact" check "$name/new.yaml" --baseline "$name/old.yaml" --upgrade --namespace "$name" \
+    --profile "$profile" --format json --as-of "$started" > "$report" || code=$?
+  [ "$code" -le 1 ] || die "$name: checker exited $code"
+  jq -e --arg a "$assertion" --arg v "$verdict" --arg r "$reason" --argjson code "$code" '
+    .gate.exitCode == $code and
+    ([.results[] | select(.key.assertion==$a) | [.verdict,.reasonCode]] == [[$v,$r]])' "$report" >/dev/null ||
+    die "$name: missing, ambiguous or unexpected prediction"
+  echo "$code" > "$out/predictions/$name.exit"
+done < "$suite/plan"
+
+hashes() {
+  (cd "$root" && { printf '%s\n' lab/upgrade.sh lab/common.sh lab/vm.sh lab/vf.nix lab/isolate.sh \
+    testdata/storage/profiles/arm64.json
+    find lab/upgrade lab/observe -type f; } | LC_ALL=C sort |
+    while read -r f; do echo "$(sha "$f")  $f"; done)
+  (cd "$out" && for f in predictions/*; do echo "$(sha "$f")  $f"; done)
+  (cd "$tmp" && find bundle -type f | LC_ALL=C sort | while read -r f; do echo "$(sha "$f")  $f"; done)
+  echo "$(sha "$tmp/kubepact")  kubepact"
+  echo "$tool_commit  vfkit-nix"
+}
+hashes > "$out/predictions.sha256"
+chmod a-w "$out"/predictions/* "$out/predictions.sha256"
+COPYFILE_DISABLE=1 tar --no-xattrs -cf "$tmp/bundle.tar" .
+start_home
+vm=kubepact-$run-upgrade
+start_vm offline
+read_node
+node_matches || die "the node differs from the profile"
+"$vf" "$vm" ssh 'mkdir lab && tar -C lab -xf -' < "$tmp/bundle.tar"
+"$vf" "$vm" ssh 'cd lab && sudo ./observe' > "$tmp/observations"
+"$vf" "$vm" ssh 'sudo /usr/local/sbin/kubepact-isolate check offline'
+destroy_vm "$vm"
+cleanup
+[ -z "$leftover" ] || die "cleanup failed"
+hashes | cmp -s - "$out/predictions.sha256" || die "predictions or inputs changed"
+jq -s . "$tmp/observations" > "$out/observations.json"
+jq -n --arg commit "$tool_commit" --argjson node "$node" --rawfile plan "$suite/plan" \
+  --slurpfile data "$out/observations.json" -f "$suite/score.jq" > "$out/summary.json"
+jq -r '.rows[] | [.case,.predicted,.observed,.result] | @tsv' "$out/summary.json"
+finished=1
+if jq -e 'any(.rows[]; .result=="mismatch")' "$out/summary.json" >/dev/null; then exit 1; fi
+jq -e .gate "$out/summary.json" >/dev/null || exit 2

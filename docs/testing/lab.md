@@ -179,3 +179,10 @@ The run is in `lab/results/20261229T174100Z-storage`. The storage gate passed.
 - `sh lab/storage_test.sh` does the same for `lab/storage.sh`. It covers matching observations, both kinds of mismatch, data lost in a plain restart, failed setup steps, an unreadable marker, a changed manifest, wrong digests, changed inputs, a tunnel route, an interruption and a failed deletion.
 
 Neither test starts a VM or creates a cluster. Only a real run demonstrates runtime behavior.
+
+## Synthetic upgrades
+
+`sh lab/upgrade.sh [new-output-directory]` builds the CLI and a Linux ARM64 observer. It records each report and checks the plan before startup. A single disposable offline guest runs independent cases in separate namespaces. The guest receives only the test bundle, with no predictions. The host verifies the hashes after teardown. An observed warning remains an unknown in the report.
+
+- The HTTP responder uses BusyBox from the pinned air-gap bundle. Each order starts with a working baseline. Each step waits for rollout and samples the Service twice with fresh HTTP connections and EndpointSlice data. A lost backend requires no ready address on port 8080 and an unreachable HTTP server. The observations describe settled intermediate states. They do not measure outage duration.
+- The compatible case changes only the response. The mixed case changes both port names. The lost case targets a nonexistent port. The selector cases use the name and selector labels from the OpenLDAP chart pair and a synthetic container. Only an error naming both `spec.selector` and immutability counts as rejection.
