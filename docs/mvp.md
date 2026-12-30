@@ -716,7 +716,7 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 
 47. Done. Save bounded, sanitized image collection failures alongside verified images. Distinguish top-level manifests, platform manifests, configs, token requests, redirects and content validation.
 48. Done. Surface collection diagnostics in both report formats, preserving prior snapshots and isolation between historical and current evidence.
-49. Planned. Verify both commands with synthetic registry responses, built examples and offline replay. Check redaction, determinism, legacy inputs and unchanged enforcement.
+49. Done. Verify both commands with synthetic registry responses, a [public partial collection](testing/upgrade-trial.md#partial-image-collection), built examples and offline replay. Check redaction, determinism, legacy inputs and unchanged enforcement.
 
 ### Upgrade lab acceptance
 

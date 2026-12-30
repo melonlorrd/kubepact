@@ -98,6 +98,8 @@ The continuity check uses manifests alone. The data path and rollback checks use
 
 - The first command shows the image names, for review. The second one sends each name to the registry in that name.
 - Access is anonymous. Private images have no data, and the checks that need it return unknown.
+- Exit 2 leaves a partial directory. Keep it for step 6. The checker shows [collection failures](spec/reporting.md#image-collection-diagnostics) from `images.json` even when collector stderr is unavailable. A missing top-level manifest warrants checking the tag or digest and public visibility. A missing config or platform manifest warrants checking the referenced content. For an access denial, verify how the cluster authenticates. For a rate limit, collect again after the limit resets.
+- Older directories lack collection diagnostics. The report time is the evaluation time. Track the collection time and provenance alongside each directory.
 
 ## 6. Check
 

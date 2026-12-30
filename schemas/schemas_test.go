@@ -693,6 +693,21 @@ func TestBrokenReportContainsDocExample(t *testing.T) {
 	contains("unassessed", obj(doc["coverage"])["unassessed"].([]any), obj(got["coverage"])["unassessed"].([]any))
 }
 
+func TestCollectionFixtures(t *testing.T) {
+	for _, f := range []struct{ path, schema string }{
+		{"partial.json", "images.schema.json"},
+		{"report.json", "report.schema.json"},
+	} {
+		data, err := os.ReadFile("../testdata/collection/" + f.path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := validate(t, compile(t, f.schema), data); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
 func TestCollectionCoverage(t *testing.T) {
 	report := compile(t, "report.schema.json")
 	for _, tc := range []struct {

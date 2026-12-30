@@ -1,0 +1,199 @@
+{
+  "apiVersion": "kubepact.dev/v1alpha1",
+  "run": {
+    "evaluatorID": "kubepact/0.7.0 opa/1.23.3",
+    "releaseID": "demo.yaml",
+    "profileID": "lab-arm64",
+    "profileRevision": "1",
+    "asOf": "2026-12-30T16:50:00Z",
+    "policyID": "builtin",
+    "assumptions": [
+      "admissionUnchanged:image",
+      "admissionUnchanged:securityContext",
+      "admissionUnchanged:volumes",
+      "tagsResolveToSuppliedDigests"
+    ]
+  },
+  "facts": [
+    {
+      "id": "candidate/apps/Pod/demo/app/database#image.platforms",
+      "type": "string list",
+      "state": "missing"
+    },
+    {
+      "id": "candidate/apps/Pod/demo/app/database#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "absent",
+      "origin": "demo.yaml#apps/Pod/demo"
+    },
+    {
+      "id": "candidate/apps/Pod/demo/app/identity#image.platforms",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "linux/amd64",
+        "linux/arm/v7",
+        "linux/arm64",
+        "linux/ppc64le",
+        "linux/s390x"
+      ],
+      "origin": "sha256:5d0656fce7d453c0e3b2706abf40c0d0ce5b371fb0b73b3cf714d05f35fa5f86"
+    },
+    {
+      "id": "candidate/apps/Pod/demo/app/identity#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "absent",
+      "origin": "demo.yaml#apps/Pod/demo"
+    },
+    {
+      "id": "candidate/apps/Pod/demo/init/setup#image.platforms",
+      "type": "string list",
+      "state": "missing"
+    },
+    {
+      "id": "candidate/apps/Pod/demo/init/setup#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "absent",
+      "origin": "demo.yaml#apps/Pod/demo"
+    },
+    {
+      "id": "pool/general#platform",
+      "type": "string",
+      "state": "known",
+      "value": "linux/arm64",
+      "origin": "arm64.json#pools[0].platform"
+    }
+  ],
+  "results": [
+    {
+      "key": {
+        "subject": "apps/Pod/demo/app/database",
+        "pool": "general",
+        "assertion": "kubelet.nonroot",
+        "requirement": "_"
+      },
+      "disposition": "inapplicable",
+      "reasonCode": "NONROOT_NOT_REQUIRED",
+      "evidenceRefs": [
+        "candidate/apps/Pod/demo/app/database#securityContext.runAsNonRoot"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "apps/Pod/demo/app/database",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "unknown",
+      "reasonCode": "INDEX_MISSING",
+      "evidenceRefs": [
+        "candidate/apps/Pod/demo/app/database#image.platforms",
+        "pool/general#platform"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "apps/Pod/demo/app/identity",
+        "pool": "general",
+        "assertion": "kubelet.nonroot",
+        "requirement": "_"
+      },
+      "disposition": "inapplicable",
+      "reasonCode": "NONROOT_NOT_REQUIRED",
+      "evidenceRefs": [
+        "candidate/apps/Pod/demo/app/identity#securityContext.runAsNonRoot"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "apps/Pod/demo/app/identity",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "PLATFORM_MATCH",
+      "evidenceRefs": [
+        "candidate/apps/Pod/demo/app/identity#image.platforms",
+        "pool/general#platform"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "apps/Pod/demo/init/setup",
+        "pool": "general",
+        "assertion": "kubelet.nonroot",
+        "requirement": "_"
+      },
+      "disposition": "inapplicable",
+      "reasonCode": "NONROOT_NOT_REQUIRED",
+      "evidenceRefs": [
+        "candidate/apps/Pod/demo/init/setup#securityContext.runAsNonRoot"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "apps/Pod/demo/init/setup",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "unknown",
+      "reasonCode": "INDEX_MISSING",
+      "evidenceRefs": [
+        "candidate/apps/Pod/demo/init/setup#image.platforms",
+        "pool/general#platform"
+      ],
+      "blockingPrerequisites": []
+    }
+  ],
+  "changes": [],
+  "coverage": {
+    "collectionFailures": [
+      {
+        "source": "images",
+        "attempt": {
+          "reference": "docker.io/bitnami/cassandra:5.0.5-debian-12-r7",
+          "platform": "linux/arm64",
+          "stage": "manifest",
+          "reason": "not found"
+        },
+        "candidate": [
+          "apps/Pod/demo/app/database"
+        ]
+      },
+      {
+        "source": "images",
+        "attempt": {
+          "reference": "tiredofit/self-service-password:5.2.3",
+          "platform": "linux/arm64",
+          "stage": "manifest",
+          "reason": "access denied"
+        },
+        "candidate": [
+          "apps/Pod/demo/init/setup"
+        ]
+      }
+    ],
+    "pass": 1,
+    "fail": 0,
+    "unknown": 2,
+    "blocked": 0,
+    "inapplicable": 3,
+    "unassessed": []
+  },
+  "gate": {
+    "strict": false,
+    "exitCode": 0
+  },
+  "errors": []
+}

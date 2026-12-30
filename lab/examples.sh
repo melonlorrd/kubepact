@@ -88,3 +88,25 @@ check_case rolling-lock 1 WRITER_OVERLAP "$writer" "$tmp/rolling.yaml" --images 
 check_case recreate 0 WRITER_SERIALIZED "$writer" "$tmp/serialized.yaml" --images "$tmp/stable"
 profile=$root/testdata/storage/profiles/arm64.json
 check_case access-mode-only 2 WRITER_UNRESOLVED "$writer" "$tmp/rolling.yaml" --images "$tmp/stable"
+
+demo=$root/testdata/collection
+cp "$demo/partial.json" "$tmp/images/images.json"
+index=$(jq -r '.images[0].index' "$fixture/release.json")
+cp "$fixture/$index" "$tmp/images/blobs/$(sha "$fixture/$index")"
+collection_case() {
+  "$tmp/kubepact" check "$demo/demo.yaml" --namespace apps --profile "$profile" --images "$tmp/images" \
+    --as-of 2026-12-30T16:50:00Z "$@"
+}
+collection_case --format json > "$tmp/partial.json"
+cmp "$demo/report.json" "$tmp/partial.json"
+collection_case > "$tmp/partial.txt"
+grep -q 'manifest   not found' "$tmp/partial.txt"
+grep -q 'manifest   access denied' "$tmp/partial.txt"
+printf '%-24s %s  %s\n' partial-collection 0 'not found, access denied'
+jq '.failures[0].reason="rate limited"' "$demo/partial.json" > "$tmp/images/images.json"
+code=0
+collection_case --format json --strict > "$tmp/limited.json" || code=$?
+[ "$code" -eq 2 ]
+jq -e '.gate.exitCode==2 and .coverage.unknown==2 and
+  any(.coverage.collectionFailures[]; .attempt.reason=="rate limited" and .candidate==["apps/Pod/demo/app/database"])' "$tmp/limited.json" >/dev/null
+printf '%-24s %s  %s\n' limited-collection "$code" 'rate limited'

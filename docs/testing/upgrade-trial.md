@@ -116,6 +116,22 @@ The in-falcone gateway ConfigMap changed from `CONFIG_STALE` to `CONFIG_REFRESHE
 - No pair contained an applicable same-node declaration. The [synthetic lab](lab.md#synthetic-upgrades) covers that convention separately.
 - K10 produced one terminal block for `apps/ConfigMap/k10-config`. Its 152 unresolved results covered 17 consumers and 20 distinct references. JSON retained all 152 and both formats exited 0 in default mode.
 
+### Partial image collection
+
+On 2026-12-30 the built `kubepact-images` collected three references from a [plain Pod manifest](../../testdata/collection/demo.yaml) for the ARM64 profile. It exited 2 with a [partial directory manifest](../../testdata/collection/partial.json). These observations describe that anonymous request and may change.
+
+| Reference | Collection result | Affected container |
+|---|---|---|
+| `ghcr.io/dexidp/dex:v2.44.0` | Verified metadata, platform matched | `app/identity` |
+| `docker.io/bitnami/cassandra:5.0.5-debian-12-r7` | Top-level manifest returned 404 | `app/database` |
+| `tiredofit/self-service-password:5.2.3` | Manifest access denied | `init/setup` |
+
+Evaluator 0.7.0 ran with networking denied. It produced [two unknowns](../../testdata/collection/report.json) with exit 0 by default and 2 with `--strict`. Only the gate changed. No Pod was created. Anonymous responses cannot establish whether the cluster can pull the image.
+
+`sh lab/examples.sh` reconstructs the directory with the matching Dex fixture, compares the full JSON report byte for byte and checks the terminal diagnostics. A separate synthetic rate-limit case exercises strict enforcement. Local HTTPS tests cover authorization, redirects, failure stages and redaction.
+
+The same evaluator replayed the 33 AMD64 pairs with their original image directories. All 66 reports passed schema validation. Counts and failures matched the 0.6.1 replay. Those directories predate the failure records, so the reports omitted `collectionFailures`. No reasons were inferred from the old logs.
+
 ### Supplemental Budibase case
 
 The [Budibase report](https://github.com/Budibase/budibase/issues/17857) used a PVC. The default CouchDB render in the 33-pair repeat used `emptyDir`. A separate render of the same pair enabled `couchdb.persistentVolume.enabled=true` in both versions and reused the collected AMD64 metadata.

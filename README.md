@@ -28,7 +28,9 @@ go build -o ./kubepact ./cmd/kubepact
 
 Both versions resolve their own Service target. The old Pods lack the new port name and the new Pods lack the old name. The report shows both directions under `SERVICE_TRANSITION_GAP`. Without image evidence it also reports the missing index.
 
-`sh lab/examples.sh` builds both commands and runs 14 offline cases with local evidence. It requires Go, a POSIX shell and jq. The [example profile](testdata/upgrade/profile.json) supplies two node label sets and a declared application lock. [Public chart results](docs/testing/upgrade-trial.md) cover both ARM64 and AMD64 metadata.
+`sh lab/examples.sh` builds both commands and runs 16 offline cases with local evidence. It requires Go, a POSIX shell and jq. The [example profile](testdata/upgrade/profile.json) supplies two node label sets and a declared application lock. [Public chart results](docs/testing/upgrade-trial.md) cover both ARM64 and AMD64 metadata.
+
+If image collection is incomplete, pass the partial directory to `kubepact check --images`. The [offline report](testdata/collection/report.json) distinguishes a missing manifest response from an access denial and lists the affected containers. The checker makes no registry requests.
 
 ## Documentation
 

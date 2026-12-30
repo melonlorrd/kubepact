@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Pod
+metadata: {name: demo}
+spec:
+  containers:
+  - name: identity
+    image: ghcr.io/dexidp/dex:v2.44.0
+  - name: database
+    image: docker.io/bitnami/cassandra:5.0.5-debian-12-r7
+  initContainers:
+  - name: setup
+    image: tiredofit/self-service-password:5.2.3
