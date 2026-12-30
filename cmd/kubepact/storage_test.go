@@ -1,6 +1,7 @@
 package main
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -125,5 +126,69 @@ func TestMarkersInStorageInputs(t *testing.T) {
 				})
 			}
 		}
+	}
+}
+
+func statefulSetWithMount(mountPath, subPath string) string {
+	sub := ""
+	if subPath != "" {
+		sub = "              subPath: " + subPath + "\n"
+	}
+	return "apiVersion: apps/v1\nkind: StatefulSet\nmetadata:\n  name: ldap\n  namespace: apps\nspec:\n  serviceName: ldap\n  selector:\n    matchLabels:\n      app: ldap\n" +
+		"  template:\n    metadata:\n      labels:\n        app: ldap\n    spec:\n      containers:\n        - name: ldap\n          image: example.invalid/ldap:1\n" +
+		"          volumeMounts:\n            - name: data\n              mountPath: " + mountPath + "\n" + sub +
+		"  volumeClaimTemplates:\n    - metadata:\n        name: data\n      spec:\n        accessModes:\n          - ReadWriteOnce\n        resources:\n          requests:\n            storage: 1Gi\n"
+}
+
+func inlineRelease(t *testing.T, revision, manifest string) string {
+	t.Helper()
+	dir := t.TempDir()
+	writeFile(t, filepath.Join(dir, "release.json"),
+		`{"apiVersion":"kubepact.dev/v1alpha1","revision":"`+revision+`","manifests":"rendered.yaml","namespace":"apps","images":[]}`)
+	writeFile(t, filepath.Join(dir, "rendered.yaml"), manifest)
+	return dir
+}
+
+func TestStorageParentFolderCommand(t *testing.T) {
+	profile := storageRoot + "profiles/arm64.json"
+	tests := []struct {
+		name                string
+		baseline, candidate string
+		code, strictCode    int
+		wantBlock           []string
+	}{
+		{
+			name:     "openldap shape",
+			baseline: statefulSetWithMount("/var/lib/ldap", "data"), candidate: statefulSetWithMount("/bitnami/openldap", ""),
+			code: 0, strictCode: 2,
+			wantBlock: []string{"WARN   storage.continuity   apps/StatefulSet/ldap/app/ldap", "STORAGE_PATH_CHANGED",
+				"Path           /var/lib/ldap", "claim data-ldap-*", "folder /data", "/bitnami/openldap, folder /"},
+		},
+		{
+			name:     "subPath removed",
+			baseline: statefulSetWithMount("/var/lib/ldap", "data"), candidate: statefulSetWithMount("/var/lib/ldap", ""),
+			code: 1, strictCode: 1,
+			wantBlock: []string{"FAIL   storage.continuity", "STORAGE_FOLDER_CHANGED"},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			base := inlineRelease(t, "old", tc.baseline)
+			cand := inlineRelease(t, "new", tc.candidate)
+			args := []string{"check", cand, "--baseline", base, "--profile", profile, "--as-of", fixedAt}
+			code, out, stderr := invoke(t, fixedNow, args...)
+			if code != tc.code || stderr != "" {
+				t.Fatalf("exit %d, stderr %q\n%s", code, stderr, out)
+			}
+			for _, want := range tc.wantBlock {
+				if !strings.Contains(out, want) {
+					t.Errorf("output lacks %q:\n%s", want, out)
+				}
+			}
+			code, _, stderr = invoke(t, fixedNow, append(args, "--strict")...)
+			if code != tc.strictCode || stderr != "" {
+				t.Fatalf("strict: exit %d, stderr %q", code, stderr)
+			}
+		})
 	}
 }

@@ -2,7 +2,7 @@
 
 The [trial](../mvp.md#trial-with-image-data) ran on 2026-12-30 on 33 chart pairs: the 10 charts of the [plain file trial](plain-trial.md), 10 further charts and the 13 [known failures](known-failures.md).
 
-Outcome: not passed. The collection works, and every result follows the documented rules. One of the 11 failed results is wrong, because the [storage decision table](../mvp.md#storage-decision-table) does not consider a [mounted parent folder](#mounted-parent-folder).
+Outcome: not passed. The collection works, and every result follows the documented rules. One of the 11 failed results is wrong, because the [storage decision table](../mvp.md#storage-decision-table) did not consider a [mounted parent folder](#mounted-parent-folder).
 
 | Condition | Result |
 |---|---|
@@ -58,7 +58,7 @@ With image data, 3 of the first 10 known failures are reported as failures, and 
 | `4.3.3` | `/bitnami/openldap` without `subPath` | `/data`, because the [start script](https://github.com/jp-gouin/containers/blob/main/bitnami/openldap/2.6/debian-12/rootfs/opt/bitnami/scripts/libopenldap.sh) of the image uses `/bitnami/openldap/data` |
 
 - The candidate mounts the whole claim and therefore also the old folder. Whether the application finds it depends on its data directory, which the manifests do not show.
-- Row 6 of the decision table returns unknown for the same folder at another path. It does not cover a mount of a parent folder, so row 8 applies and fails.
+- Row 6 of the decision table returned unknown only for the same folder at another path. It did not cover a mount of a parent folder, so row 8 applied and failed.
 - The chart notes state that the upgrade from `3.x` to `4.x` may not work. The upgrade was not run.
 - The 170 release pairs of the [data survival scan](data-scan.md) and the other pairs of this trial contain no further case.
 
@@ -83,7 +83,7 @@ With image data, 3 of the first 10 known failures are reported as failures, and 
 
 | Point | Detail |
 |---|---|
-| Mounted parent folder | See [above](#mounted-parent-folder). The decision table needs a change. |
+| Mounted parent folder | Resolved by [task 32](../mvp.md#tasks). Both failed results of openldap-stack-ha are now unknown, including the correct one for `/etc/ldap/slapd.d`. The outcome of the trial does not change. |
 | Test Pods with random names | podinfo gives its test Pods a new random name in every render. The report lists each one as removed and as new, 12 blocks in total, although test Pods are not evaluated. |
 
 ## Not tested

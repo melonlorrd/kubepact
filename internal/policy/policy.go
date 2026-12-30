@@ -75,7 +75,7 @@ var storageSpec = spec{
 	file:      "storage.rego",
 	source:    storageRego,
 	query:     "data.kubepact.storage.continuity.decision",
-	builtins:  []string{"eq", "equal", "is_array", "is_boolean", "is_string"},
+	builtins:  []string{"concat", "eq", "equal", "is_array", "is_boolean", "is_string", "startswith"},
 	allowed: []outcome{
 		{model.VerdictPass, model.ReasonStorageKept},
 		{model.VerdictUnknown, model.ReasonStoragePathChanged},

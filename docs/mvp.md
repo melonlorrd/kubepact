@@ -275,7 +275,7 @@ Rows are evaluated in order for each baseline container and persistent path. The
 | 3 | Baseline mount uses `subPathExpr` | unknown | `STORAGE_FOLDER_UNRESOLVED` |
 | 4 | The same container finds the same folder of the claim at the path | pass | `STORAGE_KEPT` |
 | 5 | The container does not exist in the candidate, and another container finds the same folder of the claim at the path | pass | `STORAGE_KEPT` |
-| 6 | The candidate mounts the same folder of the claim at another path or in another container | unknown | `STORAGE_PATH_CHANGED` |
+| 6 | The candidate mounts the same folder of the claim at another path or in another container, or it mounts a [parent folder](#mounted-parent-folders) | unknown | `STORAGE_PATH_CHANGED` |
 | 7 | The candidate mounts the claim with `subPathExpr` | unknown | `STORAGE_FOLDER_UNRESOLVED` |
 | 8 | The candidate mounts the claim, but not the folder | fail | `STORAGE_FOLDER_CHANGED` |
 | 9 | The candidate does not mount the claim | fail | `STORAGE_UNUSED` |
@@ -285,6 +285,17 @@ Rows are evaluated in order for each baseline container and persistent path. The
 - Row 6 is unknown because the application setting for its data directory decides whether the data is found.
 - A profile without `volumes` gives one unknown result per persistent path. Strict mode then returns 2 unless a result fails.
 - Go resolves rows 1–3 and the found folders. Rego decides rows 4–9.
+
+### Mounted parent folders
+
+A mount of a parent folder also exposes the old folder, below another path. `/` is the parent of every other folder.
+
+| Candidate | Result |
+|---|---|
+| The parent folder is mounted, and the application does not find the claim at the persistent path | Row 6 applies, for example `/data` at `/var/lib/ldap` in the baseline and `/` at `/bitnami/openldap` in the candidate. |
+| The application finds the claim at the persistent path, but another folder of it | Row 6 does not apply because of a parent folder. Row 8 fails, for example when a chart removes `subPath` and keeps the path. |
+
+"The application" is the same container, or any container when the baseline container does not exist in the candidate.
 
 ### Storage cases
 
@@ -671,7 +682,11 @@ Tasks 27–31 add [image data](#image-data):
 30. **Collection.** Done. Add `kubepact-images`. The tests use a local registry and no public one. They cover every reason, every exit code, a wrong digest, a redirect and an interrupted run.
 31. **Trial with image data.** Done. Run the [trial](#trial-with-image-data) and record the result.
 
-Task 8 requires Helm, curl, jq and network access. Tasks 9–13, 17–19, 22, 23, 25, 26 and 28–30 require Go. Task 16 has the requirements of task 8. Tasks 14 and 20 require an Apple silicon Mac, Nix, Go, Helm, jq and network access. They use [vfkit-nix](https://github.com/melonlorrd/vfkit-nix) at a pinned commit. Task 14 runs `lab/run.sh` and task 20 runs `lab/storage.sh`. Tasks 24 and 31 require Go, Helm and network access and run nothing on a cluster.
+Task 32 resolves the [wrong failure](background/image-trial.md#mounted-parent-folder) of that trial:
+
+32. **Parent folders.** Done. Return unknown when the candidate mounts a [parent folder](#mounted-parent-folders) elsewhere. A path that leads to another folder of the claim still fails. The evaluator version changes.
+
+Task 8 requires Helm, curl, jq and network access. Tasks 9–13, 17–19, 22, 23, 25, 26, 28–30 and 32 require Go. Task 16 has the requirements of task 8. Tasks 14 and 20 require an Apple silicon Mac, Nix, Go, Helm, jq and network access. They use [vfkit-nix](https://github.com/melonlorrd/vfkit-nix) at a pinned commit. Task 14 runs `lab/run.sh` and task 20 runs `lab/storage.sh`. Tasks 24 and 31 require Go, Helm and network access and run nothing on a cluster.
 
 The boundary tests block networking with `sandbox-exec` on macOS and with user and network namespaces on Linux. They skip where neither is available.
 
@@ -692,4 +707,4 @@ The usefulness gate did not pass, and the first [proposed scope change](backgrou
 
 The upgrades of `mail` and `uptime-kuma` were [observed](background/data-scan.md#lab-confirmation) before the check existed. They are regression cases and do not confirm its predictions. The storage gate rests on `nexus3` and `pgadmin4`, whose predictions were recorded before the upgrades.
 
-Plain files came before another check. The [decision](background/decisions.md#plain-files) gives the reasons. The trial left [open points](background/plain-trial.md#open-points). The trial with image data found a [gap](background/image-trial.md#mounted-parent-folder) in the storage decision table.
+Plain files came before another check. The [decision](background/decisions.md#plain-files) gives the reasons. The trial left [open points](background/plain-trial.md#open-points). The trial with image data found a [gap](background/image-trial.md#mounted-parent-folder) in the storage decision table. Task 32 closed it. The result of the trial does not change.

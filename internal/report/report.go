@@ -12,7 +12,7 @@ import (
 	"github.com/melonlorrd/kubepact/internal/resolve"
 )
 
-var EvaluatorID = "kubepact/0.4.0 opa/" + version.Version
+var EvaluatorID = "kubepact/0.4.1 opa/" + version.Version
 
 func Build(in input.Inputs, asOf time.Time, res resolve.Resolution, results []model.Result, changes []model.Change, strict bool) (model.Report, error) {
 	run := model.Run{
