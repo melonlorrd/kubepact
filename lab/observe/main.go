@@ -22,8 +22,17 @@ type trial struct {
 }
 
 func main() {
+	host, err := os.Hostname()
+	if err != nil || len(os.Args) != 2 || host != os.Args[1] || !strings.HasPrefix(host, "kubepact-") || !strings.HasSuffix(host, "-upgrade") {
+		fmt.Fprintln(os.Stderr, "expected a run-owned upgrade guest")
+		os.Exit(3)
+	}
+	if _, err := command("/usr/local/sbin/kubepact-isolate", "check", "offline"); err != nil {
+		fmt.Fprintln(os.Stderr, "offline guest verification failed")
+		os.Exit(3)
+	}
 	tests := []trial{
-		{"compatible", service}, {"mixed", service}, {"lost", service},
+		{"compatible", service}, {"defaulted", service}, {"mixed", service}, {"lost", service},
 		{"unchanged", selector}, {"openldap", selector},
 		{"early", hook}, {"late", hook}, {"stale", config}, {"refreshed", config},
 		{"kept", dataPath}, {"moved", dataPath},
@@ -53,7 +62,7 @@ func command(program string, args ...string) (string, error) {
 }
 
 func kc(ns string, args ...string) (string, error) {
-	return command("k3s", append([]string{"kubectl", "-n", ns, "--request-timeout=90s"}, args...)...)
+	return command("/usr/local/bin/k3s", append([]string{"kubectl", "--kubeconfig=/etc/rancher/k3s/k3s.yaml", "-n", ns, "--request-timeout=90s"}, args...)...)
 }
 
 func apply(ns, file string) error {

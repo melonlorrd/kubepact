@@ -1,11 +1,11 @@
 # The registry serves the same index, manifest and config bytes used for prediction.
-touch -t 202001010000 "$tmp/marker"
+TZ=UTC touch -t 202001010000 "$tmp/marker"
 COPYFILE_DISABLE=1 tar --format ustar --uid 0 --gid 0 --uname root --gname root -cf "$tmp/layer" -C "$tmp" marker
 gzip -n -c "$tmp/layer" > layer.gz
 size() { wc -c < "$1" | tr -d ' '; }
 snapshot() (
   mkdir -p "$1/blobs"
-  jq -nc --arg path "$2" --arg version "$1" --arg layer "sha256:$(sha "$tmp/layer")" '
+  jq -nc --arg path "$2" --arg version "$3" --arg layer "sha256:$(sha "$tmp/layer")" '
     {os:"linux",architecture:"arm64",config:{Entrypoint:["/marker"],Env:["PGDATA="+$path,"BUILD="+$version]},
      rootfs:{type:"layers",diff_ids:[$layer]}}' > "$tmp/config"
   config=$(sha "$tmp/config")
@@ -24,9 +24,9 @@ snapshot() (
   jq -nc --arg hash "sha256:$(sha "$1/index")" '
     {apiVersion:"kubepact.dev/v1alpha1",blobs:"blobs",images:[{reference:"127.0.0.1:5000/lab/marker:stable",index:"index",digest:$hash}]}' > "$1/images.json"
 )
-snapshot original /data/db
-snapshot replacement /srv/db
-cp -R original retained
+snapshot original /data/db initial
+snapshot retained /data/db initial
+snapshot replacement /srv/db updated
 cp -R "$suite/rollback" .
 for name in kept moved; do
   mkdir "$name"

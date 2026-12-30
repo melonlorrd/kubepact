@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/netip"
 	"os"
 	"os/exec"
 	"strings"
@@ -16,10 +17,11 @@ type sample struct {
 	Phase    string `json:"phase"`
 	Backends int    `json:"readyBackends"`
 	Response string `json:"response"`
+	Target   string `json:"targetPort"`
 }
 
 func request(ip string) (string, error) {
-	client := http.Client{Timeout: 2 * time.Second, Transport: &http.Transport{DisableKeepAlives: true}}
+	client := http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }, Timeout: 2 * time.Second, Transport: &http.Transport{DisableKeepAlives: true}}
 	res, err := client.Get("http://" + ip + "/")
 	if err != nil {
 		return "unreachable", nil
@@ -119,11 +121,20 @@ func service(ns string) (string, any, error) {
 		if apply(ns, step.file+".yaml") != nil || rollout(ns, "gateway") != nil {
 			return "", samples, fmt.Errorf("deployment unavailable at %s", step.phase)
 		}
-		ip, err := kc(ns, "get", "svc", "gateway", "-o", "jsonpath={.spec.clusterIP}")
-		if err != nil || !strings.HasPrefix(ip, "10.43.") {
+		service, err := kc(ns, "get", "svc", "gateway", "-o", "jsonpath={.spec.clusterIP} {.spec.ports[0].port} {.spec.ports[0].targetPort}")
+		parts := strings.Fields(service)
+		if err != nil || len(parts) != 3 {
+			return "", samples, errors.New("missing Service fields")
+		}
+		addr, err := netip.ParseAddr(parts[0])
+		if err != nil || !netip.MustParsePrefix("10.43.0.0/16").Contains(addr) || (parts[1] != "80" && parts[1] != "8080") {
 			return "", samples, errors.New("missing cluster IP")
 		}
-		s, err := probe(ns, ip, step.phase, step.want)
+		s, err := probe(ns, parts[0]+":"+parts[1], step.phase, step.want)
+		s.Target = parts[2]
+		if ns == "defaulted" && s.Target != "8080" {
+			return "unexpected-target", append(samples, s), nil
+		}
 		samples = append(samples, s)
 		if err != nil {
 			return "", samples, err

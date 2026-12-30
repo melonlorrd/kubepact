@@ -10,6 +10,7 @@ func helm(ns string, args ...string) error {
 	_, err := command("./helm", append([]string{"--kubeconfig", "/etc/rancher/k3s/k3s.yaml", "--namespace", ns}, args...)...)
 	return err
 }
+
 func hook(ns string) (string, any, error) {
 	if helm(ns, "install", "app", "chart", "--timeout", "60s") != nil {
 		return "", nil, errors.New("Helm install failed")

@@ -10,7 +10,7 @@ die() { echo "$prog: $*" >&2; exit 3; }
 . "$root/lab/common.sh"
 . "$root/lab/vm.sh"
 out=${1:-$root/lab/results/$(date -u +%Y%m%dT%H%M%SZ)-upgrade}
-host_checks awk curl go helm jq nix tar
+host_checks awk curl go gzip helm jq nix tar
 build_vf
 mkdir "$out"
 mkdir "$out/predictions" "$tmp/bundle"
@@ -65,6 +65,7 @@ hashes() {
   echo "$tool_commit  vfkit-nix"
 }
 hashes > "$out/predictions.sha256"
+awk 'length($1)!=64 && $2!="vfkit-nix" {exit 1}' "$out/predictions.sha256" || die "could not hash inputs"
 chmod a-w "$out"/predictions/* "$out/predictions.sha256"
 COPYFILE_DISABLE=1 tar --no-xattrs -cf "$tmp/bundle.tar" .
 start_home
@@ -73,7 +74,7 @@ start_vm offline
 read_node
 node_matches || die "the node differs from the profile"
 "$vf" "$vm" ssh 'mkdir lab && tar -C lab -xf -' < "$tmp/bundle.tar"
-"$vf" "$vm" ssh 'cd lab && sudo ./observe' > "$tmp/observations"
+"$vf" "$vm" ssh "cd lab && sudo ./observe $vm" > "$tmp/observations"
 "$vf" "$vm" ssh 'sudo /usr/local/sbin/kubepact-isolate check offline'
 destroy_vm "$vm"
 cleanup

@@ -1,4 +1,5 @@
 compatible service.transition pass SERVICE_COMPATIBLE available
+defaulted service.transition pass SERVICE_COMPATIBLE available
 mixed service.transition unknown SERVICE_TRANSITION_GAP mixed-gap
 lost service.transition fail SERVICE_BACKEND_LOST lost
 unchanged deployment.selector pass SELECTOR_STABLE accepted

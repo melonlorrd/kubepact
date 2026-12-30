@@ -5,6 +5,9 @@ for name in compatible mixed lost; do
 done
 sed 's/targetPort: http/targetPort: web/;s/name: http/name: web/' compatible/new.yaml > mixed/new.yaml
 sed 's/targetPort: http/targetPort: absent/' compatible/new.yaml > lost/new.yaml
+mkdir defaulted
+sed 's/port: 80, targetPort: http/port: 8080, targetPort: 8080/' compatible/old.yaml > defaulted/old.yaml
+sed 's/port: 80, targetPort: http/port: 8080, targetPort: 0/' compatible/new.yaml > defaulted/new.yaml
 for name in unchanged openldap; do
   mkdir "$name"
   cp "$suite/selector.yaml" "$name/old.yaml"
