@@ -138,6 +138,18 @@ func (v view) checks() string {
 		{resolve.Assertion, "container", "no containers"},
 		{resolve.StorageAssertion, "path", "no persistent paths in the baseline"},
 	}
+	extra := []string{}
+	for name := range totals {
+		if name != resolve.Assertion && name != resolve.NonrootAssertion && name != resolve.StorageAssertion {
+			extra = append(extra, name)
+		}
+	}
+	slices.Sort(extra)
+	width := len(resolve.StorageAssertion) + 3
+	for _, name := range extra {
+		rows = append(rows, struct{ assertion, unit, none string }{name, "result", ""})
+		width = max(width, len(name)+3)
+	}
 	lines := []string{"Checks"}
 	for _, c := range rows {
 		text := c.none
@@ -157,7 +169,7 @@ func (v view) checks() string {
 			}
 			text = strings.Join(parts, ", ")
 		}
-		lines = append(lines, fmt.Sprintf("  %-*s%s", len(resolve.StorageAssertion)+3, c.assertion, text))
+		lines = append(lines, fmt.Sprintf("  %-*s%s", width, c.assertion, text))
 	}
 	return strings.Join(lines, "\n")
 }
@@ -199,6 +211,23 @@ func field(name string, values ...string) []string {
 func (v view) block(key model.Key) string {
 	if key.Assertion == resolve.StorageAssertion {
 		return v.storageBlock(v.candidate[key])
+	}
+	if key.Assertion != resolve.Assertion && key.Assertion != resolve.NonrootAssertion {
+		x := v.candidate[key]
+		o, _ := x.Outcome()
+		lines := []string{fmt.Sprintf("%-7s%s   %s", labels[o], Clean(key.Assertion), Clean(key.Subject.String())), indent + x.ReasonCode.String(), indent + Clean(key.Requirement)}
+		for _, id := range x.EvidenceRefs {
+			f := v.facts[id]
+			val, _ := f.Text()
+			if b, ok := f.Bool(); ok {
+				val = fmt.Sprint(b)
+			}
+			if n, ok := f.Integer(); ok {
+				val = fmt.Sprint(n)
+			}
+			lines = append(lines, fmt.Sprintf("%s%-21s %s", indent, Clean(id[strings.LastIndex(id, ".")+1:]), Clean(val)))
+		}
+		return strings.Join(lines, "\n")
 	}
 	to := outcomeOf(v.candidate, key)
 	shown, ok := v.candidate[key]

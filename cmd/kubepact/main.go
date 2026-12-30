@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	usage   = "usage: kubepact check <candidate-dir|file> --profile <file> [--baseline <dir|file>] [--namespace <name>] [--images <dir>] [--format terminal|json] [--as-of <UTC time>] [--strict]"
+	usage   = "usage: kubepact check <candidate-dir|file> --profile <file> [--baseline <dir|file>] [--namespace <name>] [--images <dir>] [--upgrade] [--format terminal|json] [--as-of <UTC time>] [--strict]"
 	timeout = 60 * time.Second
 )
 
@@ -101,7 +101,7 @@ func check(args []string, now func() time.Time) (output, error) {
 }
 
 func evaluate(ctx context.Context, opts options) (output, error) {
-	in, err := input.ReadWithOptions(opts.candidate, opts.baseline, opts.profile, input.Options{Namespace: opts.namespace, Images: opts.images})
+	in, err := input.ReadWithOptions(opts.candidate, opts.baseline, opts.profile, input.Options{Upgrade: opts.upgrade, Namespace: opts.namespace, Images: opts.images})
 	if err != nil {
 		return output{}, err
 	}
@@ -126,7 +126,7 @@ func evaluate(ctx context.Context, opts options) (output, error) {
 		if changes, err = compare.Changes(baseline, results); err != nil {
 			return output{}, err
 		}
-		stored, err := evaluator.Results(ctx, res.Storage)
+		stored, err := evaluator.Results(ctx, slices.Concat(res.Storage, res.Transitions))
 		if err != nil {
 			return output{}, err
 		}
@@ -164,6 +164,7 @@ func parse(args []string, now func() time.Time) (options, error) {
 	fs.StringVar(&opts.images, "images", "", "")
 	fs.StringVar(&opts.format, "format", "terminal", "")
 	fs.StringVar(&asOf, "as-of", "", "")
+	fs.BoolVar(&opts.upgrade, "upgrade", false, "")
 	fs.BoolVar(&opts.strict, "strict", false, "")
 
 	var positional []string

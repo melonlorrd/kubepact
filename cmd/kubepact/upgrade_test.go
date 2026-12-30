@@ -1,0 +1,129 @@
+package main
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func readExample(t *testing.T, name string) string {
+	t.Helper()
+	data, err := os.ReadFile("../../testdata/upgrade/" + name + ".yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(data)
+}
+
+func exampleFile(t *testing.T, dir, name, content string) string {
+	t.Helper()
+	path := filepath.Join(dir, name)
+	if err := os.WriteFile(path, []byte(content), 0600); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+func exampleCheck(t *testing.T, old, next string, opts ...string) (int, string) {
+	t.Helper()
+	dir := t.TempDir()
+	args := []string{"check", exampleFile(t, dir, "new.yaml", next), "--baseline", exampleFile(t, dir, "old.yaml", old), "--profile", storageRoot + "profiles/arm64.json", "--namespace", "apps", "--format", "json", "--upgrade"}
+	code, out, stderr := invoke(t, fixedNow, append(args, opts...)...)
+	if code == 3 || stderr != "" || !json.Valid([]byte(out)) {
+		t.Fatal(code, stderr)
+	}
+	if strings.Contains(out, "PRIVATE_VALUE") {
+		t.Fatal("payload in report")
+	}
+	return code, out
+}
+
+func TestUpgradeRouting(t *testing.T) {
+	old := readExample(t, "old")
+	next := readExample(t, "new")
+	for _, tc := range []struct {
+		name, doc, want string
+		code            int
+	}{
+		{"stable", old, "SERVICE_COMPATIBLE", 0},
+		{"mixed", next, "SERVICE_TRANSITION_GAP", 0},
+		{"selector skew", strings.ReplaceAll(old, "app: gateway", "app: changed"), "SERVICE_TRANSITION_GAP", 1},
+		{"port lost", strings.Replace(old, "targetPort: http", "targetPort: wrong", 1), "SERVICE_BACKEND_LOST", 1},
+		{"service removed", strings.Split(old, "---")[1], "SERVICE_UNRESOLVED", 0},
+		{"selector removed", strings.Replace(old, "selector: {app: gateway}", "selector: {}", 1), "SERVICE_UNRESOLVED", 0},
+		{"immutable", strings.ReplaceAll(old, "app: gateway", "app: changed"), "SELECTOR_IMMUTABLE", 1},
+		{"selector missing", strings.Replace(old, "selector: {matchLabels: {app: gateway}}", "", 1), "SELECTOR_UNRESOLVED", 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			code, report := exampleCheck(t, old, tc.doc)
+			if code != tc.code || !strings.Contains(report, tc.want) {
+				t.Fatalf("exit %d, expected %s", code, tc.want)
+			}
+			if tc.name == "mixed" {
+				var r struct {
+					Facts []struct {
+						ID    string
+						Value any
+					}
+				}
+				if err := json.Unmarshal([]byte(report), &r); err != nil {
+					t.Fatal(err)
+				}
+				found := map[string]any{}
+				for _, f := range r.Facts {
+					found[f.ID[strings.LastIndex(f.ID, ".")+1:]] = f.Value
+				}
+				if found["oldServiceOldPods"] != "matched" || found["newServiceNewPods"] != "matched" || found["newServiceOldPods"] != "port-missing" || found["oldServiceNewPods"] != "port-missing" {
+					t.Fatal("wrong routing matrix")
+				}
+			}
+		})
+	}
+}
+
+func TestUpgradeDependencies(t *testing.T) {
+	old := readExample(t, "old")
+	hook := readExample(t, "hook")
+	config := strings.Split(hook, "---")[1]
+	weights := func(weight string) string {
+		return strings.Replace(hook, "name: settings}", "name: settings, annotations: {helm.sh/hook: pre-upgrade, helm.sh/hook-weight: \""+weight+"\"}}", 1)
+	}
+	for _, tc := range []struct {
+		name, base, doc, want string
+		code                  int
+	}{
+		{"ordinary", old, hook, "HOOK_TOO_LATE", 1},
+		{"available", old + "---" + config, hook, "HOOK_READY", 0},
+		{"earlier", old, weights("-1"), "HOOK_READY", 0},
+		{"later", old, weights("1"), "HOOK_TOO_LATE", 1},
+		{"equal", old, weights("0"), "HOOK_UNRESOLVED", 0},
+		{"external", old, strings.Split(hook, "---")[0], "HOOK_UNRESOLVED", 0},
+		{"missing key", old + "---" + strings.Replace(config, "mode:", "disabled:", 1), hook, "HOOK_TOO_LATE", 1},
+		{"install", old, strings.Replace(hook, "pre-upgrade", "pre-install", 1), "", 0},
+		{"optional", old, strings.Replace(hook, "key: mode", "key: mode, optional: true", 1), "", 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			code, out := exampleCheck(t, tc.base, old+"---\n"+tc.doc)
+			if code != tc.code || !strings.Contains(out, tc.want) || tc.want == "" && strings.Contains(out, "helm.dependency") {
+				t.Fatal(tc.name, code)
+			}
+			if tc.name == "install" && strings.Contains(out, "Job/migrate") {
+				t.Fatal("install hook evaluated")
+			}
+		})
+	}
+}
+
+func TestUpgradeRefresh(t *testing.T) {
+	doc := strings.Replace(readExample(t, "old"), "          ports:", "          envFrom: [{configMapRef: {name: settings}}]\n          ports:", 1)
+	old := doc + "---" + strings.Split(readExample(t, "hook"), "---")[1]
+	next := strings.Replace(old, "mode: update", "mode: PRIVATE_VALUE", 1)
+	for candidate, want := range map[string]string{old: "CONFIG_REFRESHED", next: "CONFIG_STALE", doc: "CONFIG_UNRESOLVED", strings.Replace(next, "8080", "9090", 1): "CONFIG_REFRESHED"} {
+		_, out := exampleCheck(t, old, candidate)
+		if !strings.Contains(out, want) {
+			t.Fatal(want)
+		}
+	}
+}

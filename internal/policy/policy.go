@@ -96,7 +96,19 @@ type Evaluator struct {
 }
 
 func New(ctx context.Context) (*Evaluator, error) {
-	return prepare(ctx, platformSpec, nonrootSpec, storageSpec)
+	e, err := prepare(ctx, platformSpec, nonrootSpec, storageSpec, upgradeSpec)
+	if err != nil {
+		return nil, err
+	}
+	shared := e.rules["upgrade"]
+	delete(e.rules, "upgrade")
+	for assertion, allowed := range upgradeRules {
+		r := shared
+		r.spec.assertion = assertion
+		r.spec.allowed = allowed
+		e.rules[assertion] = r
+	}
+	return e, nil
 }
 
 func capabilities(builtins []string) (*ast.Capabilities, error) {

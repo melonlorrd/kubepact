@@ -94,6 +94,11 @@ func resolve(in input.Inputs, checks []check) (Resolution, error) {
 			return Resolution{}, err
 		}
 	}
+	if in.Candidate.Inventory != nil && in.Baseline != nil {
+		if res.Transitions, err = r.upgrade(in); err != nil {
+			return Resolution{}, err
+		}
+	}
 	if res.Unassessed, err = unassessed(in.Candidate); err != nil {
 		return Resolution{}, fmt.Errorf("candidate: %w", err)
 	}
