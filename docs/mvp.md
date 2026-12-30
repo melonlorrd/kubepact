@@ -8,7 +8,7 @@ The MVP predicts published upgrade failures from release artifacts, before rollo
 | `storage.continuity` | Implemented. See [storage continuity](#storage-continuity). |
 | [Plain files](#plain-files) as input | Implemented. The [trial](background/plain-trial.md) passed. |
 | [Image data](#image-data) for plain files | Implemented. The [original trial](background/image-trial.md) had one wrong storage failure. The [33-pair repeat](testing/upgrade-trial.md#recorded-33-pair-repeat) passed its review. |
-| [Upgrade checks](#upgrade-checks) | Implemented. [Artifact trial](testing/upgrade-trial.md) and [14 synthetic ARM64 runtime cases](testing/lab.md#recorded-upgrade-run) completed. |
+| [Upgrade checks](#upgrade-checks) | Implemented. [Artifact trial](testing/upgrade-trial.md) and [19 synthetic ARM64 runtime cases](testing/lab.md#recorded-upgrade-run) completed. |
 | Lab harness | Implemented. One [non-root run](testing/lab.md#recorded-run) and one [storage run](testing/lab.md#recorded-storage-run) recorded. |
 
 ## Reference incident
@@ -710,7 +710,7 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 43. Done. Check same-node init dependencies between rendered DaemonSets against complete node label sets for the single pool.
 44. Done. Check for overlapping writers during a single-replica Deployment upgrade, using an explicit profile declaration for exclusive application locks.
 45. Done. Group repeated unresolved ConfigMap references in the terminal. Preserve per-consumer facts, JSON, counts and enforcement.
-46. Planned. Run built examples, disposable ARM64 controls and the public chart replay for these changes.
+46. Done. Run 14 built examples, [19 disposable ARM64 cases](testing/lab.md#recorded-upgrade-run) and the [public chart replay](testing/upgrade-trial.md#placement-and-writer-replay). Retain the [unprobed writer discrepancy](testing/lab.md#unprobed-writer-discrepancy).
 
 ### Upgrade lab acceptance
 

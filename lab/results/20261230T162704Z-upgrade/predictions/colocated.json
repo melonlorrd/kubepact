@@ -1,0 +1,308 @@
+{
+  "apiVersion": "kubepact.dev/v1alpha1",
+  "run": {
+    "evaluatorID": "kubepact/0.6.1 opa/1.23.3",
+    "releaseID": "new.yaml",
+    "baselineID": "old.yaml",
+    "profileID": "lab-arm64",
+    "profileRevision": "1",
+    "asOf": "2026-12-30T16:27:07Z",
+    "policyID": "builtin",
+    "assumptions": [
+      "admissionUnchanged:image",
+      "admissionUnchanged:securityContext",
+      "admissionUnchanged:volumes",
+      "tagsResolveToSuppliedDigests",
+      "renderedHelmUpgrade"
+    ]
+  },
+  "facts": [
+    {
+      "id": "baseline/colocated/DaemonSet/helper/app/helper#image.platforms",
+      "type": "string list",
+      "state": "missing"
+    },
+    {
+      "id": "baseline/colocated/DaemonSet/helper/app/helper#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "absent",
+      "origin": "old.yaml#colocated/DaemonSet/helper"
+    },
+    {
+      "id": "baseline/colocated/DaemonSet/waiter/app/worker#image.platforms",
+      "type": "string list",
+      "state": "missing"
+    },
+    {
+      "id": "baseline/colocated/DaemonSet/waiter/app/worker#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "absent",
+      "origin": "old.yaml#colocated/DaemonSet/waiter"
+    },
+    {
+      "id": "baseline/colocated/DaemonSet/waiter/init/wait#image.platforms",
+      "type": "string list",
+      "state": "missing"
+    },
+    {
+      "id": "baseline/colocated/DaemonSet/waiter/init/wait#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "absent",
+      "origin": "old.yaml#colocated/DaemonSet/waiter"
+    },
+    {
+      "id": "candidate/colocated/DaemonSet/helper/app/helper#image.platforms",
+      "type": "string list",
+      "state": "missing"
+    },
+    {
+      "id": "candidate/colocated/DaemonSet/helper/app/helper#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "absent",
+      "origin": "new.yaml#colocated/DaemonSet/helper"
+    },
+    {
+      "id": "candidate/colocated/DaemonSet/waiter/app/worker#image.platforms",
+      "type": "string list",
+      "state": "missing"
+    },
+    {
+      "id": "candidate/colocated/DaemonSet/waiter/app/worker#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "absent",
+      "origin": "new.yaml#colocated/DaemonSet/waiter"
+    },
+    {
+      "id": "candidate/colocated/DaemonSet/waiter/init/wait#image.platforms",
+      "type": "string list",
+      "state": "missing"
+    },
+    {
+      "id": "candidate/colocated/DaemonSet/waiter/init/wait#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "absent",
+      "origin": "new.yaml#colocated/DaemonSet/waiter"
+    },
+    {
+      "id": "pool/general#platform",
+      "type": "string",
+      "state": "known",
+      "value": "linux/arm64",
+      "origin": "profile.json#pools[0].platform"
+    },
+    {
+      "id": "transition/colocated/DaemonSet/helper/app/helper#service.transition[colocated/Service/helper/8080/TCP].newServiceNewPods",
+      "type": "string",
+      "state": "known",
+      "value": "matched",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/colocated/DaemonSet/helper/app/helper#service.transition[colocated/Service/helper/8080/TCP].newServiceOldPods",
+      "type": "string",
+      "state": "known",
+      "value": "matched",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/colocated/DaemonSet/helper/app/helper#service.transition[colocated/Service/helper/8080/TCP].newTarget",
+      "type": "string",
+      "state": "known",
+      "value": "number/8080/TCP",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/colocated/DaemonSet/helper/app/helper#service.transition[colocated/Service/helper/8080/TCP].oldServiceNewPods",
+      "type": "string",
+      "state": "known",
+      "value": "matched",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/colocated/DaemonSet/helper/app/helper#service.transition[colocated/Service/helper/8080/TCP].oldServiceOldPods",
+      "type": "string",
+      "state": "known",
+      "value": "matched",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/colocated/DaemonSet/helper/app/helper#service.transition[colocated/Service/helper/8080/TCP].oldTarget",
+      "type": "string",
+      "state": "known",
+      "value": "number/8080/TCP",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/colocated/DaemonSet/waiter/init/wait#placement.same-node[DEPENDENCY_POD_JSON[0]].available",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + profile.json#nodeLabelSets"
+    },
+    {
+      "id": "transition/colocated/DaemonSet/waiter/init/wait#placement.same-node[DEPENDENCY_POD_JSON[0]].coveredSets",
+      "type": "integer",
+      "state": "known",
+      "value": 1,
+      "origin": "old.yaml -> new.yaml + profile.json#nodeLabelSets"
+    },
+    {
+      "id": "transition/colocated/DaemonSet/waiter/init/wait#placement.same-node[DEPENDENCY_POD_JSON[0]].eligibleSets",
+      "type": "integer",
+      "state": "known",
+      "value": 1,
+      "origin": "old.yaml -> new.yaml + profile.json#nodeLabelSets"
+    },
+    {
+      "id": "transition/colocated/DaemonSet/waiter/init/wait#placement.same-node[DEPENDENCY_POD_JSON[0]].provider",
+      "type": "string",
+      "state": "known",
+      "value": "colocated/DaemonSet/helper",
+      "origin": "old.yaml -> new.yaml + profile.json#nodeLabelSets"
+    }
+  ],
+  "results": [
+    {
+      "key": {
+        "subject": "colocated/DaemonSet/helper/app/helper",
+        "pool": "_",
+        "assertion": "service.transition",
+        "requirement": "colocated/Service/helper/8080/TCP"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "SERVICE_COMPATIBLE",
+      "evidenceRefs": [
+        "transition/colocated/DaemonSet/helper/app/helper#service.transition[colocated/Service/helper/8080/TCP].newServiceNewPods",
+        "transition/colocated/DaemonSet/helper/app/helper#service.transition[colocated/Service/helper/8080/TCP].newServiceOldPods",
+        "transition/colocated/DaemonSet/helper/app/helper#service.transition[colocated/Service/helper/8080/TCP].newTarget",
+        "transition/colocated/DaemonSet/helper/app/helper#service.transition[colocated/Service/helper/8080/TCP].oldServiceNewPods",
+        "transition/colocated/DaemonSet/helper/app/helper#service.transition[colocated/Service/helper/8080/TCP].oldServiceOldPods",
+        "transition/colocated/DaemonSet/helper/app/helper#service.transition[colocated/Service/helper/8080/TCP].oldTarget"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "colocated/DaemonSet/helper/app/helper",
+        "pool": "general",
+        "assertion": "kubelet.nonroot",
+        "requirement": "_"
+      },
+      "disposition": "inapplicable",
+      "reasonCode": "NONROOT_NOT_REQUIRED",
+      "evidenceRefs": [
+        "candidate/colocated/DaemonSet/helper/app/helper#securityContext.runAsNonRoot"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "colocated/DaemonSet/helper/app/helper",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "unknown",
+      "reasonCode": "INDEX_MISSING",
+      "evidenceRefs": [
+        "candidate/colocated/DaemonSet/helper/app/helper#image.platforms",
+        "pool/general#platform"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "colocated/DaemonSet/waiter/app/worker",
+        "pool": "general",
+        "assertion": "kubelet.nonroot",
+        "requirement": "_"
+      },
+      "disposition": "inapplicable",
+      "reasonCode": "NONROOT_NOT_REQUIRED",
+      "evidenceRefs": [
+        "candidate/colocated/DaemonSet/waiter/app/worker#securityContext.runAsNonRoot"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "colocated/DaemonSet/waiter/app/worker",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "unknown",
+      "reasonCode": "INDEX_MISSING",
+      "evidenceRefs": [
+        "candidate/colocated/DaemonSet/waiter/app/worker#image.platforms",
+        "pool/general#platform"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "colocated/DaemonSet/waiter/init/wait",
+        "pool": "_",
+        "assertion": "placement.same-node",
+        "requirement": "DEPENDENCY_POD_JSON[0]"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "SAME_NODE_COVERED",
+      "evidenceRefs": [
+        "transition/colocated/DaemonSet/waiter/init/wait#placement.same-node[DEPENDENCY_POD_JSON[0]].available",
+        "transition/colocated/DaemonSet/waiter/init/wait#placement.same-node[DEPENDENCY_POD_JSON[0]].coveredSets",
+        "transition/colocated/DaemonSet/waiter/init/wait#placement.same-node[DEPENDENCY_POD_JSON[0]].eligibleSets",
+        "transition/colocated/DaemonSet/waiter/init/wait#placement.same-node[DEPENDENCY_POD_JSON[0]].provider"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "colocated/DaemonSet/waiter/init/wait",
+        "pool": "general",
+        "assertion": "kubelet.nonroot",
+        "requirement": "_"
+      },
+      "disposition": "inapplicable",
+      "reasonCode": "NONROOT_NOT_REQUIRED",
+      "evidenceRefs": [
+        "candidate/colocated/DaemonSet/waiter/init/wait#securityContext.runAsNonRoot"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "colocated/DaemonSet/waiter/init/wait",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "unknown",
+      "reasonCode": "INDEX_MISSING",
+      "evidenceRefs": [
+        "candidate/colocated/DaemonSet/waiter/init/wait#image.platforms",
+        "pool/general#platform"
+      ],
+      "blockingPrerequisites": []
+    }
+  ],
+  "changes": [],
+  "coverage": {
+    "pass": 2,
+    "fail": 0,
+    "unknown": 3,
+    "blocked": 0,
+    "inapplicable": 3,
+    "unassessed": []
+  },
+  "gate": {
+    "strict": false,
+    "exitCode": 0
+  },
+  "errors": []
+}

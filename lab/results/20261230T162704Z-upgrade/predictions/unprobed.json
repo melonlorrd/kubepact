@@ -1,0 +1,395 @@
+{
+  "apiVersion": "kubepact.dev/v1alpha1",
+  "run": {
+    "evaluatorID": "kubepact/0.6.1 opa/1.23.3",
+    "releaseID": "new.yaml",
+    "baselineID": "old.yaml",
+    "profileID": "lab-arm64",
+    "profileRevision": "1",
+    "asOf": "2026-12-30T16:27:07Z",
+    "policyID": "builtin",
+    "assumptions": [
+      "admissionUnchanged:image",
+      "admissionUnchanged:securityContext",
+      "admissionUnchanged:volumes",
+      "tagsResolveToSuppliedDigests",
+      "independentBaselineImageEvidence",
+      "renderedHelmUpgrade"
+    ]
+  },
+  "facts": [
+    {
+      "id": "baseline/unprobed/Deployment/db/app/writer#image.platforms",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "linux/arm64"
+      ],
+      "origin": "sha256:d455187aab9eea6731f3300631da581abdd339685b33bba1ffcbeae2ec164213"
+    },
+    {
+      "id": "baseline/unprobed/Deployment/db/app/writer#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "absent",
+      "origin": "old.yaml#unprobed/Deployment/db"
+    },
+    {
+      "id": "baseline/unprobed/Deployment/db/app/writer#storage[/data].claim",
+      "type": "string",
+      "state": "known",
+      "value": "database",
+      "origin": "old.yaml#unprobed/Deployment/db"
+    },
+    {
+      "id": "baseline/unprobed/Deployment/db/app/writer#storage[/data].folder",
+      "type": "string",
+      "state": "known",
+      "value": "/",
+      "origin": "old.yaml#unprobed/Deployment/db"
+    },
+    {
+      "id": "candidate/unprobed/Deployment/db/app/writer#image.platforms",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "linux/arm64"
+      ],
+      "origin": "sha256:d455187aab9eea6731f3300631da581abdd339685b33bba1ffcbeae2ec164213"
+    },
+    {
+      "id": "candidate/unprobed/Deployment/db/app/writer#present",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "new.yaml"
+    },
+    {
+      "id": "candidate/unprobed/Deployment/db/app/writer#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "absent",
+      "origin": "new.yaml#unprobed/Deployment/db"
+    },
+    {
+      "id": "candidate/unprobed/database#found[/data]",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "unprobed/Deployment/db/app/writer /data /"
+      ],
+      "origin": "new.yaml"
+    },
+    {
+      "id": "candidate/unprobed/database#mounts",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "unprobed/Deployment/db/app/writer /data /"
+      ],
+      "origin": "new.yaml"
+    },
+    {
+      "id": "pool/general#platform",
+      "type": "string",
+      "state": "known",
+      "value": "linux/arm64",
+      "origin": "profile.json#pools[0].platform"
+    },
+    {
+      "id": "transition/unprobed/Deployment/db/app/writer#deployment.selector[spec.selector].available",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/unprobed/Deployment/db/app/writer#deployment.selector[spec.selector].equal",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/unprobed/Deployment/db/app/writer#image.rollback[127.0.0.1:5000/lab/marker:stable].current",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:d455187aab9eea6731f3300631da581abdd339685b33bba1ffcbeae2ec164213",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/unprobed/Deployment/db/app/writer#image.rollback[127.0.0.1:5000/lab/marker:stable].historical",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:d455187aab9eea6731f3300631da581abdd339685b33bba1ffcbeae2ec164213",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/unprobed/Deployment/db/app/writer#image.rollback[127.0.0.1:5000/lab/marker:stable].platform",
+      "type": "string",
+      "state": "known",
+      "value": "linux/arm64",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/unprobed/Deployment/db/app/writer#image.rollback[127.0.0.1:5000/lab/marker:stable].platformConfig",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/unprobed/Deployment/db/app/writer#storage.data-path[PGDATA].available",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/unprobed/Deployment/db/app/writer#storage.data-path[PGDATA].changed",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/unprobed/Deployment/db/app/writer#storage.data-path[PGDATA].claim",
+      "type": "string",
+      "state": "known",
+      "value": "database",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/unprobed/Deployment/db/app/writer#storage.data-path[PGDATA].covered",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/unprobed/Deployment/db/app/writer#storage.data-path[PGDATA].directory",
+      "type": "string",
+      "state": "known",
+      "value": "/data/db",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/unprobed/Deployment/db/app/writer#storage.data-path[PGDATA].nestedVolume",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/unprobed/Deployment/db/app/writer#storage.data-path[PGDATA].newIndex",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:d455187aab9eea6731f3300631da581abdd339685b33bba1ffcbeae2ec164213",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/unprobed/Deployment/db/app/writer#storage.data-path[PGDATA].oldIndex",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:d455187aab9eea6731f3300631da581abdd339685b33bba1ffcbeae2ec164213",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/unprobed/Deployment/db/app/writer#storage.data-path[PGDATA].previous",
+      "type": "string",
+      "state": "known",
+      "value": "/data/db",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/unprobed/Deployment/db/app/writer#storage.writer-overlap[unprobed/database].available",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + profile.json#exclusiveClaims,admissionUnchanged"
+    },
+    {
+      "id": "transition/unprobed/Deployment/db/app/writer#storage.writer-overlap[unprobed/database].exclusive",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + profile.json#exclusiveClaims,admissionUnchanged"
+    },
+    {
+      "id": "transition/unprobed/Deployment/db/app/writer#storage.writer-overlap[unprobed/database].readinessProbe",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml + profile.json#exclusiveClaims,admissionUnchanged"
+    },
+    {
+      "id": "transition/unprobed/Deployment/db/app/writer#storage.writer-overlap[unprobed/database].strategy",
+      "type": "string",
+      "state": "known",
+      "value": "RollingUpdate",
+      "origin": "old.yaml -> new.yaml + profile.json#exclusiveClaims,admissionUnchanged"
+    },
+    {
+      "id": "transition/unprobed/Deployment/db/app/writer#storage.writer-overlap[unprobed/database].surge",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + profile.json#exclusiveClaims,admissionUnchanged"
+    },
+    {
+      "id": "transition/unprobed/Deployment/db/app/writer#storage.writer-overlap[unprobed/database].templateChanged",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + profile.json#exclusiveClaims,admissionUnchanged"
+    },
+    {
+      "id": "transition/unprobed/Deployment/db/app/writer#storage.writer-overlap[unprobed/database].unavailable",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml + profile.json#exclusiveClaims,admissionUnchanged"
+    }
+  ],
+  "results": [
+    {
+      "key": {
+        "subject": "unprobed/Deployment/db/app/writer",
+        "pool": "_",
+        "assertion": "deployment.selector",
+        "requirement": "spec.selector"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "SELECTOR_STABLE",
+      "evidenceRefs": [
+        "transition/unprobed/Deployment/db/app/writer#deployment.selector[spec.selector].available",
+        "transition/unprobed/Deployment/db/app/writer#deployment.selector[spec.selector].equal"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "unprobed/Deployment/db/app/writer",
+        "pool": "_",
+        "assertion": "image.rollback",
+        "requirement": "127.0.0.1:5000/lab/marker:stable"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "ROLLBACK_DIGEST_MATCH",
+      "evidenceRefs": [
+        "transition/unprobed/Deployment/db/app/writer#image.rollback[127.0.0.1:5000/lab/marker:stable].current",
+        "transition/unprobed/Deployment/db/app/writer#image.rollback[127.0.0.1:5000/lab/marker:stable].historical",
+        "transition/unprobed/Deployment/db/app/writer#image.rollback[127.0.0.1:5000/lab/marker:stable].platform",
+        "transition/unprobed/Deployment/db/app/writer#image.rollback[127.0.0.1:5000/lab/marker:stable].platformConfig"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "unprobed/Deployment/db/app/writer",
+        "pool": "_",
+        "assertion": "storage.continuity",
+        "requirement": "/data"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "STORAGE_KEPT",
+      "evidenceRefs": [
+        "baseline/unprobed/Deployment/db/app/writer#storage[/data].claim",
+        "baseline/unprobed/Deployment/db/app/writer#storage[/data].folder",
+        "candidate/unprobed/Deployment/db/app/writer#present",
+        "candidate/unprobed/database#found[/data]",
+        "candidate/unprobed/database#mounts"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "unprobed/Deployment/db/app/writer",
+        "pool": "_",
+        "assertion": "storage.data-path",
+        "requirement": "PGDATA"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "DATA_PATH_COVERED",
+      "evidenceRefs": [
+        "transition/unprobed/Deployment/db/app/writer#storage.data-path[PGDATA].available",
+        "transition/unprobed/Deployment/db/app/writer#storage.data-path[PGDATA].changed",
+        "transition/unprobed/Deployment/db/app/writer#storage.data-path[PGDATA].claim",
+        "transition/unprobed/Deployment/db/app/writer#storage.data-path[PGDATA].covered",
+        "transition/unprobed/Deployment/db/app/writer#storage.data-path[PGDATA].directory",
+        "transition/unprobed/Deployment/db/app/writer#storage.data-path[PGDATA].nestedVolume",
+        "transition/unprobed/Deployment/db/app/writer#storage.data-path[PGDATA].newIndex",
+        "transition/unprobed/Deployment/db/app/writer#storage.data-path[PGDATA].oldIndex",
+        "transition/unprobed/Deployment/db/app/writer#storage.data-path[PGDATA].previous"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "unprobed/Deployment/db/app/writer",
+        "pool": "_",
+        "assertion": "storage.writer-overlap",
+        "requirement": "unprobed/database"
+      },
+      "disposition": "evaluated",
+      "verdict": "unknown",
+      "reasonCode": "WRITER_UNRESOLVED",
+      "evidenceRefs": [
+        "transition/unprobed/Deployment/db/app/writer#storage.writer-overlap[unprobed/database].available",
+        "transition/unprobed/Deployment/db/app/writer#storage.writer-overlap[unprobed/database].exclusive",
+        "transition/unprobed/Deployment/db/app/writer#storage.writer-overlap[unprobed/database].readinessProbe",
+        "transition/unprobed/Deployment/db/app/writer#storage.writer-overlap[unprobed/database].strategy",
+        "transition/unprobed/Deployment/db/app/writer#storage.writer-overlap[unprobed/database].surge",
+        "transition/unprobed/Deployment/db/app/writer#storage.writer-overlap[unprobed/database].templateChanged",
+        "transition/unprobed/Deployment/db/app/writer#storage.writer-overlap[unprobed/database].unavailable"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "unprobed/Deployment/db/app/writer",
+        "pool": "general",
+        "assertion": "kubelet.nonroot",
+        "requirement": "_"
+      },
+      "disposition": "inapplicable",
+      "reasonCode": "NONROOT_NOT_REQUIRED",
+      "evidenceRefs": [
+        "candidate/unprobed/Deployment/db/app/writer#securityContext.runAsNonRoot"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "unprobed/Deployment/db/app/writer",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "PLATFORM_MATCH",
+      "evidenceRefs": [
+        "candidate/unprobed/Deployment/db/app/writer#image.platforms",
+        "pool/general#platform"
+      ],
+      "blockingPrerequisites": []
+    }
+  ],
+  "changes": [],
+  "coverage": {
+    "pass": 5,
+    "fail": 0,
+    "unknown": 1,
+    "blocked": 0,
+    "inapplicable": 1,
+    "unassessed": []
+  },
+  "gate": {
+    "strict": false,
+    "exitCode": 0
+  },
+  "errors": []
+}

@@ -201,7 +201,9 @@ Evaluator 0.6.1 leaves this case unknown. Its [offline example](../../lab/exampl
 
 ### Recorded upgrade run
 
-The [2026-12-30 run](../../lab/results/20261230T104011Z-upgrade/summary.json) used evaluator 0.5.1, k3s `v1.37.0+k3s1`, containerd `2.3.4-k3s1`, Debian 13 and ARM64. All 11 concrete predictions matched. Three unknown results identified risks that the [observations](../../lab/results/20261230T104011Z-upgrade/observations.json) demonstrated. The host verified the hashes and confirmed deletion before scoring.
+The [19-case repeat](../../lab/results/20261230T162704Z-upgrade/summary.json) on 2026-12-30 used evaluator 0.6.1, k3s `v1.37.0+k3s1`, containerd `2.3.4-k3s1`, Debian 13 and ARM64. All 15 concrete predictions matched. Three unknowns identified risks that the [observations](../../lab/results/20261230T162704Z-upgrade/observations.json) demonstrated. The unprobed replacement acquired the lock with the original Pod gone. Its prediction remains unknown. The host confirmed VM deletion and verified the [sealed inputs and reports](../../lab/results/20261230T162704Z-upgrade/predictions.sha256) before scoring.
+
+The [earlier 14-case run](../../lab/results/20261230T104011Z-upgrade/summary.json) used evaluator 0.5.1 on the same platform. Its 11 concrete predictions matched and the [observer](../../lab/results/20261230T104011Z-upgrade/observations.json) confirmed three warnings.
 
 | Assertion | Control | Changed case |
 |---|---|---|
@@ -211,7 +213,9 @@ The [2026-12-30 run](../../lab/results/20261230T104011Z-upgrade/summary.json) us
 | ConfigMap refresh | Replacement Pod read both new values | Existing Pod still read both old values three seconds after rollout |
 | Data path | Marker survived restart and upgrade | Original marker remained on the PVC but the changed image default no longer found it |
 | Image rollback | Helm rollback pulled the original digest | Helm rollback completed with a different digest after the tag moved |
+| Same-node dependency | One provider was ready and the local HTTP request succeeded | No provider was eligible. The new init container was still running and reported a wait. |
+| Exclusive writer | The `Recreate` replacement held the lock with the original Pod gone | The probed rolling replacement encountered contention and stayed unready while the original writer was ready |
 
-The selector case uses the two labels and Deployment name from OpenLDAP. The storage cases use a marker program and local-path storage. The full OpenLDAP application, database behavior, external registries, AMD64 runtime and other clusters remain untested.
+The selector case uses the two labels and Deployment name from OpenLDAP. The storage cases use a marker program and local-path storage. The full OpenLDAP, OpenStack and InferCost applications, multi-node scheduling, database behavior, external registries, AMD64 runtime and other clusters remain untested in this suite.
 
 `sh lab/upgrade_test.sh` exercises scoring with successful, incomplete, duplicate, inconclusive and contradictory synthetic observations. It does not boot a VM.
