@@ -367,8 +367,8 @@ spec: {image: core:1}
 	}
 	want := []Object{
 		{"example.io", "Thing", "ns1", "t", []FieldImage{
-			{"spec.a.b.image", "deep:1"}, {"spec.containers[0].image", "c0:1"},
-			{"spec.containers[1].image", "c1:1"}, {"spec.image", "top:1"},
+			{"spec.containers[0].image", "c0:1"},
+			{"spec.containers[1].image", "c1:1"}, {"spec.image", "top:1"}, {"spec.redacted.image", "<redacted>"},
 		}},
 		{"", "Thing", "", "core", []FieldImage{{"spec.image", "core:1"}}},
 	}
@@ -410,7 +410,7 @@ spec:
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := objs[0].Images; !reflect.DeepEqual(got, []FieldImage{{"spec.image", "top:1"}, {"spec.nested.ok.image", "shown:1"}, {"spec.nested.true.image", "boolkey:1"}}) {
+	if got := objs[0].Images; !reflect.DeepEqual(got, []FieldImage{{"spec.image", "top:1"}, {"spec.redacted.image", "<redacted>"}}) {
 		t.Errorf("images %+v", got)
 	}
 	if ws[0].Placement.NodeSelector["kubernetes.io/os"] != "linux" || len(ws[0].Placement.Terms[0].Expressions) != 1 {

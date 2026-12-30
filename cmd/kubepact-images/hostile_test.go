@@ -54,7 +54,7 @@ func collected(t *testing.T, docs documents) result {
 }
 
 func TestCheckerAcceptsTheDirectoryForOddRegistryContent(t *testing.T) {
-	const arm = `{"platform":{"os":"linux","architecture":"arm64"}`
+	const arm = `{"size":%S,"mediaType":"application/vnd.oci.image.manifest.v1+json","platform":{"os":"linux","architecture":"arm64"}`
 	cfg := func(digest string) string {
 		return fmt.Sprintf(`{"schemaVersion":2,"config":{"mediaType":"application/vnd.oci.image.config.v1+json","digest":%q},"layers":[]}`, digest)
 	}
@@ -103,7 +103,7 @@ func TestCheckerAcceptsTheDirectoryForOddRegistryContent(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			config := []byte(tc.config)
 			manifest := []byte(strings.ReplaceAll(tc.manifest, "%C", sum(config)))
-			index := strings.NewReplacer("%M", sum(manifest), "%C", sum(config)).Replace(tc.index)
+			index := strings.NewReplacer("%S", fmt.Sprint(max(1, len(manifest))), "%M", sum(manifest), "%C", sum(config)).Replace(tc.index)
 			docs := documents{"1": []byte(index)}
 			if tc.manifest != "" {
 				docs[sum(manifest)] = manifest
@@ -147,6 +147,6 @@ func FuzzCollectArbitraryContent(f *testing.F) {
 }
 
 func buildImageWithManifest(manifest []byte) image {
-	index := []byte(fmt.Sprintf(`{"schemaVersion":2,"manifests":[{"digest":%q,"platform":{"os":"linux","architecture":"arm64"}}]}`, sum(manifest)))
+	index := []byte(fmt.Sprintf(`{"schemaVersion":2,"manifests":[{"mediaType":"application/vnd.oci.image.manifest.v1+json","size":%d,"digest":%q,"platform":{"os":"linux","architecture":"arm64"}}]}`, len(manifest), sum(manifest)))
 	return image{index: index, manifest: manifest}
 }

@@ -11,9 +11,11 @@ import (
 )
 
 const (
-	maxFileBytes = 32 << 20
-	maxNesting   = 256
-	maxObjects   = 10000
+	MaxImages        = 512
+	MaxEvidenceBytes = 256 << 20
+	maxFileBytes     = 32 << 20
+	maxNesting       = 256
+	maxObjects       = 10000
 )
 
 type Inputs struct {
@@ -25,6 +27,7 @@ type Inputs struct {
 var namespaceName = regexp.MustCompile(`^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$`)
 
 type Options struct {
+	Upgrade   bool
 	Namespace string
 	Images    string
 }
@@ -46,16 +49,18 @@ func ReadWithOptions(candidatePath, baselinePath, profilePath string, opts Optio
 	var plain []*Release
 	read := func(path string) (*Release, error) {
 		var r Release
+		inv := newInventory(opts.Upgrade)
 		var err error
 		if isPlainFile(path) {
-			r, err = readPlain(path, opts.Namespace, &objects)
+			r, err = readPlain(path, opts.Namespace, &objects, inv)
 			plain = append(plain, &r)
 		} else {
-			r, err = readRelease(path, platform, &objects)
+			r, err = readRelease(path, platform, &objects, inv)
 		}
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", path, err)
 		}
+		r.Inventory = inv
 		return &r, nil
 	}
 	candidate, err := read(candidatePath)
@@ -64,9 +69,21 @@ func ReadWithOptions(candidatePath, baselinePath, profilePath string, opts Optio
 	}
 	var baseline *Release
 	if baselinePath != "" {
+		before := objects
 		if baseline, err = read(baselinePath); err != nil {
 			return Inputs{}, err
 		}
+		if objects == before {
+			return Inputs{}, errors.New("baseline contains no objects")
+		}
+	}
+	if opts.Upgrade {
+		if baseline == nil {
+			return Inputs{}, errors.New("--upgrade requires --baseline")
+		}
+		compareInputs(baseline.Inventory, candidate.Inventory)
+		upgradeWorkloads(baseline)
+		upgradeWorkloads(candidate)
 	}
 	if opts.Namespace != "" && len(plain) == 0 {
 		return Inputs{}, errors.New("--namespace: neither input is a plain file")

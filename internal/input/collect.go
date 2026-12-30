@@ -29,7 +29,7 @@ func ImageReferences(paths []string) ([]string, error) {
 	objects := 0
 	var references []string
 	for _, path := range paths {
-		release, err := readPlain(path, unsetNamespace, &objects)
+		release, err := readPlain(path, unsetNamespace, &objects, nil)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", path, err)
 		}

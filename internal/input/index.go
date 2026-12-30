@@ -15,9 +15,11 @@ type Index struct {
 }
 
 type Entry struct {
-	Platform *Platform
-	Digest   string
-	Image    Image
+	Size      int
+	MediaType string
+	Platform  *Platform
+	Digest    string
+	Image     Image
 }
 
 type Platform struct {
@@ -89,7 +91,12 @@ func parseEntry(raw any) (Entry, error) {
 	if fields[0] == "" || fields[1] == "" {
 		return Entry{Digest: digest}, nil
 	}
-	return Entry{Platform: &Platform{OS: fields[0], Architecture: fields[1], Variant: fields[2]}, Digest: digest}, nil
+	size, _ := m["size"].(float64)
+	if size != float64(int(size)) {
+		size = 0
+	}
+	media, _ := m["mediaType"].(string)
+	return Entry{Size: int(size), MediaType: media, Platform: &Platform{OS: fields[0], Architecture: fields[1], Variant: fields[2]}, Digest: digest}, nil
 }
 
 type unsupportedContent string

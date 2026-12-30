@@ -37,6 +37,7 @@ type blobReader struct {
 	dir        string
 	read       func(string) ([]byte, error)
 	readConfig func(string) ([]byte, error) // nil reads configs with read
+	sizes      map[string]int
 	images     map[string]Image
 	configs    map[string]Image
 }
@@ -67,16 +68,22 @@ func (b *blobReader) fill(idx *Index, raw []byte, pool Platform, indexPath strin
 		if e.Platform == nil || e.Platform.OS != pool.OS || e.Platform.Architecture != pool.Architecture {
 			continue
 		}
+		if !validDigest(e.Digest) {
+			return fmt.Errorf("%s: manifests[%d].digest: want sha256: and 64 lowercase hex digits", indexPath, i)
+		}
+		if e.Size <= 0 || (e.MediaType != "application/vnd.oci.image.manifest.v1+json" && e.MediaType != "application/vnd.docker.distribution.manifest.v2+json") {
+			return fmt.Errorf("%s: manifests[%d]: invalid size or mediaType", indexPath, i)
+		}
 		if b == nil {
 			e.Image = Image{Status: ImageMissing}
 			continue
 		}
-		if !validDigest(e.Digest) {
-			return fmt.Errorf("%s: manifests[%d].digest: want sha256: and 64 lowercase hex digits", indexPath, i)
-		}
 		img, err := b.image(e.Digest)
 		if err != nil {
 			return err
+		}
+		if size, ok := b.sizes[e.Digest]; ok && size != e.Size {
+			return fmt.Errorf("%s: manifests[%d]: size mismatch", indexPath, i)
 		}
 		e.Image = img
 	}
@@ -129,6 +136,10 @@ func (b *blobReader) image(digest string) (Image, error) {
 	}
 	img := Image{Status: ImageMissing}
 	if found {
+		if b.sizes == nil {
+			b.sizes = map[string]int{}
+		}
+		b.sizes[digest] = len(data)
 		configDigest, supported, err := parseImageManifest(data)
 		if err != nil {
 			return Image{}, fmt.Errorf("%s: %w", b.name(digest), err)

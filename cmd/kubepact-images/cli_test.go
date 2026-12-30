@@ -184,12 +184,12 @@ func TestFailuresAreSortedAndPrintedAfterTheDirectoryExists(t *testing.T) {
 	}
 }
 
-func TestInvalidReferenceIsQuoted(t *testing.T) {
+func TestInvalidReferenceIsRedacted(t *testing.T) {
 	_, n := registryWith(t, nil)
 	s := newSetup(t)
 	files := write(t, filepath.Join(s.dir, "new.yaml"), deployment("app", "ghcr.io/org/a:1")+"      - name: bad\n        image: \"\\e[2J\\a http://x/y\"\n")
 	r := runCLI(t, n, s.args(files)...)
-	want := "kubepact-images: \"\\x1b[2J\\a http://x/y\": unsupported\n"
+	want := "kubepact-images: <invalid image>: unsupported\n"
 	if r.code != 2 || !strings.Contains(r.stderr, want) {
 		t.Fatalf("%v, want %q", r, want)
 	}

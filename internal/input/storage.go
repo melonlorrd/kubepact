@@ -1,6 +1,8 @@
 package input
 
 import (
+	"fmt"
+	"math"
 	"path"
 	"regexp"
 	"slices"
@@ -62,6 +64,33 @@ func (p *parser) claimTemplates(statefulSet any, spath, owner string, vols volum
 	if err != nil {
 		return err
 	}
+	ordinal := func(obj any, key string, def int64) (int64, error) {
+		raw, ok := get(obj, key)
+		if !ok {
+			return def, nil
+		}
+		n, ok := userID(raw)
+		if !ok || n < 0 || n > math.MaxInt32 {
+			return 0, p.fail(join(spath, key), "invalid ordinal or replica count")
+		}
+		return n, nil
+	}
+	ordinals, _, err := p.object(statefulSet, spath, "ordinals")
+	if err != nil {
+		return err
+	}
+	start, err := ordinal(ordinals, "start", 0)
+	if err != nil {
+		return err
+	}
+	replicas, err := ordinal(statefulSet, "replicas", 1)
+	if err != nil {
+		return err
+	}
+	suffix := fmt.Sprint(start)
+	if replicas != 1 {
+		suffix = fmt.Sprintf("[%d:%d]", start, start+replicas)
+	}
 	seen := map[string]bool{}
 	for i, item := range list {
 		ipath := index(join(spath, "volumeClaimTemplates"), i)
@@ -83,7 +112,7 @@ func (p *parser) claimTemplates(statefulSet any, spath, owner string, vols volum
 			return p.fail(join(mpath, "name"), "duplicate claim template name")
 		}
 		seen[name] = true
-		vols[name] = name + "-" + owner + "-*"
+		vols[name] = name + "-" + owner + "-" + suffix
 	}
 	return nil
 }

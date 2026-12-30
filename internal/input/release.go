@@ -13,6 +13,7 @@ import (
 )
 
 type Release struct {
+	Inventory    *Inventory
 	Revision     string
 	Manifests    string
 	Namespace    string
@@ -37,7 +38,7 @@ type imageFile struct {
 	Digest    string `json:"digest"`
 }
 
-func readRelease(dir string, platform Platform, objects *int) (Release, error) {
+func readRelease(dir string, platform Platform, objects *int, inv *Inventory) (Release, error) {
 	root, read, err := openDirectory(dir)
 	if err != nil {
 		return Release{}, err
@@ -57,7 +58,7 @@ func readRelease(dir string, platform Platform, objects *int) (Release, error) {
 	if err != nil {
 		return Release{}, fmt.Errorf("release.json: manifests: %s: %w", f.Manifests, err)
 	}
-	workloads, objs, repeated, err := parseRendered(rendered, f.Namespace, objects)
+	workloads, objs, repeated, err := parseInventory(rendered, f.Namespace, objects, inv)
 	if err != nil {
 		return Release{}, fmt.Errorf("%s: %w", f.Manifests, err)
 	}
@@ -77,12 +78,12 @@ func readRelease(dir string, platform Platform, objects *int) (Release, error) {
 	}, nil
 }
 
-func readPlain(path, namespace string, objects *int) (Release, error) {
+func readPlain(path, namespace string, objects *int, inv *Inventory) (Release, error) {
 	data, err := readRegular(os.Stat, os.Open, path)
 	if err != nil {
 		return Release{}, err
 	}
-	workloads, objs, repeated, err := parseRendered(data, namespace, objects)
+	workloads, objs, repeated, err := parseInventory(data, namespace, objects, inv)
 	if err != nil {
 		return Release{}, err
 	}
@@ -142,6 +143,19 @@ func validateImages(images []imageFile) error {
 }
 
 func readImages(read func(string) ([]byte, error), root *os.Root, file, blobsDir string, images []imageFile, platform Platform) (map[string]Index, error) {
+	if len(images) > MaxImages {
+		return nil, errors.New("too many image references")
+	}
+	remaining := MaxEvidenceBytes
+	source := read
+	read = func(name string) ([]byte, error) {
+		data, err := source(name)
+		remaining -= len(data)
+		if remaining < 0 {
+			return nil, errors.New("image data exceeds size limit")
+		}
+		return data, err
+	}
 	blobs, err := openBlobs(root, blobsDir, read)
 	if err != nil {
 		return nil, fmt.Errorf("%s: blobs: %s: %w", file, blobsDir, err)

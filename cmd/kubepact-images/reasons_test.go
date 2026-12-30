@@ -47,7 +47,7 @@ func TestReasons(t *testing.T) {
 	_, _, configDigest := good.digests()
 	tests := []struct {
 		name, reference, reason string
-		quoted                  bool
+		redacted                bool
 		prepare                 func(f *fake)
 	}{
 		{name: "manifest 404", reason: "not found", prepare: func(f *fake) { f.handle = answer(404) }},
@@ -91,8 +91,8 @@ func TestReasons(t *testing.T) {
 				return true
 			}
 		}},
-		{name: "invalid reference", reference: "org/App:1", reason: "unsupported", quoted: true},
-		{name: "sha512 digest", reference: "ghcr.io/org/app@sha512:" + strings.Repeat("a", 128), reason: "unsupported", quoted: true},
+		{name: "invalid reference", reference: "org/App:1", reason: "unsupported", redacted: true},
+		{name: "sha512 digest", reference: "ghcr.io/org/app@sha512:" + strings.Repeat("a", 128), reason: "unsupported", redacted: true},
 		{name: "schema 1", reason: "unsupported", prepare: func(f *fake) {
 			f.tags["org/app:1"] = f.add([]byte(`{"schemaVersion":1,"name":"org/app","tag":"1","fsLayers":[]}`))
 		}},
@@ -129,8 +129,8 @@ func TestReasons(t *testing.T) {
 			s := newSetup(t)
 			r := s.collect(t, newNetwork(t, map[string]*fake{"ghcr.io": f}), reference)
 			shown := reference
-			if tc.quoted {
-				shown = fmt.Sprintf("%q", reference)
+			if tc.redacted {
+				shown = "<invalid image>"
 			}
 			want := fmt.Sprintf("kubepact-images: %s: %s\n", shown, tc.reason)
 			if r.code != 2 || r.stdout != "0 of 1 images have data\n" || r.stderr != want {
@@ -146,7 +146,7 @@ func TestReasons(t *testing.T) {
 
 func buildImageWithConfig(config []byte) image {
 	manifest := []byte(fmt.Sprintf(`{"schemaVersion":2,"config":{"mediaType":"application/vnd.oci.image.config.v1+json","digest":%q},"layers":[]}`, sum(config)))
-	index := []byte(fmt.Sprintf(`{"schemaVersion":2,"manifests":[{"digest":%q,"platform":{"os":"linux","architecture":"arm64"}}]}`, sum(manifest)))
+	index := []byte(fmt.Sprintf(`{"schemaVersion":2,"manifests":[{"mediaType":"application/vnd.oci.image.manifest.v1+json","size":%d,"digest":%q,"platform":{"os":"linux","architecture":"arm64"}}]}`, len(manifest), sum(manifest)))
 	return image{index: index, manifest: manifest, config: config}
 }
 

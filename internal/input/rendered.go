@@ -12,6 +12,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
+	"github.com/melonlorrd/kubepact/internal/imageref"
 	"github.com/melonlorrd/kubepact/internal/model"
 )
 
@@ -75,16 +76,22 @@ var placementKeys = []string{
 type identity struct{ group, kind, namespace, name string }
 
 type parser struct {
-	namespace string
-	objects   *int
-	doc       int
-	seen      map[identity]int
-	workloads []Workload
-	objs      []Object
+	inv        *Inventory
+	containers int
+	namespace  string
+	objects    *int
+	doc        int
+	seen       map[identity]int
+	workloads  []Workload
+	objs       []Object
 }
 
 func parseRendered(data []byte, namespace string, objects *int) (workloads []Workload, objs []Object, repeatedKeys bool, err error) {
-	p := &parser{namespace: namespace, objects: objects, seen: map[identity]int{}}
+	return parseInventory(data, namespace, objects, nil)
+}
+
+func parseInventory(data []byte, namespace string, objects *int, inv *Inventory) (workloads []Workload, objs []Object, repeatedKeys bool, err error) {
+	p := &parser{inv: inv, namespace: namespace, objects: objects, seen: map[identity]int{}}
 	dec := yaml.NewDecoder(bytes.NewReader(data))
 	for p.doc = 1; ; p.doc++ {
 		var node yaml.Node
@@ -367,13 +374,27 @@ func (p *parser) resource(v any, path, kind string) error {
 	}
 	p.seen[id] = p.doc
 
-	if !isWorkload {
-		p.plain(v, group, kind, namespace, name)
-		return nil
-	}
 	hook, err := p.hook(meta, mpath)
 	if err != nil {
 		return err
+	}
+	if !isWorkload {
+		if p.inv != nil {
+			if id.namespace == "" {
+				id.namespace = p.namespace
+			}
+			h := hookDetails(meta, hook)
+			if err := p.inv.resource(v, id, h); err != nil {
+				return p.fail(path, err.Error())
+			}
+			if hook != "" && !h.Has("pre-upgrade") && !h.Has("post-upgrade") {
+				return nil
+			}
+		}
+		if !OnlyTestHook(hook) {
+			p.plain(v, group, kind, namespace, name)
+		}
+		return nil
 	}
 	return p.workload(v, path, Workload{Namespace: namespace, Kind: kind, Name: name, Hook: hook})
 }
@@ -398,22 +419,38 @@ func (p *parser) plain(v any, group, kind, namespace, name string) {
 		return
 	}
 	var images []FieldImage
-	var walk func(v any, path string)
-	walk = func(v any, path string) {
-		if l, isList := v.([]any); isList {
-			for i, c := range l {
-				walk(c, index(path, i))
+	// Custom resource payloads can contain credentials under arbitrary keys.
+	collect := func(obj any, location string) {
+		if v, _ := get(obj, "image"); v != nil {
+			if text, ok := v.(string); ok && text != "" {
+				images = append(images, FieldImage{location + ".image", imageref.Display(text)})
 			}
-			return
 		}
-		each(v, func(k string, c any) {
-			if s, isString := c.(string); isString && k == "image" && s != "" {
-				images = append(images, FieldImage{Path: join(path, k), Value: s})
-			}
-			walk(c, join(path, k))
-		})
 	}
-	walk(spec, "spec")
+	collect(spec, "spec")
+	for _, key := range []string{"containers", "initContainers"} {
+		raw, _ := get(spec, key)
+		list, _ := raw.([]any)
+		for i, item := range list {
+			collect(item, index("spec."+key, i))
+		}
+	}
+	var countImages func(any) int
+	countImages = func(v any) int {
+		count := 0
+		if field, ok := get(v, "image"); ok {
+			if str, ok := field.(string); ok && str != "" {
+				count++
+			}
+		}
+		for _, child := range children(v) {
+			count += countImages(child)
+		}
+		return count
+	}
+	if countImages(spec) > len(images) {
+		images = append(images, FieldImage{"spec.redacted.image", "<redacted>"})
+	}
 	if len(images) == 0 {
 		return
 	}
@@ -476,6 +513,10 @@ func (p *parser) workload(v any, path string, w Workload) error {
 			if err != nil {
 				return err
 			}
+			p.containers++
+			if p.containers > 10000 {
+				return p.fail(ipath, "container limit exceeded")
+			}
 			image, err := p.text(item, ipath, "image")
 			if err != nil {
 				return err
@@ -502,6 +543,9 @@ func (p *parser) workload(v any, path string, w Workload) error {
 			names[name] = true
 			w.Containers = append(w.Containers, Container{Subject: subject, Image: image, Args: args, Security: security, Mounts: mounts})
 		}
+	}
+	if p.inv != nil {
+		p.inv.workload(v, spec, w, hookDetails(nested(v, "metadata"), w.Hook))
 	}
 	p.workloads = append(p.workloads, w)
 	return nil
@@ -624,4 +668,14 @@ func (p *parser) placement(spec any, spath string) (Placement, error) {
 		pl.Terms = append(pl.Terms, term)
 	}
 	return pl, nil
+}
+
+func OnlyTestHook(annotation string) bool {
+	return !slices.ContainsFunc(strings.Split(annotation, ","), func(h string) bool {
+		switch strings.ToLower(strings.TrimSpace(h)) {
+		case "test", "test-success": // Helm treats the deprecated name as the same hook
+			return false
+		}
+		return true
+	})
 }

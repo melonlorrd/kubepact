@@ -7,12 +7,12 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"github.com/melonlorrd/kubepact/internal/imageref"
 	"io"
 	"net/http"
 	"os"
 	"os/signal"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -24,11 +24,12 @@ import (
 )
 
 const (
-	usage        = "usage: kubepact-images --profile <file> --out <new-dir> <file>..."
+	usage        = "usage: kubepact-images (--list | --profile <file> --out <new-dir>) <file>..."
 	imageTimeout = 2 * time.Minute
 )
 
 type options struct {
+	list         bool
 	profile, out string
 	files        []string
 }
@@ -48,6 +49,7 @@ type imagesFile struct {
 }
 
 type outcome struct {
+	preview  []string
 	total    int
 	failures []string
 }
@@ -74,6 +76,12 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, client re
 		var u usageError
 		fail(stderr, err.Error(), errors.As(err, &u))
 		return 3
+	}
+	if res.preview != nil {
+		for _, ref := range res.preview {
+			fmt.Fprintln(stdout, imageref.Display(ref))
+		}
+		return 0
 	}
 	fmt.Fprintf(stdout, "%d of %d images have data\n", res.total-len(res.failures), res.total)
 	for _, line := range res.failures {
@@ -106,6 +114,7 @@ func parse(args []string) (options, error) {
 	var opts options
 	fs := flag.NewFlagSet("kubepact-images", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
+	fs.BoolVar(&opts.list, "list", false, "")
 	fs.StringVar(&opts.profile, "profile", "", "")
 	fs.StringVar(&opts.out, "out", "", "")
 	rest := args
@@ -124,9 +133,11 @@ func parse(args []string) (options, error) {
 		}
 	}
 	switch {
-	case opts.profile == "":
+	case opts.list && opts.out != "":
+		return options{}, errors.New("--list cannot write --out")
+	case !opts.list && opts.profile == "":
 		return options{}, errors.New("--profile is required and must not be empty")
-	case opts.out == "":
+	case !opts.list && opts.out == "":
 		return options{}, errors.New("--out is required and must not be empty")
 	case len(opts.files) == 0:
 		return options{}, errors.New("want at least one file")
@@ -140,6 +151,10 @@ func collect(ctx context.Context, args []string, client registry.Client) (outcom
 	if err != nil {
 		return outcome{}, usageError{err}
 	}
+	if opts.list {
+		refs, err := input.ImageReferences(opts.files)
+		return outcome{preview: append([]string{}, refs...)}, err
+	}
 	platform, err := input.ReadPlatform(opts.profile)
 	if err != nil {
 		return outcome{}, err
@@ -148,6 +163,10 @@ func collect(ctx context.Context, args []string, client registry.Client) (outcom
 	if err != nil {
 		return outcome{}, err
 	}
+	if len(references) > input.MaxImages {
+		return outcome{}, errors.New("too many image references")
+	}
+	remaining := input.MaxEvidenceBytes
 	if _, err := os.Lstat(opts.out); err == nil {
 		return outcome{}, fmt.Errorf("--out: %s already exists", opts.out)
 	} else if !errors.Is(err, os.ErrNotExist) {
@@ -171,10 +190,14 @@ func collect(ctx context.Context, args []string, client registry.Client) (outcom
 		}
 		digest, files, err := collectImage(ctx, client, platform, text)
 		if err != nil {
-			res.failures = append(res.failures, quoteInvalid(text)+": "+reason(err))
+			res.failures = append(res.failures, imageref.Display(text)+": "+reason(err))
 			continue
 		}
 		for name, data := range files {
+			remaining -= len(data)
+			if remaining < 0 {
+				return outcome{}, errors.New("image data exceeds size limit")
+			}
 			if err := os.WriteFile(filepath.Join(blobs, name), data, 0o600); err != nil {
 				return outcome{}, err
 			}
@@ -245,11 +268,4 @@ func reason(err error) string {
 		return string(registry.Unsupported)
 	}
 	return string(registry.InvalidContent)
-}
-
-func quoteInvalid(reference string) string {
-	if _, err := registry.Parse(reference); err != nil {
-		return strconv.Quote(reference)
-	}
-	return reference
 }

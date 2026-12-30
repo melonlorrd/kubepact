@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -20,7 +21,7 @@ func newImageFixture(t *testing.T, user string) imageFixture {
 	t.Helper()
 	config := userConfig(user)
 	manifest := manifestOf(digestOf(config))
-	index := `{"schemaVersion":2,"manifests":[` + entry("arm64", digestOf(manifest)) + `]}`
+	index := `{"schemaVersion":2,"manifests":[` + strings.Replace(entry("arm64", digestOf(manifest)), `"size":1,`, `"size":`+strconv.Itoa(len(manifest))+",", 1) + `]}`
 	return imageFixture{
 		files: map[string]string{
 			"indexes/a.json":                     index,

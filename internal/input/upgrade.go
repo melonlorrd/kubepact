@@ -1,0 +1,287 @@
+package input
+
+import (
+	"cmp"
+	"errors"
+	"fmt"
+	"reflect"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/melonlorrd/kubepact/internal/model"
+)
+
+type Inventory struct {
+	Services     map[string]Service
+	Objects      map[string]Dependency
+	Templates    map[string]*Template
+	rawTemplates map[string]any
+	rawMaps      map[string]map[string]any
+}
+
+type Service struct {
+	Selector map[string]string
+	Ports    map[string]string
+}
+
+type Template struct {
+	Labels     map[string]string
+	Ports      map[string]bool
+	Selector   map[string]any
+	Changed    bool
+	Hook       Hook
+	References map[model.Subject][]Reference
+}
+
+type Hook struct {
+	Events          string
+	Weight          int
+	DeleteOnSuccess bool
+}
+
+type Dependency struct {
+	Hook    Hook
+	Keys    map[string]bool
+	Changed map[string]bool
+}
+
+type Reference struct {
+	Resource string
+	Key      string
+	Static   bool
+}
+
+func newInventory(enabled bool) *Inventory {
+	if !enabled {
+		return nil
+	}
+	return &Inventory{Services: map[string]Service{}, Objects: map[string]Dependency{}, Templates: map[string]*Template{}, rawTemplates: map[string]any{}, rawMaps: map[string]map[string]any{}}
+}
+
+func (h Hook) Has(event string) bool {
+	for _, v := range strings.Split(h.Events, ",") {
+		if strings.EqualFold(strings.TrimSpace(v), event) {
+			return true
+		}
+	}
+	return false
+}
+
+func (w Workload) ID() string { return w.Namespace + "/" + w.Kind + "/" + w.Name }
+
+func nested(v any, keys ...string) any {
+	for _, key := range keys {
+		v, _ = get(v, key)
+	}
+	return v
+}
+
+func textAt(v any, keys ...string) string { s, _ := nested(v, keys...).(string); return s }
+func listAt(v any, key string) []any      { list, _ := nested(v, key).([]any); return list }
+
+func labels(v any) map[string]string {
+	out := map[string]string{}
+	valid := true
+	each(v, func(k string, v any) { s, ok := v.(string); out[k] = s; valid = valid && ok })
+	if !valid {
+		return nil
+	}
+	return out
+}
+
+func hookDetails(meta any, events string) Hook {
+	annotations := nested(meta, "annotations")
+	weight, _ := strconv.Atoi(textAt(annotations, "helm.sh/hook-weight"))
+	deletions := Hook{Events: textAt(annotations, "helm.sh/hook-delete-policy")}
+	return Hook{events, weight, deletions.Has("hook-succeeded")}
+}
+
+func (inv *Inventory) resource(v any, id identity, h Hook) error {
+	if id.group != "" {
+		return nil
+	}
+	name := id.namespace + "/" + id.kind + "/" + id.name
+	switch id.kind {
+	case "Service":
+		if h.Events != "" {
+			return nil
+		}
+		if _, ok := inv.Services[name]; ok {
+			return errors.New("duplicate Service after namespace defaulting")
+		}
+		spec := nested(v, "spec")
+		svc := Service{labels(nested(spec, "selector")), map[string]string{}}
+		for _, port := range listAt(spec, "ports") {
+			protocol := cmp.Or(textAt(port, "protocol"), "TCP")
+			number, ok := nested(port, "port").(int)
+			if !ok || number < 1 || number > 65535 {
+				return errors.New("invalid Service port")
+			}
+			key := cmp.Or(textAt(port, "name"), strconv.Itoa(number)) + "/" + protocol
+			if _, dup := svc.Ports[key]; dup {
+				return errors.New("duplicate Service port")
+			}
+			target := "number"
+			switch t := nested(port, "targetPort").(type) {
+			case nil:
+			case int:
+				if t < 1 || t > 65535 {
+					return errors.New("invalid Service targetPort")
+				}
+			case string:
+				if t == "" {
+					return errors.New("empty Service targetPort")
+				}
+				target = "name/" + t + "/" + protocol
+			default:
+				return errors.New("invalid Service targetPort")
+			}
+			svc.Ports[key] = target
+		}
+		inv.Services[name] = svc
+	case "Secret", "ConfigMap":
+		if _, dup := inv.Objects[name]; dup {
+			return errors.New("duplicate dependency after namespace defaulting")
+		}
+		d := Dependency{Hook: h, Keys: map[string]bool{}, Changed: map[string]bool{}}
+		fields := []string{"data", "stringData"}
+		if id.kind == "ConfigMap" {
+			fields[1] = "binaryData"
+			inv.rawMaps[name] = map[string]any{}
+		}
+		for _, field := range fields {
+			each(nested(v, field), func(k string, value any) {
+				d.Keys[k] = true
+				if id.kind == "ConfigMap" {
+					inv.rawMaps[name][k] = value
+				}
+			})
+		}
+		inv.Objects[name] = d
+	}
+	return nil
+}
+
+func (inv *Inventory) workload(v, spec any, w Workload, h Hook) {
+	template := nested(v, "spec", "template")
+	if w.Kind == "Pod" {
+		template = v
+	}
+	if w.Kind == "CronJob" {
+		template = nested(v, "spec", "jobTemplate", "spec", "template")
+	}
+	t := &Template{Hook: h, Labels: labels(nested(template, "metadata", "labels")), Ports: map[string]bool{}, References: map[model.Subject][]Reference{}}
+	if w.Kind == "Deployment" && textAt(v, "apiVersion") == "apps/v1" {
+		t.Selector, _ = nested(v, "spec", "selector").(map[string]any)
+	}
+	inv.Templates[w.ID()] = t
+	inv.rawTemplates[w.ID()] = template
+	for i, c := range w.Containers {
+		var raw any
+		if i < len(listAt(spec, "containers")) {
+			raw = listAt(spec, "containers")[i]
+		} else {
+			raw = listAt(spec, "initContainers")[i-len(listAt(spec, "containers"))]
+		}
+		if c.Subject.Class == model.ClassApp {
+			for _, port := range listAt(raw, "ports") {
+				name := textAt(port, "name")
+				if n, ok := nested(port, "containerPort").(int); name != "" && ok && n > 0 && n <= 65535 {
+					t.Ports["name/"+name+"/"+cmp.Or(textAt(port, "protocol"), "TCP")] = true
+				}
+			}
+		}
+		t.References[c.Subject] = references(raw, w.Namespace)
+	}
+	// Required volumes are set up for the whole Pod.
+	subject := w.Containers[0].Subject
+	for _, vol := range listAt(spec, "volumes") {
+		static := false
+		for _, container := range listAt(spec, "containers") {
+			for _, m := range listAt(container, "volumeMounts") {
+				if textAt(m, "name") == textAt(vol, "name") && (textAt(m, "subPath") != "" || textAt(m, "subPathExpr") != "") {
+					static = true
+				}
+			}
+		}
+		for _, source := range append([]any{vol}, listAt(nested(vol, "projected"), "sources")...) {
+			for _, kind := range []string{"Secret", "ConfigMap"} {
+				field := "configMap"
+				if kind == "Secret" {
+					field = "secret"
+				}
+				ref := nested(source, field)
+				if nested(ref, "optional") == true {
+					continue
+				}
+				name := cmp.Or(textAt(ref, "name"), textAt(ref, "secretName"))
+				if name == "" {
+					continue
+				}
+				resource := w.Namespace + "/" + kind + "/" + name
+				items := listAt(ref, "items")
+				if len(items) == 0 {
+					t.References[subject] = append(t.References[subject], Reference{resource, "", static})
+				}
+				for _, item := range items {
+					t.References[subject] = append(t.References[subject], Reference{resource, textAt(item, "key"), static})
+				}
+			}
+		}
+	}
+}
+
+func references(raw any, ns string) []Reference {
+	var out []Reference
+	for _, kind := range []string{"Secret", "ConfigMap"} {
+		field := "configMap"
+		if kind == "Secret" {
+			field = "secret"
+		}
+		add := func(ref any) {
+			if name := textAt(ref, "name"); name != "" && nested(ref, "optional") != true {
+				out = append(out, Reference{ns + "/" + kind + "/" + name, textAt(ref, "key"), true})
+			}
+		}
+		for _, env := range listAt(raw, "env") {
+			add(nested(env, "valueFrom", field+"KeyRef"))
+		}
+		for _, env := range listAt(raw, "envFrom") {
+			add(nested(env, field+"Ref"))
+		}
+	}
+	return out
+}
+
+func compareInputs(old, next *Inventory) {
+	for k, t := range next.Templates {
+		t.Changed = !reflect.DeepEqual(old.rawTemplates[k], next.rawTemplates[k])
+	}
+	for k, v := range next.rawMaps {
+		prev := old.rawMaps[k]
+		changed := next.Objects[k].Changed
+		changed[""] = !reflect.DeepEqual(prev, v)
+		for key, value := range v {
+			changed[key] = !reflect.DeepEqual(prev[key], value)
+		}
+	}
+	for _, inv := range []*Inventory{old, next} {
+		inv.rawMaps = nil
+		inv.rawTemplates = nil
+	}
+}
+
+func upgradeWorkloads(r *Release) {
+	r.Workloads = slices.DeleteFunc(r.Workloads, func(w Workload) bool {
+		h := r.Inventory.Templates[w.ID()].Hook
+		return h.Events != "" && !h.Has("pre-upgrade") && !h.Has("post-upgrade")
+	})
+}
+
+func (r Reference) String() string {
+	if r.Key == "" {
+		return r.Resource
+	}
+	return fmt.Sprintf("%s[%s]", r.Resource, r.Key)
+}

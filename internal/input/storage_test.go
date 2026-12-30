@@ -84,9 +84,9 @@ func TestVolumeSources(t *testing.T) {
 		{"emptyDir", storageDoc("Deployment", appWith("- {name: data, mountPath: /d}\n", "volumes:\n- name: data\n  emptyDir: {medium: Memory}\n"), ""), []mountView{{"/d", "", "/"}}},
 		{"ephemeral", storageDoc("Deployment", appWith("- {name: data, mountPath: /d}\n", "volumes:\n- name: data\n  ephemeral: {volumeClaimTemplate: {spec: {accessModes: [ReadWriteOnce]}}}\n"), ""), []mountView{{"/d", "", "/"}}},
 		{"bare name", storageDoc("Deployment", appWith("- {name: data, mountPath: /d}\n", "volumes:\n- name: data\n"), ""), []mountView{{"/d", "", "/"}}},
-		{"template", statefulSet(template, ""), []mountView{{"/d", "data-w-*", "/"}}},
-		{"template replaces volume", statefulSet(template, claimVolume), []mountView{{"/d", "data-w-*", "/"}}},
-		{"template beside other volume", statefulSet(template, "volumes:\n- name: other\n  emptyDir: {}\n"), []mountView{{"/d", "data-w-*", "/"}}},
+		{"template", statefulSet(template, ""), []mountView{{"/d", "data-w-0", "/"}}},
+		{"template replaces volume", statefulSet(template, claimVolume), []mountView{{"/d", "data-w-0", "/"}}},
+		{"template beside other volume", statefulSet(template, "volumes:\n- name: other\n  emptyDir: {}\n"), []mountView{{"/d", "data-w-0", "/"}}},
 		{"null persistentVolumeClaim", storageDoc("Deployment", appWith("- {name: data, mountPath: /d}\n", "volumes:\n- name: data\n  persistentVolumeClaim:\n"), ""), []mountView{{"/d", "", "/"}}},
 	}
 	for _, c := range cases {
@@ -290,13 +290,13 @@ func TestStorageFixtures(t *testing.T) {
 		return out
 	}
 	want := map[string][]claimMount{
-		"mail-3.6.1":        {{"apps/StatefulSet/app-mail/mail", "/var/spool/postfix", "app-mail-app-mail-*", "/"}},
-		"mail-5.2.1":        {{"apps/StatefulSet/app-mail/mail", "/var/spool/postfix", "app-mail-app-mail-*", "/spool"}},
+		"mail-3.6.1":        {{"apps/StatefulSet/app-mail/mail", "/var/spool/postfix", "app-mail-app-mail-0", "/"}},
+		"mail-5.2.1":        {{"apps/StatefulSet/app-mail/mail", "/var/spool/postfix", "app-mail-app-mail-0", "/spool"}},
 		"nexus3-4.45.1":     {{"apps/Deployment/app-nexus3/nexus3", "/nexus-data", "app-nexus3-data", "/"}},
-		"nexus3-5.28.0":     {{"apps/StatefulSet/app-nexus3/nexus3", "/nexus-data", "data-app-nexus3-*", "/"}},
+		"nexus3-5.28.0":     {{"apps/StatefulSet/app-nexus3/nexus3", "/nexus-data", "data-app-nexus3-0", "/"}},
 		"pgadmin4-1.62.0":   {{"apps/Deployment/app-pgadmin4/pgadmin4", "/var/lib/pgadmin", "app-pgadmin4", "/"}},
 		"pgadmin4-1.72.0":   {{"apps/Deployment/app-pgadmin4/pgadmin4", "/var/lib/pgadmin", "app-pgadmin4", "/"}},
-		"uptime-kuma-3.0.0": {{"apps/Deployment/app-uptime-kuma/uptime-kuma", "/app/data", "app-uptime-kuma-pvc", "/"}, {"apps/StatefulSet/app-mariadb/mariadb", "/bitnami/mariadb", "data-app-mariadb-*", "/"}},
+		"uptime-kuma-3.0.0": {{"apps/Deployment/app-uptime-kuma/uptime-kuma", "/app/data", "app-uptime-kuma-pvc", "/"}, {"apps/StatefulSet/app-mariadb/mariadb", "/bitnami/mariadb", "data-app-mariadb-0", "/"}},
 		"uptime-kuma-4.0.0": {{"apps/Deployment/app-uptime-kuma/uptime-kuma", "/app/data", "app-uptime-kuma-pvc", "/"}},
 	}
 	for release, w := range want {

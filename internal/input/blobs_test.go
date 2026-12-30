@@ -2,6 +2,7 @@ package input
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -42,6 +43,14 @@ func (r *rel) image(config string) string {
 
 func (r *rel) publish(blobs string, entries ...string) {
 	r.t.Helper()
+	for i, item := range entries {
+		var e struct{ Digest string }
+		if json.Unmarshal([]byte(item), &e) == nil && validDigest(e.Digest) {
+			if st, err := os.Stat(filepath.Join(r.dir, "blobs", hexOf(e.Digest))); err == nil {
+				entries[i] = strings.Replace(item, `"size":1,`, fmt.Sprintf(`"size":%d,`, st.Size()), 1)
+			}
+		}
+	}
 	index := `{"schemaVersion":2,"manifests":[` + strings.Join(entries, ",") + `]}`
 	write(r.t, r.dir, "indexes/a.json", index)
 	f := releaseFile{
@@ -78,7 +87,7 @@ func entry(arch, digest string) string {
 	if digest != "" {
 		d = `"digest":"` + digest + `",`
 	}
-	return `{` + d + `"platform":{"os":"linux","architecture":"` + arch + `"}}`
+	return `{"size":1,"mediaType":"application/vnd.oci.image.manifest.v1+json",` + d + `"platform":{"os":"linux","architecture":"` + arch + `"}}`
 }
 
 func userConfig(user string) string { return `{"config":{"User":"` + user + `"}}` }
@@ -144,7 +153,7 @@ func TestBlobChain(t *testing.T) {
 		{"read", func(r *rel) []string { return []string{entry("arm64", r.image(userConfig("1001:1001")))} },
 			Image{ImageRead, "1001:1001"}},
 		{"any variant", func(r *rel) []string {
-			return []string{`{"digest":"` + r.image(userConfig("7")) + `","platform":{"os":"linux","architecture":"arm64","variant":"v8"}}`}
+			return []string{`{"size":1,"mediaType":"application/vnd.oci.image.manifest.v1+json","digest":"` + r.image(userConfig("7")) + `","platform":{"os":"linux","architecture":"arm64","variant":"v8"}}`}
 		}, Image{ImageRead, "7"}},
 		{"docker config type", func(r *rel) []string {
 			cfg := r.put(userConfig("9"))
@@ -269,22 +278,10 @@ func TestBlobErrors(t *testing.T) {
 func TestInvalidEntryDigestWithoutBlobs(t *testing.T) {
 	r := newBlobRelease(t)
 	r.publish("", entry("arm64", ""), entry("arm64", "garbage"), entry("amd64", "x"))
-	entries, err := r.read(armProfile())
-	if err != nil {
-		t.Fatal(err)
+	if _, err := r.read(armProfile()); err == nil {
+		t.Fatal("accepted missing descriptor digest")
 	}
-	for _, e := range entries {
-		want := Image{}
-		if e.Platform.Architecture == "arm64" {
-			want = Image{Status: ImageMissing}
-		}
-		if e.Image != want {
-			t.Errorf("%+v image %+v, want %+v", e.Platform, e.Image, want)
-		}
-	}
-	if entries[1].Digest != "garbage" || entries[0].Digest != "" {
-		t.Errorf("digests %q %q", entries[0].Digest, entries[1].Digest)
-	}
+
 }
 
 func TestBlobsFieldAndDirectory(t *testing.T) {
@@ -396,9 +393,9 @@ func TestBlobsReadOncePerRelease(t *testing.T) {
 		},
 	}
 	idx := Index{Entries: []Entry{
-		{Platform: &Platform{OS: "linux", Architecture: "arm64"}, Digest: digestOf(manifest)},
-		{Platform: &Platform{OS: "linux", Architecture: "arm64", Variant: "v8"}, Digest: digestOf(manifest)},
-		{Platform: &Platform{OS: "linux", Architecture: "arm64", Variant: "v9"}, Digest: digestOf(other)},
+		{Platform: &Platform{OS: "linux", Architecture: "arm64"}, MediaType: "application/vnd.oci.image.manifest.v1+json", Size: len(manifest), Digest: digestOf(manifest)},
+		{Platform: &Platform{OS: "linux", Architecture: "arm64", Variant: "v8"}, MediaType: "application/vnd.oci.image.manifest.v1+json", Size: len(manifest), Digest: digestOf(manifest)},
+		{Platform: &Platform{OS: "linux", Architecture: "arm64", Variant: "v9"}, MediaType: "application/vnd.oci.image.manifest.v1+json", Size: len(other), Digest: digestOf(other)},
 	}}
 	if err := b.fill(&idx, nil, Platform{OS: "linux", Architecture: "arm64"}, "i"); err != nil {
 		t.Fatal(err)

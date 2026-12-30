@@ -103,7 +103,7 @@ func TestRepeatedKeyLastValueWins(t *testing.T) {
 func TestRepeatedKeyInIgnoredKinds(t *testing.T) {
 	secret := "apiVersion: v1\nkind: Secret\nmetadata: {name: s}\ndata:\n  password: a\n  password: b\n"
 	crd := "apiVersion: apiextensions.k8s.io/v1\nkind: CustomResourceDefinition\nmetadata: {name: things.example.io}\nspec:\n  group: a\n  group: b\n  versions:\n  - {name: v1, name: v2}\n"
-	thing := "apiVersion: example.io/v1\nkind: Thing\nmetadata: {name: t}\nspec:\n  items:\n  - {image: first:1, image: last:2}\n"
+	thing := "apiVersion: example.io/v1\nkind: Thing\nmetadata: {name: t}\nspec:\n  containers:\n  - {image: first:1, image: last:2}\n"
 	replaced := "apiVersion: example.io/v1\nkind: Thing\nmetadata: {name: t}\nspec: {image: gone:1}\nspec: {other: x}\n"
 	for _, doc := range []string{secret, crd, thing, replaced} {
 		_, _, repeated, err := parseRepeated(t, doc)
@@ -112,7 +112,7 @@ func TestRepeatedKeyInIgnoredKinds(t *testing.T) {
 		}
 	}
 	_, objs, _, _ := parseRepeated(t, thing)
-	if want := []FieldImage{{Path: "spec.items[0].image", Value: "last:2"}}; len(objs) != 1 || !reflect.DeepEqual(objs[0].Images, want) {
+	if want := []FieldImage{{Path: "spec.containers[0].image", Value: "last:2"}}; len(objs) != 1 || !reflect.DeepEqual(objs[0].Images, want) {
 		t.Errorf("%+v", objs)
 	}
 	_, objs, _, _ = parseRepeated(t, replaced)
@@ -134,12 +134,12 @@ func TestRepeatedKeyFlag(t *testing.T) {
 }
 
 func TestRepeatedKeyAliasToRemovedValue(t *testing.T) {
-	doc := "apiVersion: example.io/v1\nkind: Thing\nmetadata: {name: t}\nspec:\n  a: &anchor {image: kept:1}\nspec:\n  b: *anchor\n"
+	doc := "apiVersion: example.io/v1\nkind: Thing\nmetadata: {name: t}\nspec:\n  a: &anchor {image: kept:1}\nspec:\n  containers: [*anchor]\n"
 	_, objs, repeated, err := parseRepeated(t, doc)
 	if err != nil || !repeated {
 		t.Fatalf("repeated %v, error %v", repeated, err)
 	}
-	if want := []FieldImage{{Path: "spec.b.image", Value: "kept:1"}}; len(objs) != 1 || !reflect.DeepEqual(objs[0].Images, want) {
+	if want := []FieldImage{{Path: "spec.containers[0].image", Value: "kept:1"}}; len(objs) != 1 || !reflect.DeepEqual(objs[0].Images, want) {
 		t.Errorf("%+v", objs)
 	}
 }

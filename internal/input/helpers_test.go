@@ -13,7 +13,7 @@ import (
 const (
 	marker     = "KUBEPACT_SECRET_MARKER"
 	fixtures   = "../../testdata/nonroot"
-	imageIndex = `{"schemaVersion":2,"manifests":[{"platform":{"os":"linux","architecture":"amd64"}}]}`
+	imageIndex = `{"schemaVersion":2,"manifests":[{"mediaType":"application/vnd.oci.image.manifest.v1+json","size":1,"digest":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","platform":{"os":"linux","architecture":"amd64"}}]}`
 )
 
 func digestOf(data string) string {
