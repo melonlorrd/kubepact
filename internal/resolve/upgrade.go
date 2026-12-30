@@ -29,18 +29,33 @@ type transition struct {
 
 func (r *resolver) upgrade(in input.Inputs) ([]Container, error) {
 	t := transition{r, *in.Baseline, in.Candidate, nil, map[model.Key]bool{}, 1000000}
+	if in.History {
+		if err := t.rollback(); err != nil {
+			return nil, err
+		}
+	}
+	if in.Candidate.Inventory != nil {
+		if err := t.manifests(in); err != nil {
+			return nil, err
+		}
+	}
+	slices.SortFunc(t.results, func(a, b Container) int { return a.Key.Compare(b.Key) })
+	return t.results, nil
+}
+
+func (t *transition) manifests(in input.Inputs) error {
 	if err := t.dataPaths(slices.Contains(in.Profile.AdmissionUnchanged, "volumes")); err != nil {
-		return nil, err
+		return err
 	}
 	if err := t.services(); err != nil {
-		return nil, err
+		return err
 	}
 	for _, w := range t.next.Workloads {
 		template := t.next.Inventory.Templates[w.ID()]
 		if w.Hook != "" {
 			if w.Kind == "Job" && template.Hook.Has("pre-upgrade") {
 				if err := t.dependencies(template); err != nil {
-					return nil, err
+					return err
 				}
 			}
 			continue
@@ -55,17 +70,16 @@ func (r *resolver) upgrade(in input.Inputs) ([]Container, error) {
 				"available": comparable, "equal": reflect.DeepEqual(prev.Selector, template.Selector),
 			})
 			if err != nil {
-				return nil, err
+				return err
 			}
 		}
 		if w.Kind == "Deployment" || w.Kind == "StatefulSet" || w.Kind == "DaemonSet" {
 			if err := t.configs(template); err != nil {
-				return nil, err
+				return err
 			}
 		}
 	}
-	slices.SortFunc(t.results, func(a, b Container) int { return a.Key.Compare(b.Key) })
-	return t.results, nil
+	return nil
 }
 
 func (t *transition) add(subject model.Subject, assertion, requirement string, fields map[string]any) error {

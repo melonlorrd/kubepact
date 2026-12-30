@@ -93,6 +93,9 @@ const (
 	ReasonDataPathUncovered
 	ReasonDataPathMasked
 	ReasonDataPathUnresolved
+	ReasonRollbackDigestMatch
+	ReasonRollbackDigestChanged
+	ReasonRollbackUnresolved
 )
 
 var reasonNames = []string{
@@ -120,6 +123,9 @@ var reasonNames = []string{
 	"DATA_PATH_UNCOVERED",
 	"DATA_PATH_MASKED",
 	"DATA_PATH_UNRESOLVED",
+	"ROLLBACK_DIGEST_MATCH",
+	"ROLLBACK_DIGEST_CHANGED",
+	"ROLLBACK_UNRESOLVED",
 }
 
 func enumString(names []string, v int) string {

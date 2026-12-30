@@ -21,11 +21,12 @@ import (
 )
 
 const (
-	usage   = "usage: kubepact check <candidate-dir|file> --profile <file> [--baseline <dir|file>] [--namespace <name>] [--images <dir>] [--upgrade] [--format terminal|json] [--as-of <UTC time>] [--strict]"
+	usage   = "usage: kubepact check <candidate-dir|file> --profile <file> [--baseline <dir|file>] [--namespace <name>] [--images <dir>] [--baseline-images <dir>] [--upgrade] [--format terminal|json] [--as-of <UTC time>] [--strict]"
 	timeout = 60 * time.Second
 )
 
 type options struct {
+	baselineImages                                          string
 	upgrade                                                 bool
 	candidate, baseline, profile, format, namespace, images string
 	asOf                                                    time.Time
@@ -101,7 +102,7 @@ func check(args []string, now func() time.Time) (output, error) {
 }
 
 func evaluate(ctx context.Context, opts options) (output, error) {
-	in, err := input.ReadWithOptions(opts.candidate, opts.baseline, opts.profile, input.Options{Upgrade: opts.upgrade, Namespace: opts.namespace, Images: opts.images})
+	in, err := input.ReadWithOptions(opts.candidate, opts.baseline, opts.profile, input.Options{BaselineImages: opts.baselineImages, Upgrade: opts.upgrade, Namespace: opts.namespace, Images: opts.images})
 	if err != nil {
 		return output{}, err
 	}
@@ -161,6 +162,7 @@ func parse(args []string, now func() time.Time) (options, error) {
 	fs.StringVar(&opts.baseline, "baseline", "", "")
 	fs.StringVar(&opts.profile, "profile", "", "")
 	fs.StringVar(&opts.namespace, "namespace", "", "")
+	fs.StringVar(&opts.baselineImages, "baseline-images", "", "")
 	fs.StringVar(&opts.images, "images", "", "")
 	fs.StringVar(&opts.format, "format", "terminal", "")
 	fs.StringVar(&asOf, "as-of", "", "")
@@ -197,6 +199,8 @@ func parse(args []string, now func() time.Time) (options, error) {
 		return options{}, errors.New("--baseline must not be empty")
 	case set["namespace"] && opts.namespace == "":
 		return options{}, errors.New("--namespace must not be empty")
+	case set["baseline-images"] && opts.baselineImages == "":
+		return options{}, errors.New("--baseline-images must not be empty")
 	case set["images"] && opts.images == "":
 		return options{}, errors.New("--images must not be empty")
 	case opts.format != "terminal" && opts.format != "json":

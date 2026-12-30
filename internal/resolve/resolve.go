@@ -94,7 +94,7 @@ func resolve(in input.Inputs, checks []check) (Resolution, error) {
 			return Resolution{}, err
 		}
 	}
-	if in.Candidate.Inventory != nil && in.Baseline != nil {
+	if (in.Candidate.Inventory != nil || in.History) && in.Baseline != nil {
 		if res.Transitions, err = r.upgrade(in); err != nil {
 			return Resolution{}, err
 		}

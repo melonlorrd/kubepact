@@ -195,7 +195,10 @@
             "DATA_PATH_MOVED",
             "DATA_PATH_UNCOVERED",
             "DATA_PATH_MASKED",
-            "DATA_PATH_UNRESOLVED"
+            "DATA_PATH_UNRESOLVED",
+            "ROLLBACK_DIGEST_MATCH",
+            "ROLLBACK_DIGEST_CHANGED",
+            "ROLLBACK_UNRESOLVED"
           ]
         },
         "evidenceRefs": {"type": "array", "items": {"type": "string", "minLength": 1}},

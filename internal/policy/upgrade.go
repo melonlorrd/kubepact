@@ -16,6 +16,7 @@ var upgradeRules = map[string][]outcome{
 	resolve.ServiceAssertion:  {{model.VerdictPass, model.ReasonServiceCompatible}, {model.VerdictUnknown, model.ReasonServiceTransitionGap}, {model.VerdictUnknown, model.ReasonServiceUnresolved}, {model.VerdictFail, model.ReasonServiceBackendLost}},
 	resolve.HookAssertion:     {{model.VerdictPass, model.ReasonHookReady}, {model.VerdictFail, model.ReasonHookTooLate}, {model.VerdictUnknown, model.ReasonHookUnresolved}},
 	resolve.SelectorAssertion: {{model.VerdictPass, model.ReasonSelectorStable}, {model.VerdictFail, model.ReasonSelectorImmutable}, {model.VerdictUnknown, model.ReasonSelectorUnresolved}},
+	resolve.RollbackAssertion: {{model.VerdictPass, model.ReasonRollbackDigestMatch}, {model.VerdictFail, model.ReasonRollbackDigestChanged}, {model.VerdictUnknown, model.ReasonRollbackUnresolved}},
 	resolve.DataAssertion:     {{model.VerdictPass, model.ReasonDataPathCovered}, {model.VerdictUnknown, model.ReasonDataPathMoved}, {model.VerdictUnknown, model.ReasonDataPathUncovered}, {model.VerdictUnknown, model.ReasonDataPathMasked}, {model.VerdictUnknown, model.ReasonDataPathUnresolved}},
 	resolve.ConfigAssertion:   {{model.VerdictPass, model.ReasonConfigRefreshed}, {model.VerdictUnknown, model.ReasonConfigStale}, {model.VerdictUnknown, model.ReasonConfigUnresolved}},
 }

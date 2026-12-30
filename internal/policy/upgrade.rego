@@ -48,9 +48,16 @@ else := ["unknown", "DATA_PATH_UNCOVERED"] if f.covered == false
 else := ["unknown", "DATA_PATH_MOVED"] if f.changed
 else := ["pass", "DATA_PATH_COVERED"]
 
+rollback := ["unknown", "ROLLBACK_UNRESOLVED"] if f.historical == "missing"
+else := ["unknown", "ROLLBACK_UNRESOLVED"] if f.current == "missing"
+else := ["fail", "ROLLBACK_DIGEST_CHANGED"] if f.historical != f.current
+else := ["unknown", "ROLLBACK_UNRESOLVED"] if f.platformConfig == false
+else := ["pass", "ROLLBACK_DIGEST_MATCH"]
+
 outcome := service if input.assertion == "service.transition"
 else := dependency if input.assertion == "helm.dependency"
 else := selector if input.assertion == "deployment.selector"
+else := rollback if input.assertion == "image.rollback"
 else := data_path if input.assertion == "storage.data-path"
 else := refresh if input.assertion == "config.refresh"
 

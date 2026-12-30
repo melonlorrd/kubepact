@@ -68,3 +68,31 @@ func TestUpgradeDataPaths(t *testing.T) {
 		})
 	}
 }
+
+func TestRollbackSnapshot(t *testing.T) {
+	const stable = `{"config":{"User":"1000"}}`
+	const changed = `{"config":{"User":"1001"}}`
+	for _, tc := range []struct {
+		name, original, current, want string
+		code                          int
+	}{
+		{"matches", stable, stable, "ROLLBACK_DIGEST_MATCH", 0},
+		{"republished", stable, changed, "ROLLBACK_DIGEST_CHANGED", 1},
+		{"current unavailable", stable, "", "ROLLBACK_UNRESOLVED", 2},
+		{"historical unavailable", "", stable, "ROLLBACK_UNRESOLVED", 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			capture := func(value string) string {
+				configs := map[string]string{"new": stable}
+				if value != "" {
+					configs["old"] = value
+				}
+				return imageSnapshot(t, configs)
+			}
+			code, out := exampleCheck(t, database, strings.Replace(database, ":old", ":new", 1), "--strict", "--baseline-images", capture(tc.original), "--images", capture(tc.current))
+			if code != tc.code || !strings.Contains(out, tc.want) {
+				t.Fatal(tc.name, code, tc.want)
+			}
+		})
+	}
+}

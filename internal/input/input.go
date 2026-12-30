@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -19,6 +20,7 @@ const (
 )
 
 type Inputs struct {
+	History   bool
 	Profile   Profile
 	Candidate Release
 	Baseline  *Release
@@ -27,9 +29,10 @@ type Inputs struct {
 var namespaceName = regexp.MustCompile(`^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$`)
 
 type Options struct {
-	Upgrade   bool
-	Namespace string
-	Images    string
+	BaselineImages string
+	Upgrade        bool
+	Namespace      string
+	Images         string
 }
 
 func Read(candidate, baseline, profilePath string) (Inputs, error) {
@@ -88,6 +91,31 @@ func ReadWithOptions(candidatePath, baselinePath, profilePath string, opts Optio
 	if opts.Namespace != "" && len(plain) == 0 {
 		return Inputs{}, errors.New("--namespace: neither input is a plain file")
 	}
+	history := opts.Upgrade && baseline != nil && !slices.Contains(plain, baseline)
+	if opts.BaselineImages != "" {
+		if baseline == nil || !slices.Contains(plain, baseline) {
+			return Inputs{}, errors.New("--baseline-images requires a plain baseline file")
+		}
+		if opts.Images != "" {
+			old, err := os.Stat(opts.BaselineImages)
+			if err != nil {
+				return Inputs{}, err
+			}
+			current, err := os.Stat(opts.Images)
+			if err != nil {
+				return Inputs{}, err
+			}
+			if os.SameFile(old, current) {
+				return Inputs{}, errors.New("historical and current image directories must differ")
+			}
+		}
+		baseline.Indexes, err = readImageDirectory(opts.BaselineImages, platform)
+		if err != nil {
+			return Inputs{}, fmt.Errorf("%s: %w", opts.BaselineImages, err)
+		}
+		history = true
+		plain = slices.DeleteFunc(plain, func(r *Release) bool { return r == baseline })
+	}
 	if opts.Images != "" {
 		if len(plain) == 0 {
 			return Inputs{}, errors.New("--images: neither input is a plain file")
@@ -100,7 +128,7 @@ func ReadWithOptions(candidatePath, baselinePath, profilePath string, opts Optio
 			r.Indexes = indexes
 		}
 	}
-	return Inputs{Profile: profile, Candidate: *candidate, Baseline: baseline}, nil
+	return Inputs{History: history, Profile: profile, Candidate: *candidate, Baseline: baseline}, nil
 }
 
 func poolPlatform(p Profile) Platform {

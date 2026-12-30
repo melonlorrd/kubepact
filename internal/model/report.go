@@ -273,6 +273,9 @@ var reasonOutcome = map[ReasonCode]Outcome{
 	ReasonDataPathUncovered:         OutcomeUnknown,
 	ReasonDataPathMasked:            OutcomeUnknown,
 	ReasonDataPathUnresolved:        OutcomeUnknown,
+	ReasonRollbackDigestMatch:       OutcomePass,
+	ReasonRollbackDigestChanged:     OutcomeFail,
+	ReasonRollbackUnresolved:        OutcomeUnknown,
 }
 
 func (r Result) validate(ids map[string]bool) error {

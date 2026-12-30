@@ -34,6 +34,9 @@ func Build(in input.Inputs, asOf time.Time, res resolve.Resolution, results []mo
 		run.Assumptions = append(run.Assumptions, "admissionUnchanged:volumes")
 	}
 	run.Assumptions = append(run.Assumptions, "tagsResolveToSuppliedDigests")
+	if in.History {
+		run.Assumptions = append(run.Assumptions, "independentBaselineImageEvidence")
+	}
 	if in.Candidate.Inventory != nil {
 		run.Assumptions = append(run.Assumptions, "renderedHelmUpgrade")
 	}
