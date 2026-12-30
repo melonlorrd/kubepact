@@ -701,6 +701,20 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 36. Done. Compare image volume declarations with PVC coverage.
 37. Done. Compare independently captured image evidence and report rollback coverage.
 
+38. Planned. Harden the disposable vfkit-nix guests, bound their lifetime and verify isolation before testing.
+39. Planned. Exercise both Service and Pod rollout orders and an OpenLDAP-derived selector change on ARM64 k3s.
+40. Planned. Exercise pre-upgrade Job dependencies with Helm and static ConfigMap consumers with and without Pod replacement.
+41. Planned. Check PVC markers across image data path changes and actual pulls after a local tag moves.
+42. Planned. Repeat the original 33-pair image trial and reassess the fixed ten-report usefulness sample.
+
+### Upgrade lab acceptance
+
+- Use a fresh, egress-blocked single-node guest for the synthetic upgrade suite. Record the predictions, inputs, checker and harness hashes before boot. Verify those hashes after confirmed deletion.
+- Compare both steady Service states and both intermediate states using ready EndpointSlice backends and HTTP requests. Test the immutable selector separately so rejection cannot hide a routing gap.
+- Require a specific missing input error for a blocked Job, an observed value for each ConfigMap consumer, a plain restart control for persistence, and observed image identity for tag reuse.
+- Include healthy controls. Score concrete predictions against observations. Report warnings and missing evidence separately from verified failures. A missing control, unrelated error or unverified observation cannot confirm a prediction.
+- Retain historical gates and report the repeat separately. Keep CI advisory while accuracy or usefulness remains unestablished.
+
 ## Upgrade checks
 
 `--upgrade` requires a baseline. It selects a Helm upgrade and evaluates the rendered transition. Only ordinary workloads and upgrade hooks run in this model. Hooks do not establish persistent storage continuity. Pair results are separate from the two release snapshots. Unknown results affect enforcement only under strict mode.
