@@ -82,3 +82,27 @@ The historical trial did not preserve all chart archives, overrides and registry
 | TRS-Filer | Deployment charts from the v0.3.0 release and the specified candidate commit |
 
 The first collection stopped on Redpanda's integer zero Service target. Kubernetes defaults this field to the Service port. Evaluator 0.5.1 applies the same rule to zero and the empty string. The repeat starts from the first pair after that fix.
+
+### Recorded 33-pair repeat
+
+The [2026-12-30 results](upgrade-33-results.tsv) cover all 33 AMD64 pairs with evaluator 0.5.1. The three image-trial conditions held for this repeat. Each pair produced both reports, both published non-root controls failed on the expected container, and review found no wrong failure. The original trial retains its historical result.
+
+| Mode | Assertions | Failures | Unknowns | Replay unknowns |
+|---|---:|---:|---:|---:|
+| Snapshot | 512 | 9 | 67 | 67 |
+| Upgrade | 1,545 | 10 | 249 | 248 |
+
+- The collector supplied 211 of 234 image references counted per pair. Thirteen were missing, eight were rate limited and two denied access. This sample has different overrides and registry contents from the original 242-reference trial.
+- Image data decided 22 snapshot non-root results, with 16 passes and six failures. Both `wait-for-documentdb` and `helm-update` had an empty user. The four other failures used the names `apisix`, `node`, `nobody` and `node` under non-root enforcement.
+- TRS-Filer replaced the `mongodb` claim with `mongodb-trs-filer`. TimescaleDB renamed the StatefulSet from `app-timescaledb` to `app`, changing claim identity for both data and WAL. The same three paths failed in both modes.
+- The additional upgrade failure was OpenLDAP's immutable Deployment selector. Its three storage paths remained unknown, including the previously misclassified `/var/lib/ldap` path. Both OpenLDAP and the TimescaleDB Patroni Service lost selector matches in the two mixed states.
+- K10 accounted for 152 `CONFIG_UNRESOLVED` results. Many consumers referred to the same ConfigMap. The count measures affected references, not independent incidents.
+- All 132 reports from collection and replay passed schema validation. The two failure lists were identical. The only count change was the in-falcone gateway refresh warning. [The chart](https://github.com/gntik-ai/falcone-charts/blob/7c2775f4d84589018c31fe63b937ce88dead5fc4/charts/in-falcone/templates/runtime-configmaps.yaml#L29) joins unordered map values. Four renders produced three orderings of the same seven header names. Five checks of fixed files and a fixed time returned byte-identical reports.
+
+`sh lab/review-trial.sh sample-33 [replay-33]` verifies collection counts and reads the selected manifests and configs for image-user failures independently. It checks both digests and prints the non-image failures for manual review. A modified manifest stopped verification with exit 3.
+
+### Supplemental Budibase case
+
+The [Budibase report](https://github.com/Budibase/budibase/issues/17857) used a PVC. The default CouchDB render in the 33-pair repeat used `emptyDir`. A separate render of the same pair enabled `couchdb.persistentVolume.enabled=true` in both versions and reused the collected AMD64 metadata.
+
+The mounted claim stayed at `/opt/couchdb/data`, so `storage.continuity` passed. The two verified image configs changed their declared volume from that path to `/data`. The new volume produced `DATA_PATH_UNCOVERED`. This warning identifies a location to inspect. The trial did not run CouchDB or demonstrate data loss.

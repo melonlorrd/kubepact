@@ -53,7 +53,7 @@ Two cases were repeated with release directories that contain the indexes, manif
 | in-falcone, repeated keys resolved | `init/wait-for-documentdb` | fail, `IMAGE_USER_ROOT` |
 | octopus-argocd-gateway-chart | `app/helm-update` | fail, `IMAGE_USER_ROOT` |
 
-The budibase case is still missed. Its image configs show the cause: the declared volume is `/opt/couchdb/data` in the old image and `/data` in the new one. No check compares declared volumes.
+The budibase case is still missed. Its image configs show the cause: the declared volume is `/opt/couchdb/data` in the old image and `/data` in the new one. The later [Budibase repeat with a PVC](../testing/upgrade-trial.md#supplemental-budibase-case) raised a data path warning.
 
 ## Observations
 

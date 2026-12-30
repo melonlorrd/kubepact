@@ -7,7 +7,7 @@ The MVP predicts published upgrade failures from release artifacts, before rollo
 | Command, comparison, reports, `kubelet.nonroot` and `oci.platform` | Implemented |
 | `storage.continuity` | Implemented. See [storage continuity](#storage-continuity). |
 | [Plain files](#plain-files) as input | Implemented. The [trial](background/plain-trial.md) passed. |
-| [Image data](#image-data) for plain files | Implemented. The [trial](background/image-trial.md) did not pass, because of one wrong `storage.continuity` failure. |
+| [Image data](#image-data) for plain files | Implemented. The [original trial](background/image-trial.md) had one wrong storage failure. The [33-pair repeat](testing/upgrade-trial.md#recorded-33-pair-repeat) passed its review. |
 | [Upgrade checks](#upgrade-checks) | Implemented. [Artifact trial](testing/upgrade-trial.md) and [14 synthetic ARM64 runtime cases](testing/lab.md#recorded-upgrade-run) completed. |
 | Lab harness | Implemented. One [non-root run](testing/lab.md#recorded-run) and one [storage run](testing/lab.md#recorded-storage-run) recorded. |
 
@@ -705,7 +705,7 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 39. Done. Exercise both Service and Pod rollout orders and an OpenLDAP-derived selector change on ARM64 k3s.
 40. Done. Exercise pre-upgrade Job dependencies with Helm and static ConfigMap consumers with and without Pod replacement.
 41. Done. Check PVC markers across image data path changes and actual pulls after a local tag moves.
-42. Planned. Repeat the original 33-pair image trial and reassess the fixed ten-report usefulness sample.
+42. Done. Repeat the [33-pair image trial](testing/upgrade-trial.md#recorded-33-pair-repeat) and [reassess the fixed ten-report usefulness sample](background/incidents.md#upgrade-check-reassessment).
 
 ### Upgrade lab acceptance
 
@@ -737,11 +737,11 @@ The [repeat](testing/upgrade-trial.md) covers two adjacent stable pairs, podinfo
 | Gate | Criterion | Status |
 |---|---|---|
 | Correctness | All four `kubelet.nonroot` predictions match the observed ARM64 clusters. The report names tested versions and skipped work. | [Passed](testing/lab.md#recorded-run) |
-| Usefulness | At least 3 of 10 [public failure reports](background/incidents.md#usefulness-gate) are detectable from release artifacts and are not identified by a manifest diff, Kyverno or Conftest. | Not passed: [1 of 10](background/incidents.md#evaluation) |
+| Usefulness | At least 3 of 10 [public failure reports](background/incidents.md#usefulness-gate) are detectable from release artifacts and are not identified by a manifest diff, Kyverno or Conftest. | Below threshold at [1 of 10 after reassessment](background/incidents.md#upgrade-check-reassessment) |
 | Storage correctness | Every [storage case](#storage-cases) matches, and the predictions for `nexus3` and `pgadmin4` match the observed upgrades. | [Passed](testing/lab.md#recorded-storage-run) |
 | Upgrade lab | Concrete predictions match, warnings are recorded separately and cleanup succeeds. | [Passed on ARM64](testing/lab.md#recorded-upgrade-run) |
 | Plain files | The [trial](#trial) of 10 published charts passes. | [Passed](background/plain-trial.md) |
-| Image data | The [trial with image data](#trial-with-image-data) passes. | Not passed: [1 of 11 failures is wrong](background/image-trial.md#mounted-parent-folder) |
+| Image data | The [trial with image data](#trial-with-image-data) passes. | [Original trial](background/image-trial.md#mounted-parent-folder) failed. [Repeat](testing/upgrade-trial.md#recorded-33-pair-repeat) passed. |
 
 The usefulness gate did not pass, and the first [proposed scope change](background/image-scope.md#result) did not pass its demand test. `storage.continuity` was added on 2026-12-29 as an explicit [decision](background/decisions.md#storage-continuity). It does not satisfy the usefulness gate:
 
