@@ -89,7 +89,6 @@ Revisit when the trial finds wrong failures, or when most images of real release
 
 ## Design evaluation
 
-- Compare time to identify the decisive fact against the team's existing tools on a held-out incident.
-- Repeat with a healthy control and with one important fact withheld. Count false passes, false alarms and abstentions together.
+- Evaluate each incident with a healthy control and with one important fact withheld. Count false passes, false alarms and abstentions together.
 - If existing tools solve the incident equally well, prefer an integration or a contributed rule. Add new core semantics only when the missing information or operation is clear.
 - Replaying a changed input demonstrates a dependency in the model. Establishing the cause of a real outage requires independent observations.

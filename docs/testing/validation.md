@@ -34,7 +34,6 @@ Record the sanitized case ID, input revisions, expected stage, predicted and obs
 | Versions | Keep 1.32 and 1.33 Strict as historical fixtures. Add a separately pinned 1.38 lab before extending the initial 1.37 target. |
 | Trust | Deny network, supply a sentinel kubeconfig, check for writes to input paths and trace synthetic secret markers through error paths. |
 | Replay | Freeze the evaluation instant, shuffle inputs and worker order, and compare normalized decision data. |
-| Value | Keep held-out incidents. Compare time to identify the decisive input with the team's existing checks. |
 
 ## Release criteria
 

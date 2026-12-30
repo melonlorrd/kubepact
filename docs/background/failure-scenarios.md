@@ -157,6 +157,5 @@ Data survival is the strongest group: the damage is severe, the release looks he
 |---|---|
 | Do unreported cases exist in current public charts? | Two were found by the [data survival scan](data-scan.md#result) and [reproduced in the lab](data-scan.md#lab-confirmation). |
 | Is the false alarm rate acceptable? | 4 of 7 flagged charts had a real finding in the same scan |
-| Do users need the check? | Interviews or accepted fixes from chart maintainers |
 
 Part of this group is implemented as [`storage.continuity`](../mvp.md#storage-continuity). No other scenario is scheduled by its inclusion.

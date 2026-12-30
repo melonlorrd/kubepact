@@ -78,10 +78,6 @@ Evaluated on 2026-12-29 from the issue text, comments and public chart sources. 
 - None of the 10 reports is a `kubelet.nonroot` or `oci.platform` failure.
 - The sample favors small, recently active repositories, because the rules order issues by creation date.
 
-### Direct observations
-
-Failures seen by project users are recorded in the same format as they occur, without client names, hostnames, credentials or private image names. They inform the order of later checks and do not count toward the gate.
-
 ## Public reports
 
 These reports are candidates for reproduction. #8953 is the [platform incident](../spec/checks.md#platform-incident). Neither it nor the [MVP incident](../mvp.md#reference-incident) counts toward the gate. The current Cloud SQL Proxy `1.17` image has a numeric user, so that tag no longer reproduces #386.
