@@ -34,12 +34,13 @@ type Container struct {
 }
 
 type Resolution struct {
-	Facts       []model.Fact
-	Candidate   []Container
-	Baseline    []Container
-	Storage     []Container
-	Transitions []Container
-	Unassessed  []model.Unassessed
+	CollectionFailures []model.CollectionFailure
+	Facts              []model.Fact
+	Candidate          []Container
+	Baseline           []Container
+	Storage            []Container
+	Transitions        []Container
+	Unassessed         []model.Unassessed
 }
 
 type resolver struct {
@@ -99,6 +100,7 @@ func resolve(in input.Inputs, checks []check) (Resolution, error) {
 			return Resolution{}, err
 		}
 	}
+	res.CollectionFailures = collectionFailures(in)
 	if res.Unassessed, err = unassessed(in.Candidate); err != nil {
 		return Resolution{}, fmt.Errorf("candidate: %w", err)
 	}

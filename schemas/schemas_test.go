@@ -692,3 +692,42 @@ func TestBrokenReportContainsDocExample(t *testing.T) {
 	contains("changes", doc["changes"].([]any), got["changes"].([]any))
 	contains("unassessed", obj(doc["coverage"])["unassessed"].([]any), obj(got["coverage"])["unassessed"].([]any))
 }
+
+func TestCollectionCoverage(t *testing.T) {
+	report := compile(t, "report.schema.json")
+	for _, tc := range []struct {
+		name   string
+		valid  bool
+		change func(map[string]any)
+	}{
+		{"candidate", true, func(f map[string]any) {}},
+		{"historical", true, func(f map[string]any) {
+			f["source"] = "baseline-images"
+			f["baseline"] = f["candidate"]
+			delete(f, "candidate")
+		}},
+		{"missing consumers", false, func(f map[string]any) { delete(f, "candidate") }},
+		{"mixed snapshots", false, func(f map[string]any) { f["source"] = "baseline-images" }},
+		{"untrusted details", false, func(f map[string]any) { f["attempt"].(map[string]any)["body"] = "response" }},
+		{"unknown reason", false, func(f map[string]any) { f["attempt"].(map[string]any)["reason"] = "other" }},
+		{"duplicate consumers", false, func(f map[string]any) {
+			f["candidate"] = []string{"dex/Deployment/dex/app/dex", "dex/Deployment/dex/app/dex"}
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			doc := edit(t, func(root map[string]any) {
+				entry := map[string]any{
+					"source": "images", "candidate": []string{"dex/Deployment/dex/app/dex"},
+					"attempt": map[string]any{"reference": "example.org/demo:2", "platform": "linux/arm64", "stage": "config", "reason": "not found"},
+				}
+				tc.change(entry)
+				root["coverage"].(map[string]any)["collectionFailures"] = []any{entry}
+			})
+			schemaErr := validate(t, report, doc)
+			_, readErr := model.Decode(doc)
+			if (schemaErr == nil) != tc.valid || (readErr == nil) != tc.valid {
+				t.Fatal(schemaErr, readErr)
+			}
+		})
+	}
+}

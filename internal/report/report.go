@@ -12,7 +12,7 @@ import (
 	"github.com/melonlorrd/kubepact/internal/resolve"
 )
 
-var EvaluatorID = "kubepact/0.6.1 opa/" + version.Version
+var EvaluatorID = "kubepact/0.7.0 opa/" + version.Version
 
 func Build(in input.Inputs, asOf time.Time, res resolve.Resolution, results []model.Result, changes []model.Change, strict bool) (model.Report, error) {
 	run := model.Run{
@@ -61,7 +61,7 @@ func Build(in input.Inputs, asOf time.Time, res resolve.Resolution, results []mo
 		Facts:      res.Facts,
 		Results:    results,
 		Changes:    changes,
-		Coverage:   model.Coverage{Unassessed: res.Unassessed},
+		Coverage:   model.Coverage{Unassessed: res.Unassessed, CollectionFailures: res.CollectionFailures},
 		Gate:       model.Gate{Strict: strict},
 	}
 	evaluated := false

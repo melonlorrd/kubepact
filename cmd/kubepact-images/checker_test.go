@@ -165,3 +165,33 @@ func TestCollectedImagesGiveTheReportOfTheReleaseDirectories(t *testing.T) {
 		}
 	}
 }
+
+func TestPartialSnapshotExplainsMissingEvidence(t *testing.T) {
+	good := buildImage("1000")
+	f, n := registryWith(t, map[string]image{"org/app:1": good, "org/b:2": buildImage("2000")})
+	_, _, digest := buildImage("2000").digests()
+	delete(f.content, digest)
+	s := newSetup(t)
+	file := plainFile(t, s.dir, "new.yaml", ref, "ghcr.io/org/b:2", "ghcr.io/org/b:2", "ghcr.io/org/missing:3")
+	if r := runCLI(t, n, s.args(file)...); r.code != 2 {
+		t.Fatal(r)
+	}
+	args := []string{"check", file, "--profile", nonroot + "profiles/arm64.json", "--images", s.out, "--namespace", "apps"}
+	code, out, stderr := checker(t, args...)
+	if code != 0 || stderr != "" || strings.Count(out, "not found") != 2 || !strings.Contains(out, "Verify the config blob") || !strings.Contains(out, "(+1 more)") {
+		t.Fatal(code, stderr, out)
+	}
+	code, report := checkerReport(t, append(args, "--strict")...)
+	cv := report["coverage"].(map[string]any)
+	entries, ok := cv["collectionFailures"].([]any)
+	if !ok || len(entries) != 2 || code != 2 || cv["unknown"] != float64(3) || cv["pass"] != float64(1) {
+		t.Fatal("unexpected coverage", code, cv)
+	}
+	for i, stage := range []string{"config", "manifest"} {
+		group := entries[i].(map[string]any)
+		attempt := group["attempt"].(map[string]any)
+		if attempt["stage"] != stage || attempt["reason"] != "not found" || len(group["candidate"].([]any)) != 2-i {
+			t.Fatal(group)
+		}
+	}
+}

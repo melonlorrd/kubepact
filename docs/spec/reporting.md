@@ -20,6 +20,17 @@ The [MVP](../mvp.md#terminal) defines the terminal format. A finding identifies 
 - Show unassessed needs, assumptions and scope. An empty applicable set is incomplete.
 - In JSON mode, emit one [report](model.md#identity-and-records) on stdout. Send sanitized diagnostics to stderr. An evaluator error makes partial output incomplete.
 
+### Image collection diagnostics
+
+For a partial [image directory](inputs.md#image-directory), `coverage.collectionFailures` groups affected subjects by source and exact reference. Each group includes the `attempt` record and at least one nonempty list. Lists are sorted by subject. Groups are sorted by source and reference.
+
+| Source | Subjects |
+|---|---|
+| `images` | `candidate` and any `baseline` using the shared directory. With independent historical evidence, `rollback` identifies baseline consumers whose original reference was checked against the current directory. |
+| `baseline-images` | `baseline` subjects using the independent historical snapshot |
+
+The terminal shows the failed stage, reason, a suggested check and one example for each list with the remaining count. An anonymous 404 at the token service or a missing config blob cannot establish tag availability. Missing evidence stays unknown under the existing checks. Diagnostics add no verdicts or counts and do not change exit codes. The field and terminal section are omitted when no recorded attempt applies.
+
 ## Comparing releases
 
 Evaluate both inputs with the same evaluator, rule revisions, target and evaluation instant. Match logical assertion keys. If stored reports are incompatible, replay the inputs under one revision.

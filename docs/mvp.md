@@ -410,7 +410,7 @@ An effective `runAsUser` replaces the image user line, such as `runAsUser 1001`.
 - One block appears for each failed, unknown or changed result, except for [missing indexes](#missing-indexes-in-the-terminal-report) and repeated `CONFIG_UNRESOLVED` results for the same namespaced ConfigMap. The latter share one block with counts and up to three example consumers. Unchanged passes and exclusions appear only in the counts.
 - The label is `FAIL`, `WARN` for unknown, `PASS`, `SKIP` for inapplicable or `GONE` for a container absent from the candidate.
 - Without a baseline, the second line shows only the current outcome and the `Baseline` entry is omitted.
-- After the blocks, the report lists the [checks](#checks-in-the-terminal-report), the missing evidence, the unassessed images, the assumptions, the compared releases with the profile, the counts and the exit code.
+- After the blocks, the report lists the [checks](#checks-in-the-terminal-report), the missing evidence, any [image collection diagnostics](spec/reporting.md#image-collection-diagnostics), the unassessed images, the assumptions, the compared releases with the profile, the counts and the exit code.
 - Control characters from the inputs are replaced, so a release cannot alter the terminal.
 
 ### Checks in the terminal report
@@ -715,7 +715,7 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 46. Done. Run 14 built examples, [19 disposable ARM64 cases](testing/lab.md#recorded-upgrade-run) and the [public chart replay](testing/upgrade-trial.md#placement-and-writer-replay). Retain the [unprobed writer discrepancy](testing/lab.md#unprobed-writer-discrepancy).
 
 47. Done. Save bounded, sanitized image collection failures alongside verified images. Distinguish top-level manifests, platform manifests, configs, token requests, redirects and content validation.
-48. Planned. Surface collection diagnostics in both report formats, preserving prior snapshots and isolation between historical and current evidence.
+48. Done. Surface collection diagnostics in both report formats, preserving prior snapshots and isolation between historical and current evidence.
 49. Planned. Verify both commands with synthetic registry responses, built examples and offline replay. Check redaction, determinism, legacy inputs and unchanged enforcement.
 
 ### Upgrade lab acceptance

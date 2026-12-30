@@ -1,7 +1,7 @@
 {
   "apiVersion": "kubepact.dev/v1alpha1",
   "run": {
-    "evaluatorID": "kubepact/0.6.1 opa/1.23.3",
+    "evaluatorID": "kubepact/0.7.0 opa/1.23.3",
     "releaseID": "mail-5.2.1",
     "baselineID": "mail-3.6.1",
     "profileID": "lab-arm64",

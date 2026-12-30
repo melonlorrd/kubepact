@@ -91,6 +91,9 @@ func Terminal(w io.Writer, r model.Report, res resolve.Resolution, baseline []mo
 	if omitted > 0 {
 		sections = append(sections, missingEvidence(omitted))
 	}
+	if len(r.Coverage.CollectionFailures) > 0 {
+		sections = append(sections, collectionSummary(r.Coverage.CollectionFailures))
+	}
 	sections = append(sections, v.summary()...)
 
 	text := strings.Join(sections, "\n\n") + "\n"

@@ -45,6 +45,7 @@
         "unknown": {"type": "integer", "minimum": 0},
         "blocked": {"type": "integer", "minimum": 0},
         "inapplicable": {"type": "integer", "minimum": 0},
+        "collectionFailures": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/collectionFailure"}},
         "unassessed": {"type": "array", "items": {"$ref": "#/$defs/unassessed"}}
       }
     },
@@ -74,6 +75,35 @@
     }
   ],
   "$defs": {
+    "collectionFailure": {
+      "type": "object", "additionalProperties": false,
+      "required": ["source", "attempt"],
+      "properties": {
+        "source": {"enum": ["images", "baseline-images"]},
+        "attempt": {
+          "type": "object", "additionalProperties": false,
+          "required": ["reference", "platform", "stage", "reason"],
+          "properties": {
+            "reference": {"type": "string", "minLength": 1, "maxLength": 640},
+            "platform": {"enum": ["linux/arm64", "linux/amd64"]},
+            "stage": {"enum": ["manifest", "platformManifest", "config", "token", "redirect", "validation"]},
+            "reason": {"enum": ["not found", "access denied", "rate limited", "unreachable", "unsupported", "invalid content"]}
+          },
+          "if": {"properties": {"stage": {"const": "validation"}}},
+          "then": {"properties": {"reason": {"enum": ["unsupported", "invalid content"]}}}
+        },
+        "candidate": {"$ref": "#/$defs/consumers"},
+        "baseline": {"$ref": "#/$defs/consumers"},
+        "rollback": {"$ref": "#/$defs/consumers"}
+      },
+      "anyOf": [{"required":["candidate"]},{"required":["baseline"]},{"required":["rollback"]}],
+      "if": {"properties": {"source": {"const": "baseline-images"}}},
+      "then": {"properties": {"candidate": false, "rollback": false}}
+    },
+    "consumers": {
+      "type": "array", "minItems": 1, "uniqueItems": true,
+      "items": {"$ref": "#/$defs/key/properties/subject"}
+    },
     "key": {
       "type": "object",
       "additionalProperties": false,

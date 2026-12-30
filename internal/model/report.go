@@ -97,12 +97,13 @@ func (u Unassessed) compare(o Unassessed) int {
 }
 
 type Coverage struct {
-	Pass         int          `json:"pass"`
-	Fail         int          `json:"fail"`
-	Unknown      int          `json:"unknown"`
-	Blocked      int          `json:"blocked"`
-	Inapplicable int          `json:"inapplicable"`
-	Unassessed   []Unassessed `json:"unassessed"`
+	CollectionFailures []CollectionFailure `json:"collectionFailures,omitempty"`
+	Pass               int                 `json:"pass"`
+	Fail               int                 `json:"fail"`
+	Unknown            int                 `json:"unknown"`
+	Blocked            int                 `json:"blocked"`
+	Inapplicable       int                 `json:"inapplicable"`
+	Unassessed         []Unassessed        `json:"unassessed"`
 }
 
 type Gate struct {
@@ -176,6 +177,17 @@ func (r Report) Validate() error {
 		cv.Unknown != counts[OutcomeUnknown] || cv.Blocked != counts[OutcomeBlocked] ||
 		cv.Inapplicable != counts[OutcomeInapplicable] {
 		return errors.New("coverage counts do not match results")
+	}
+	if cv.CollectionFailures != nil && len(cv.CollectionFailures) == 0 {
+		return errors.New("empty collection failure list")
+	}
+	for i, f := range cv.CollectionFailures {
+		if err := f.validate(r.Run.BaselineID != ""); err != nil {
+			return fmt.Errorf("coverage.collectionFailures[%d]: %w", i, err)
+		}
+		if i > 0 && cv.CollectionFailures[i-1].Compare(f) >= 0 {
+			return errors.New("duplicate or unsorted collection failures")
+		}
 	}
 	for i, u := range cv.Unassessed {
 		if err := u.validate(); err != nil {
