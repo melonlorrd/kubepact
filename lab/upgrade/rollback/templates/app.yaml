@@ -1,0 +1,15 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: app}
+spec:
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: marker}}
+  template:
+    metadata: {labels: {app: marker}}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 1
+      containers:
+      - name: marker
+        image: 127.0.0.1:5000/lab/marker:{{ .Values.tag }}
+        imagePullPolicy: Always

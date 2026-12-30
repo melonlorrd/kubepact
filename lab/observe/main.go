@@ -26,6 +26,8 @@ func main() {
 		{"compatible", service}, {"mixed", service}, {"lost", service},
 		{"unchanged", selector}, {"openldap", selector},
 		{"early", hook}, {"late", hook}, {"stale", config}, {"refreshed", config},
+		{"kept", dataPath}, {"moved", dataPath},
+		{"retag-control", rollback}, {"republished", rollback},
 	}
 	for _, t := range tests {
 		fmt.Fprintln(os.Stderr, "observing", t.name)

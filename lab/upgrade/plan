@@ -7,3 +7,7 @@ early helm.dependency pass HOOK_READY completed
 late helm.dependency fail HOOK_TOO_LATE blocked
 stale config.refresh unknown CONFIG_STALE stale
 refreshed config.refresh pass CONFIG_REFRESHED refreshed
+kept storage.data-path pass DATA_PATH_COVERED persisted
+moved storage.data-path unknown DATA_PATH_UNCOVERED outside
+retag-control image.rollback pass ROLLBACK_DIGEST_MATCH original
+republished image.rollback fail ROLLBACK_DIGEST_CHANGED replacement

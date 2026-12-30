@@ -17,6 +17,7 @@ mkdir "$out/predictions" "$tmp/bundle"
 cd "$root"
 go build -o "$tmp/kubepact" ./cmd/kubepact
 CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -o "$tmp/bundle/observe" ./lab/observe
+CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o "$tmp/marker" ./lab/marker
 lock=$root/lab/collect.lock
 helm_archive=helm-v4.3.3-linux-arm64.tar.gz
 if [ -n "${KUBEPACT_HELM_ARCHIVE:-}" ]; then
@@ -29,13 +30,19 @@ tar -xzf "$tmp/$helm_archive" -C "$tmp/bundle" --strip-components=1 linux-arm64/
 [ "$(helm version --template '{{.Version}}')" = v4.3.3 ] || die "Helm 4.3.3 required"
 cd "$tmp/bundle"
 . "$suite/prepare.sh"
+. "$suite/images.sh"
 
 started=$(now)
 while read -r name assertion verdict reason outcome; do
   code=0
   report=$out/predictions/$name.json
+  set --
+  case "$name" in
+    moved|republished) set -- --baseline-images original --images replacement ;;
+    kept|retag-control) set -- --baseline-images original --images retained ;;
+  esac
   "$tmp/kubepact" check "$name/new.yaml" --baseline "$name/old.yaml" --upgrade --namespace "$name" \
-    --profile "$profile" --format json --as-of "$started" > "$report" || code=$?
+    --profile "$profile" --format json --as-of "$started" "$@" > "$report" || code=$?
   [ "$code" -le 1 ] || die "$name: checker exited $code"
   jq -e --arg a "$assertion" --arg v "$verdict" --arg r "$reason" --argjson code "$code" '
     .gate.exitCode == $code and
@@ -50,7 +57,7 @@ done < "$suite/plan"
 hashes() {
   (cd "$root" && { printf '%s\n' lab/upgrade.sh lab/collect.lock lab/common.sh lab/vm.sh lab/vf.nix lab/isolate.sh \
     testdata/storage/profiles/arm64.json
-    find lab/upgrade lab/observe -type f; } | LC_ALL=C sort |
+    find lab/upgrade lab/observe lab/marker -type f; } | LC_ALL=C sort |
     while read -r f; do echo "$(sha "$f")  $f"; done)
   (cd "$out" && for f in predictions/*; do echo "$(sha "$f")  $f"; done)
   (cd "$tmp" && find bundle -type f | LC_ALL=C sort | while read -r f; do echo "$(sha "$f")  $f"; done)

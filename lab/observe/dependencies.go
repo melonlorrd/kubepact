@@ -6,15 +6,15 @@ import (
 	"time"
 )
 
+func helm(ns string, args ...string) error {
+	_, err := command("./helm", append([]string{"--kubeconfig", "/etc/rancher/k3s/k3s.yaml", "--namespace", ns}, args...)...)
+	return err
+}
 func hook(ns string) (string, any, error) {
-	helm := func(args ...string) error {
-		_, err := command("./helm", append([]string{"--kubeconfig", "/etc/rancher/k3s/k3s.yaml", "--namespace", ns}, args...)...)
-		return err
-	}
-	if helm("install", "app", "chart", "--timeout", "60s") != nil {
+	if helm(ns, "install", "app", "chart", "--timeout", "60s") != nil {
 		return "", nil, errors.New("Helm install failed")
 	}
-	err := helm("upgrade", "app", "chart", "--timeout", "25s", "-f", ns+"/values.yaml")
+	err := helm(ns, "upgrade", "app", "chart", "--timeout", "25s", "-f", ns+"/values.yaml")
 	if err == nil {
 		done, e := kc(ns, "get", "job", "migrate", "-o", "jsonpath={.status.succeeded}")
 		if e == nil && done == "1" {

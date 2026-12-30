@@ -704,7 +704,7 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 38. Done. Harden the disposable vfkit-nix guests, bound their lifetime and verify isolation before testing.
 39. Done. Exercise both Service and Pod rollout orders and an OpenLDAP-derived selector change on ARM64 k3s.
 40. Done. Exercise pre-upgrade Job dependencies with Helm and static ConfigMap consumers with and without Pod replacement.
-41. Planned. Check PVC markers across image data path changes and actual pulls after a local tag moves.
+41. Done. Check PVC markers across image data path changes and actual pulls after a local tag moves.
 42. Planned. Repeat the original 33-pair image trial and reassess the fixed ten-report usefulness sample.
 
 ### Upgrade lab acceptance
