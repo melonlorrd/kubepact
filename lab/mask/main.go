@@ -3,10 +3,12 @@ package main
 import (
 	"bytes"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"os"
+	"reflect"
 	"strings"
 
 	"go.yaml.in/yaml/v3"
@@ -31,6 +33,7 @@ func main() {
 
 // Preserve the bytes outside Secret fields for comparisons with locked chart renders.
 func mask(data []byte) ([]byte, error) {
+	marker := base64.StdEncoding.EncodeToString([]byte("KUBEPACT_SECRET_MARKER"))
 	lines := strings.Split(string(data), "\n")
 	decoder := yaml.NewDecoder(bytes.NewReader(data))
 	for {
@@ -71,7 +74,30 @@ func mask(data []byte) ([]byte, error) {
 			if key.Value != "data" && key.Value != "stringData" {
 				continue
 			}
-			if fields.Kind != yaml.MappingNode || fields.Style != 0 {
+			if fields.Kind != yaml.MappingNode || key.Tag != "!!str" || key.Anchor != "" || fields.Anchor != "" {
+				return nil, unsafeRender
+			}
+			if fields.Style == yaml.FlowStyle {
+				var inline map[string]any
+				if key.Column != 1 || key.Line != fields.Line || yaml.Unmarshal([]byte(lines[key.Line-1]), &inline) != nil || len(inline) != 1 || !reflect.DeepEqual(inline[key.Value], m[key.Value]) {
+					return nil, unsafeRender
+				}
+				values := map[string]string{}
+				for j := 0; j < len(fields.Content); j += 2 {
+					k, v := fields.Content[j], fields.Content[j+1]
+					if k.Tag != "!!str" || v.Kind != yaml.ScalarNode || v.Line != key.Line || v.Anchor != "" {
+						return nil, unsafeRender
+					}
+					values[k.Value] = marker
+				}
+				encoded, err := json.Marshal(values)
+				if err != nil {
+					return nil, unsafeRender
+				}
+				lines[key.Line-1] = key.Value + ": " + string(encoded)
+				continue
+			}
+			if fields.Style != 0 {
 				return nil, unsafeRender
 			}
 			for j := 0; j < len(fields.Content); j += 2 {
@@ -79,15 +105,20 @@ func mask(data []byte) ([]byte, error) {
 				if k.Tag != "!!str" || k.Line != v.Line || v.Kind != yaml.ScalarNode || v.Anchor != "" || strings.ContainsAny(v.Value, "\r\n") || v.Style&(yaml.LiteralStyle|yaml.FoldedStyle) != 0 {
 					return nil, unsafeRender
 				}
+				line := lines[k.Line-1]
+				var single map[string]any
+				var decoded any
+				if yaml.Unmarshal([]byte(line), &single) != nil || v.Decode(&decoded) != nil || len(single) != 1 || !reflect.DeepEqual(single[k.Value], decoded) {
+					return nil, unsafeRender
+				}
 				if v.Value == "" {
 					continue
 				}
-				line := lines[k.Line-1]
 				prefix := strings.Repeat(" ", k.Column-1) + k.Value + ":"
 				if !strings.HasPrefix(line, prefix) {
 					return nil, unsafeRender
 				}
-				lines[k.Line-1] = prefix + " \"" + base64.StdEncoding.EncodeToString([]byte("KUBEPACT_SECRET_MARKER")) + "\""
+				lines[k.Line-1] = prefix + " \"" + marker + "\""
 			}
 		}
 	}

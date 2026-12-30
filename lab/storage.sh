@@ -96,7 +96,7 @@ done
 
 hashes() {
   (cd "$out" && for f in predictions/*; do echo "$(sha "$f")  $f"; done)
-  (cd "$root" && { printf '%s\n' lab/storage.sh lab/vm.sh lab/common.sh lab/vf.nix lab/collect.lock \
+  (cd "$root" && { printf '%s\n' lab/storage.sh lab/vm.sh lab/common.sh lab/mask/main.go lab/vf.nix lab/collect.lock \
     testdata/storage/cases.json testdata/storage/profiles/arm64.json
     for dir in $dirs; do find "testdata/storage/releases/$dir" -type f; done; } | LC_ALL=C sort |
     while read -r f; do echo "$(sha "$f")  $f"; done)

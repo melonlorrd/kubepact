@@ -89,7 +89,19 @@ case \$cmd in
     esac ;;
 esac
 EOF
-chmod +x "$T/bin/nix" "$T/bin/netstat" "$T/bin/helm" "$T/pkg/bin/vf"
+cat > "$T/bin/jq" <<EOF
+#!/bin/sh
+if [ "\$KT_SCENARIO" = missing_prediction ]; then
+  case "\$*" in
+    *predictions/broken.json*)
+      for file do :; done
+      "$(command -v jq)" '.results=[]' "\$file" > "\$file.tmp" && mv "\$file.tmp" "\$file"
+      ;;
+  esac
+fi
+exec "$(command -v jq)" "\$@"
+EOF
+chmod +x "$T/bin/jq" "$T/bin/nix" "$T/bin/netstat" "$T/bin/helm" "$T/pkg/bin/vf"
 
 failed=0
 # scenario NAME EXPECTED-EXIT
@@ -108,6 +120,8 @@ expect "every VM is destroyed" "[ \$(grep -c ' destroy' $T/calls) -ge 3 ] && [ -
 expect "the rejection is recorded without the node name" "jq -e '.candidate.outcome == \"rejected\" and .candidate.previousReady' $T/out/ok/observations/broken.json >/dev/null && ! grep -rqE 'node-x|10[.]42|0a1b2c3d' $T/out/ok/observations"
 expect "the gate passed" "jq -e .gate $T/out/ok/summary.json >/dev/null"
 expect "predictions are read-only" "[ ! -w $T/out/ok/predictions/broken.json ]"
+scenario missing_prediction 3
+expect "missing prediction stops before VM start" "! grep -q '^up ' $T/calls && grep -q 'missing or ambiguous' $T/log"
 scenario started_broken 1
 scenario pull_backoff 2
 scenario baseline_never 2

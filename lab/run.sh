@@ -53,12 +53,16 @@ for name in broken repaired unenforced withheld; do
     --profile testdata/nonroot/profiles/arm64.json --format json --as-of "$as_of") \
     > "$out/predictions/$name.json" || code=$?
   [ "$code" -le 1 ] || die "$name: the checker exited $code"
+  jq -e '
+    [.results[] | select(.key.assertion == "kubelet.nonroot") | .key] ==
+    [{subject:"dex/Deployment/dex/app/dex", assertion:"kubelet.nonroot", pool:"general", requirement:"_"}]
+  ' "$out/predictions/$name.json" >/dev/null || die "$name: missing or ambiguous Dex prediction"
   echo "$code" > "$out/predictions/$name.exit"
 done
 
 hashes() {
   (cd "$out" && for f in predictions/*; do echo "$(sha "$f")  $f"; done)
-  (cd "$root" && { printf '%s\n' lab/run.sh lab/vm.sh lab/common.sh lab/vf.nix lab/collect.lock lab/dex-values.yaml \
+  (cd "$root" && { printf '%s\n' lab/run.sh lab/vm.sh lab/common.sh lab/mask/main.go lab/vf.nix lab/collect.lock lab/dex-values.yaml \
     testdata/nonroot/cases.json testdata/nonroot/profiles/arm64.json
     find testdata/nonroot/releases -type f; } | LC_ALL=C sort |
     while read -r f; do echo "$(sha "$f")  $f"; done)
