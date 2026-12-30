@@ -13,6 +13,11 @@ import (
 var upgradeRego string
 
 var upgradeRules = map[string][]outcome{
+	resolve.SameNodeAssertion: {
+		{model.VerdictPass, model.ReasonSameNodeCovered},
+		{model.VerdictFail, model.ReasonSameNodeGap},
+		{model.VerdictUnknown, model.ReasonSameNodeUnresolved},
+	},
 	resolve.ServiceAssertion: {
 		{model.VerdictPass, model.ReasonServiceCompatible},
 		{model.VerdictUnknown, model.ReasonServiceTransitionGap},
@@ -50,6 +55,7 @@ var upgradeRules = map[string][]outcome{
 var upgradeSpec = spec{assertion: "upgrade", file: "upgrade.rego", source: upgradeRego, query: "data.kubepact.upgrade.decision", builtins: []string{"eq", "equal", "neq", "lt"}, input: upgradeInput}
 
 var upgradeFields = map[string]map[string]string{
+	resolve.SameNodeAssertion: {"available": model.TypeBoolean, "provider": model.TypeString, "eligibleSets": model.TypeInteger, "coveredSets": model.TypeInteger},
 	resolve.ServiceAssertion: {
 		"oldServiceOldPods": model.TypeString, "oldServiceNewPods": model.TypeString,
 		"newServiceOldPods": model.TypeString, "newServiceNewPods": model.TypeString,

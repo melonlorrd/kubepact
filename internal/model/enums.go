@@ -96,6 +96,9 @@ const (
 	ReasonRollbackDigestMatch
 	ReasonRollbackDigestChanged
 	ReasonRollbackUnresolved
+	ReasonSameNodeCovered
+	ReasonSameNodeGap
+	ReasonSameNodeUnresolved
 )
 
 var reasonNames = []string{
@@ -126,6 +129,9 @@ var reasonNames = []string{
 	"ROLLBACK_DIGEST_MATCH",
 	"ROLLBACK_DIGEST_CHANGED",
 	"ROLLBACK_UNRESOLVED",
+	"SAME_NODE_COVERED",
+	"SAME_NODE_GAP",
+	"SAME_NODE_UNRESOLVED",
 }
 
 func enumString(names []string, v int) string {

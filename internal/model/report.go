@@ -276,6 +276,9 @@ var reasonOutcome = map[ReasonCode]Outcome{
 	ReasonRollbackDigestMatch:       OutcomePass,
 	ReasonRollbackDigestChanged:     OutcomeFail,
 	ReasonRollbackUnresolved:        OutcomeUnknown,
+	ReasonSameNodeCovered:           OutcomePass,
+	ReasonSameNodeGap:               OutcomeFail,
+	ReasonSameNodeUnresolved:        OutcomeUnknown,
 }
 
 func (r Result) validate(ids map[string]bool) error {

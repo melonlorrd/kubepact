@@ -26,6 +26,8 @@ type Service struct {
 }
 
 type Template struct {
+	NodeSelector     map[string]string
+	SameNode         []NodeDependency
 	AutomaticRefresh bool
 	OverridesPGData  map[model.Subject]bool
 	Labels           map[string]string
@@ -184,6 +186,7 @@ func (inv *Inventory) workload(v, spec any, w Workload, h Hook) {
 	if n, ok := nested(v, "spec", "updateStrategy", "rollingUpdate", "partition").(int); ok && n > 0 {
 		t.AutomaticRefresh = false
 	}
+	t.NodeSelector = placementSelector(spec)
 	inv.Templates[w.ID()] = t
 	inv.rawTemplates[w.ID()] = template
 	for i, c := range w.Containers {
@@ -192,6 +195,9 @@ func (inv *Inventory) workload(v, spec any, w Workload, h Hook) {
 			raw = listAt(spec, "containers")[i]
 		} else {
 			raw = listAt(spec, "initContainers")[i-len(listAt(spec, "containers"))]
+		}
+		if c.Subject.Class == model.ClassInit {
+			t.SameNode = append(t.SameNode, sameNodeDependencies(c.Subject, raw)...)
 		}
 		if c.Subject.Class == model.ClassApp {
 			for _, port := range listAt(raw, "ports") {

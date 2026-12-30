@@ -28,8 +28,15 @@ func exampleFile(t *testing.T, dir, name, content string) string {
 
 func exampleCheck(t *testing.T, old, next string, opts ...string) (int, string) {
 	t.Helper()
+	return exampleProfileCheck(t, storageRoot+"profiles/arm64.json", old, next, opts...)
+}
+
+const upgradeProfile = "../../testdata/upgrade/profile.json"
+
+func exampleProfileCheck(t *testing.T, profile, old, next string, opts ...string) (int, string) {
+	t.Helper()
 	dir := t.TempDir()
-	args := []string{"check", exampleFile(t, dir, "new.yaml", next), "--baseline", exampleFile(t, dir, "old.yaml", old), "--profile", storageRoot + "profiles/arm64.json", "--namespace", "apps", "--format", "json", "--upgrade"}
+	args := []string{"check", exampleFile(t, dir, "new.yaml", next), "--baseline", exampleFile(t, dir, "old.yaml", old), "--profile", profile, "--namespace", "apps", "--format", "json", "--upgrade"}
 	code, out, stderr := invoke(t, fixedNow, append(args, opts...)...)
 	if code == 3 || stderr != "" || !json.Valid([]byte(out)) {
 		t.Fatal(code, stderr)
@@ -224,5 +231,38 @@ func TestServiceTargetDefaults(t *testing.T) {
 		if code != 3 || !strings.Contains(stderr, "invalid Service targetPort") {
 			t.Errorf("target %s: %d %s", port, code, stderr)
 		}
+	}
+}
+
+func TestSameNode(t *testing.T) {
+	doc := readExample(t, "same-node")
+	change := func(old, next string) string { return strings.Replace(doc, old, next, 1) }
+	peer := strings.Split(doc, "---")[1]
+	for _, tc := range []struct {
+		name, next, want string
+		code             int
+	}{
+		{"covered", change("network: enabled", "control: enabled"), "SAME_NODE_COVERED", 0},
+		{"partial", doc, "SAME_NODE_GAP", 1},
+		{"disjoint", change("network: enabled", "network: disabled"), "SAME_NODE_GAP", 1},
+		{"no eligible nodes", change("control: enabled", "control: disabled"), "SAME_NODE_UNRESOLVED", 0},
+		{"missing", strings.Split(doc, "---")[0], "SAME_NODE_UNRESOLVED", 0},
+		{"multiple", doc + "---" + strings.Replace(peer, "name: helper", "name: another", 1), "SAME_NODE_UNRESOLVED", 0},
+		{"affinity", change("nodeSelector: {network: enabled}", "affinity: {}"), "SAME_NODE_UNRESOLVED", 0},
+		{"invalid", change(`"app":"helper"`, `"app":PRIVATE_VALUE`), "SAME_NODE_UNRESOLVED", 0},
+		{"dynamic", change(`value: '[{"labels":{"app":"helper"},"requireSameNode":true}]'`, "valueFrom: {secretKeyRef: {name: supplied, key: input}}"), "SAME_NODE_UNRESOLVED", 0},
+		{"other namespace", change(`"labels":`, `"namespace":"other","labels":`), "SAME_NODE_UNRESOLVED", 0},
+		{"not required", change("true", "false"), "", 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			code, report := exampleProfileCheck(t, upgradeProfile, doc, tc.next)
+			if code != tc.code || !strings.Contains(report, tc.want) || tc.want == "" && strings.Contains(report, "placement.same-node") {
+				t.Fatal(code, tc.want)
+			}
+		})
+	}
+	code, out := exampleCheck(t, doc, doc, "--strict")
+	if code != 2 || !strings.Contains(out, "SAME_NODE_UNRESOLVED") {
+		t.Fatal(code)
 	}
 }

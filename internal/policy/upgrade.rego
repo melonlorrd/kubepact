@@ -65,7 +65,13 @@ else := ["fail", "ROLLBACK_DIGEST_CHANGED"] if f.historical != f.current
 else := ["unknown", "ROLLBACK_UNRESOLVED"] if f.platformConfig == false
 else := ["pass", "ROLLBACK_DIGEST_MATCH"]
 
-outcome := service if input.assertion == "service.transition"
+same_node := ["unknown", "SAME_NODE_UNRESOLVED"] if f.available == false
+else := ["unknown", "SAME_NODE_UNRESOLVED"] if f.eligibleSets == 0
+else := ["fail", "SAME_NODE_GAP"] if f.coveredSets < f.eligibleSets
+else := ["pass", "SAME_NODE_COVERED"]
+
+outcome := same_node if input.assertion == "placement.same-node"
+else := service if input.assertion == "service.transition"
 else := dependency if input.assertion == "helm.dependency"
 else := selector if input.assertion == "deployment.selector"
 else := rollback if input.assertion == "image.rollback"

@@ -707,7 +707,7 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 41. Done. Check PVC markers across image data path changes and actual pulls after a local tag moves.
 42. Done. Repeat the [33-pair image trial](testing/upgrade-trial.md#recorded-33-pair-repeat) and [reassess the fixed ten-report usefulness sample](background/incidents.md#upgrade-check-reassessment).
 
-43. Planned. Check same-node init dependencies between rendered DaemonSets against complete node label sets for the single pool.
+43. Done. Check same-node init dependencies between rendered DaemonSets against complete node label sets for the single pool.
 44. Planned. Check for overlapping writers during a single-replica Deployment upgrade, using an explicit profile declaration for exclusive application locks.
 45. Planned. Group repeated unresolved ConfigMap references in the terminal. Preserve per-consumer facts, JSON, counts and enforcement.
 46. Planned. Run built examples, disposable ARM64 controls and the public chart replay for these changes.

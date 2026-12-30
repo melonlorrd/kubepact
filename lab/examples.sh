@@ -71,3 +71,10 @@ check_case rollback 0 ROLLBACK_DIGEST_MATCH "$tmp/db.yaml" "$tmp/db.yaml" --base
 check_case republished 1 ROLLBACK_DIGEST_CHANGED "$tmp/db.yaml" "$tmp/db.yaml" --baseline-images "$tmp/historical" --images "$tmp/republished"
 jq -e 'any(.results[]; .reasonCode=="DATA_PATH_UNCOVERED")' "$tmp/report.json" >/dev/null
 check_case no-current-evidence 2 ROLLBACK_UNRESOLVED "$tmp/db.yaml" "$tmp/db.yaml" --baseline-images "$tmp/historical"
+
+placement=$root/testdata/upgrade/same-node.yaml
+check_case missing-nodes 2 SAME_NODE_UNRESOLVED "$placement" "$placement" --images "$tmp/images"
+profile=$root/testdata/upgrade/profile.json
+check_case partial-coverage 1 SAME_NODE_GAP "$placement" "$placement" --images "$tmp/images"
+sed 's/network: enabled/control: enabled/' "$placement" > "$tmp/covered.yaml"
+check_case same-node 0 SAME_NODE_COVERED "$placement" "$tmp/covered.yaml" --images "$tmp/images"

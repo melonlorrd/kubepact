@@ -6,7 +6,7 @@ No assertion predicts the success of an entire rollout.
 |---|---|
 | `kubelet.nonroot`, `oci.platform` | Implemented |
 | `storage.continuity` | Implemented in the [MVP](../mvp.md#storage-continuity) |
-| `service.transition`, `helm.dependency`, `deployment.selector`, `config.refresh`, `storage.data-path`, `image.rollback` | Implemented for [rendered upgrades](#rendered-upgrades) |
+| `service.transition`, `helm.dependency`, `deployment.selector`, `config.refresh`, `storage.data-path`, `image.rollback`, `placement.same-node` | Implemented for [rendered upgrades](#rendered-upgrades) |
 | `linux.dac.read` | Not scheduled |
 
 ```mermaid
@@ -123,6 +123,16 @@ A template revision can cause replacement without guaranteeing that every replic
 ## Rendered upgrades
 
 `--upgrade` compares two Helm renders. Install-only, test, delete and rollback hooks are omitted. Pre-upgrade and post-upgrade workloads retain startup checks. Temporary hooks never establish application storage continuity. The checks assume the submitted labels, ports, hooks and resource identities reach Kubernetes unchanged.
+
+### Same-node dependencies
+
+`placement.same-node` reads literal `DEPENDENCY_POD_JSON` arrays in candidate init containers. For each entry with `requireSameNode: true`, its nonempty `labels` must select exactly one other ordinary DaemonSet in the same namespace. The waiting workload must also be a DaemonSet. The report records the entry index, provider identity and label set counts. It omits environment values.
+
+- `SAME_NODE_COVERED` means the provider selector covers every eligible consumer label set.
+- `SAME_NODE_GAP` means at least one eligible set lacks a provider. Compare the two node selectors with the target inventory.
+- `SAME_NODE_UNRESOLVED` covers absent inventory, zero eligible sets, ambiguous providers, unsupported placement and malformed or indirect declarations. The input limit is 64 KiB and 64 entries per declaration.
+
+Only `nodeSelector` and `spec.os.name` are compared. Node pinning, affinity, topology spread constraints and custom schedulers leave coverage unknown. The check assumes the supplied labels and dependency declarations take effect unchanged. Taints, capacity, readiness and the behavior of the init binary are outside this check.
 
 ### Service compatibility
 

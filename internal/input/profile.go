@@ -6,11 +6,13 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/melonlorrd/kubepact/internal/model"
 )
 
 type Profile struct {
+	NodeLabelSets      []map[string]string
 	File               string
 	Site               string
 	Revision           string
@@ -26,12 +28,13 @@ type Pool struct {
 }
 
 type profileFile struct {
-	APIVersion         string     `json:"apiVersion"`
-	Site               string     `json:"site"`
-	Revision           string     `json:"revision"`
-	Inventory          string     `json:"inventory"`
-	AdmissionUnchanged []string   `json:"admissionUnchanged,omitempty"`
-	Pools              []poolFile `json:"pools"`
+	NodeLabelSets      []map[string]*string `json:"nodeLabelSets,omitempty"`
+	APIVersion         string               `json:"apiVersion"`
+	Site               string               `json:"site"`
+	Revision           string               `json:"revision"`
+	Inventory          string               `json:"inventory"`
+	AdmissionUnchanged []string             `json:"admissionUnchanged,omitempty"`
+	Pools              []poolFile           `json:"pools"`
 }
 
 type poolFile struct {
@@ -88,7 +91,26 @@ func parseProfile(data []byte) (Profile, error) {
 	case pool.Necessity != "required":
 		return Profile{}, errors.New(`pools[0].necessity: want "required"`)
 	}
+	if f.NodeLabelSets != nil && (len(f.NodeLabelSets) == 0 || len(f.NodeLabelSets) > 1024) {
+		return Profile{}, errors.New("nodeLabelSets: want 1 to 1024 entries")
+	}
+	var nodes []map[string]string
+	osName, arch, _ := strings.Cut(pool.Platform, "/")
+	for i, raw := range f.NodeLabelSets {
+		set := labelSet(raw)
+		if set == nil {
+			return Profile{}, fmt.Errorf("nodeLabelSets[%d]: invalid labels", i)
+		}
+		for key, value := range map[string]string{"kubernetes.io/os": osName, "kubernetes.io/arch": arch} {
+			if actual, ok := set[key]; ok && actual != value {
+				return Profile{}, fmt.Errorf("nodeLabelSets[%d]: platform conflict", i)
+			}
+			set[key] = value
+		}
+		nodes = append(nodes, set)
+	}
 	return Profile{
+		NodeLabelSets:      nodes,
 		Site:               f.Site,
 		Revision:           f.Revision,
 		AdmissionUnchanged: f.AdmissionUnchanged,

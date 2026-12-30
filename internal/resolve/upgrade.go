@@ -21,14 +21,15 @@ const (
 
 type transition struct {
 	*resolver
-	old, next input.Release
-	results   []Container
-	seen      map[model.Key]bool
-	remaining int
+	old, next   input.Release
+	results     []Container
+	seen        map[model.Key]bool
+	remaining   int
+	profileFile string
 }
 
 func (r *resolver) upgrade(in input.Inputs) ([]Container, error) {
-	t := transition{r, *in.Baseline, in.Candidate, nil, map[model.Key]bool{}, 1000000}
+	t := transition{r, *in.Baseline, in.Candidate, nil, map[model.Key]bool{}, 1000000, in.Profile.File}
 	if in.History {
 		if err := t.rollback(); err != nil {
 			return nil, err
@@ -59,6 +60,9 @@ func (t *transition) manifests(in input.Inputs) error {
 				}
 			}
 			continue
+		}
+		if err := t.sameNode(w, template, in.Profile.NodeLabelSets); err != nil {
+			return err
 		}
 		prev := t.old.Inventory.Templates[w.ID()]
 		if prev == nil || prev.Hook.Events != "" {
@@ -92,6 +96,9 @@ func (t *transition) add(subject model.Subject, assertion, requirement string, f
 	}
 	t.seen[c.Key] = true
 	origin := t.old.Manifests + " -> " + t.next.Manifests
+	if assertion == SameNodeAssertion {
+		origin += " + " + t.profileFile + "#nodeLabelSets"
+	}
 	prefix := "transition/" + subject.String() + "#" + assertion + "[" + requirement + "]."
 	var facts []model.Fact
 	for name, value := range fields {

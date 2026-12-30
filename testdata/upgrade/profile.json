@@ -1,0 +1,29 @@
+{
+  "apiVersion": "kubepact.dev/v1alpha1",
+  "site": "lab-arm64",
+  "revision": "1",
+  "inventory": "complete",
+  "admissionUnchanged": [
+    "image",
+    "securityContext",
+    "volumes"
+  ],
+  "pools": [
+    {
+      "id": "general",
+      "platform": "linux/arm64",
+      "necessity": "required",
+      "kubelet": "1.37.0",
+      "runtime": "containerd"
+    }
+  ],
+  "nodeLabelSets": [
+    {
+      "control": "enabled",
+      "network": "enabled"
+    },
+    {
+      "control": "enabled"
+    }
+  ]
+}

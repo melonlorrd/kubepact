@@ -161,6 +161,8 @@ The following complete manifest uses a layout and a placeholder digest. A mutabl
 
 The target owner supplies `site.json`. Each pool records the relevant platform and component versions. Site evidence can also describe admission, observed settings, restart plans, collection scope and timestamps.
 
+For `--upgrade`, optional `nodeLabelSets` lists the complete label combinations represented in the pool for the selectors being checked. Supply 1 to 1024 objects with up to 128 string labels each. Omission of a label from an object means it is absent on those nodes. The pool supplies `kubernetes.io/os` and `kubernetes.io/arch`. Conflicting values are invalid. Omit the field when the inventory is incomplete. See the [two-set profile](../../testdata/upgrade/profile.json).
+
 The MVP requires `"inventory": "complete"`. Without it, pools missing from the profile would go unnoticed.
 
 `admissionUnchanged` lists the fields that admission does not change. The recognized values are `image`, `securityContext` and, for [`storage.continuity`](../mvp.md#storage-continuity), `volumes`.

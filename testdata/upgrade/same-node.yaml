@@ -1,0 +1,29 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata: {name: waiter}
+spec:
+  selector: {matchLabels: {app: waiter}}
+  template:
+    metadata: {labels: {app: waiter}}
+    spec:
+      nodeSelector: {control: enabled}
+      initContainers:
+        - name: wait
+          image: ghcr.io/dexidp/dex:v2.44.0
+          env:
+            - name: DEPENDENCY_POD_JSON
+              value: '[{"labels":{"app":"helper"},"requireSameNode":true}]'
+      containers:
+        - {name: main, image: ghcr.io/dexidp/dex:v2.44.0}
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata: {name: helper}
+spec:
+  selector: {matchLabels: {app: helper}}
+  template:
+    metadata: {labels: {app: helper}}
+    spec:
+      nodeSelector: {network: enabled}
+      containers:
+        - {name: helper, image: ghcr.io/dexidp/dex:v2.44.0}

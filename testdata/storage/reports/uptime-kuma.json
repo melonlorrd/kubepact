@@ -1,7 +1,7 @@
 {
   "apiVersion": "kubepact.dev/v1alpha1",
   "run": {
-    "evaluatorID": "kubepact/0.5.1 opa/1.23.3",
+    "evaluatorID": "kubepact/0.6.0 opa/1.23.3",
     "releaseID": "uptime-kuma-4.0.0",
     "baselineID": "uptime-kuma-3.0.0",
     "profileID": "lab-arm64",
