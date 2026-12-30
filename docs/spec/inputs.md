@@ -99,7 +99,7 @@ The optional `release.json` field `blobs` names a directory with raw image manif
 
 ### Image directory
 
-`kubepact check --images` reads the directory for plain files. [`kubepact-images`](../mvp.md#image-collection), which writes it, is planned. It contains `images.json` and `blobs/`.
+[`kubepact-images`](../mvp.md#image-collection) writes the directory, and `kubepact check --images` reads it for plain files. It contains `images.json` and `blobs/`.
 
 ```json
 {

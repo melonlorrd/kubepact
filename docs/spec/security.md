@@ -28,14 +28,14 @@ A digest identifies content. Review unfamiliar packs in a restricted environment
 
 ## Image collection
 
-Planned. [`kubepact-images`](../mvp.md#image-collection) is the only program with network access. The checker does not import its registry code.
+[`kubepact-images`](../mvp.md#image-collection) is the only program with network access. The checker does not import its registry code.
 
 | Boundary | Required controls |
 |---|---|
 | Destinations | The registries that the given files name, the token services that these registries name and the storage hosts to which they redirect. HTTPS only. The standard proxy variables apply. |
 | Sent data | Image names, tags and digests. No other content of the files, and no name of the target. |
-| Identity | Anonymous. Docker configuration, credential helpers and kubeconfig are not read. A token goes only to the registry for which it was requested. |
-| Received data | Untrusted. The [input limits](../testing/performance.md#input-limits) apply before a file is stored, and every digest is verified. Nothing is unpacked or executed. |
+| Identity | Anonymous. Docker configuration, credential helpers and kubeconfig are not read. A token goes only to the registry for which it was requested and never to a redirect target. |
+| Received data | Untrusted. The files of one image are limited to 32 MiB together before they are stored, and every digest is verified. Nothing is unpacked or executed. |
 | Written data | Only the new directory named by `--out`. The rendered files are not copied, because they can contain Secret values. |
 
 An untrusted release decides which hosts are contacted. The operator reviews the image names before the collection runs in a network with internal services.

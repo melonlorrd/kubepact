@@ -34,10 +34,11 @@ var configMediaTypes = []string{
 
 // A nil blobReader means the release has no blobs directory.
 type blobReader struct {
-	dir     string
-	read    func(string) ([]byte, error)
-	images  map[string]Image
-	configs map[string]Image
+	dir        string
+	read       func(string) ([]byte, error)
+	readConfig func(string) ([]byte, error) // nil reads configs with read
+	images     map[string]Image
+	configs    map[string]Image
 }
 
 func openBlobs(root *os.Root, dir string, read func(string) ([]byte, error)) (*blobReader, error) {
@@ -103,9 +104,9 @@ func (b *blobReader) name(digest string) string {
 	return filepath.Join(b.dir, strings.TrimPrefix(digest, "sha256:"))
 }
 
-func (b *blobReader) load(digest string) ([]byte, bool, error) {
+func (b *blobReader) load(digest string, read func(string) ([]byte, error)) ([]byte, bool, error) {
 	name := b.name(digest)
-	data, err := b.read(name)
+	data, err := read(name)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, false, nil
 	}
@@ -122,7 +123,7 @@ func (b *blobReader) image(digest string) (Image, error) {
 	if img, ok := b.images[digest]; ok {
 		return img, nil
 	}
-	data, found, err := b.load(digest)
+	data, found, err := b.load(digest, b.read)
 	if err != nil {
 		return Image{}, err
 	}
@@ -147,7 +148,11 @@ func (b *blobReader) config(digest string) (Image, error) {
 	if img, ok := b.configs[digest]; ok {
 		return img, nil
 	}
-	data, found, err := b.load(digest)
+	read := b.readConfig
+	if read == nil {
+		read = b.read
+	}
+	data, found, err := b.load(digest, read)
 	if err != nil {
 		return Image{}, err
 	}

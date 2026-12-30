@@ -7,7 +7,7 @@ The MVP predicts published upgrade failures from release artifacts, before rollo
 | Command, comparison, reports, `kubelet.nonroot` and `oci.platform` | Implemented |
 | `storage.continuity` | Implemented. See [storage continuity](#storage-continuity). |
 | [Plain files](#plain-files) as input | Implemented. The [trial](background/plain-trial.md) passed. |
-| [Image data](#image-data) for plain files | The checker reads it. The collection program is planned. |
+| [Image data](#image-data) for plain files | Implemented. The [trial](#trial-with-image-data) is planned. |
 | Lab harness | Implemented. One [non-root run](testing/lab.md#recorded-run) and one [storage run](testing/lab.md#recorded-storage-run) recorded. |
 
 ## Reference incident
@@ -50,7 +50,7 @@ The baseline is chart `0.24.1` with `runAsNonRoot: true` in every case. Outcomes
 | `kubelet.nonroot`, `oci.platform` and `storage.continuity` checks | All other checks |
 | Baseline and candidate comparison | Stored reports as baselines |
 | Release directories and [plain files](#plain-files) | Chart rendering and standard input |
-| Planned: [image data](#image-data) from public registries, collected by a separate program | Private registries and network access of the checker |
+| [Image data](#image-data) from public registries, collected by a separate program | Private registries and network access of the checker |
 | Pod, Deployment, StatefulSet, DaemonSet, Job and CronJob | Custom resource interpretation |
 | Regular and init containers | Injected and ephemeral containers |
 | One required Linux pool, amd64 or arm64 | Multiple pools and scheduling |
@@ -77,7 +77,7 @@ kubepact check <candidate-dir|file> --baseline <dir|file> --profile <file> \
 - Exit 3 leaves stdout empty in both formats and prints one error on stderr. A failed run may not know the release or profile identity that a report requires.
 - The candidate and the baseline are each a release directory or a [plain file](#plain-files). `--namespace` and [`--images`](#images-in-the-checker) apply only to plain files.
 - A release directory contains `release.json`, `rendered.yaml`, the index files and optional image blobs. [Inputs](spec/inputs.md#release-manifest) defines the format.
-- Artifact collection happens before the check, outside the checker. The fixtures use a script. The program for [image data](#image-data) is planned.
+- Artifact collection happens before the check, outside the checker. The fixtures use a script. A separate program collects [image data](#image-data) for plain files.
 
 ## Plain files
 
@@ -136,7 +136,7 @@ Unclear report blocks are recorded and do not decide the trial. Results that are
 
 ## Image data
 
-Status: the checker reads image data and accepts [repeated keys](#repeated-keys). The collection and the trial are planned in tasks 30 and 31. A separate program collects the image data that plain files lack. The checker reads the result and stays offline.
+Status: implemented. The [trial](#trial-with-image-data) is planned in task 31. A separate program collects the image data that plain files lack. The checker reads the result and stays offline.
 
 ```sh
 kubepact-images --profile site.json --out images new.yaml old.yaml
@@ -155,13 +155,25 @@ kubepact-images --profile <file> --out <new-dir> <file>...
 - All content is verified against its digest. The digest of a tag is computed from the content that the registry returns.
 - Access is anonymous and uses HTTPS only. The program reads no registry credentials, so a private image stays without data.
 - `--out` names a directory that does not exist. It appears only when it is complete and is readable only by its owner.
-- An image without data is named on stderr with one of the reasons `not found`, `access denied`, `rate limited`, `unreachable`, `unsupported` or `invalid content`. The checker reports it as missing evidence.
+- The files of an image are written only when all of them were received and verified. Otherwise the image has no data, and the checker reports missing evidence.
+- An index without an entry for the platform is data. The checker has results for it.
+- stdout states how many images have data. stderr names each image without data and its reason.
+- Failed requests are not repeated. All requests for one image together can take 2 minutes.
+
+| Reason | Cause |
+|---|---|
+| `not found` | The registry has no such image. |
+| `access denied` | The registry or its token service refuses anonymous access. Docker Hub gives this answer for repositories that do not exist. |
+| `rate limited` | The registry or its token service limits the requests. |
+| `unreachable` | Failed connection, timeout, redirect away from HTTPS or an unexpected HTTP status |
+| `unsupported` | Invalid image reference, digest other than SHA-256, or content that is neither an index nor an image manifest |
+| `invalid content` | Digest mismatch, malformed content or more than 32 MiB for one image |
 
 | Exit code | Meaning |
 |---|---|
 | 0 | Every image has data |
 | 2 | The directory is written, and at least one image has no data |
-| 3 | Invalid option, unreadable input or failed write. No directory is written. |
+| 3 | Invalid option, unreadable input, failed write or interruption. No directory is written. |
 
 ### Images in the checker
 
@@ -564,8 +576,8 @@ The example shows the `kubelet.nonroot` result of the `broken` case for one cont
 | Path | Contents |
 |---|---|
 | `cmd/kubepact` | Flags, streams and exit code |
-| `cmd/kubepact-images` | Planned. Command for [image data](#image-data). |
-| `internal/registry` | Planned. Registry requests, imported only by `cmd/kubepact-images`. |
+| `cmd/kubepact-images` | Command for [image data](#image-data) |
+| `internal/registry` | Registry requests, imported only by `cmd/kubepact-images` |
 | `internal/model` | Fact, subject, key, result and report types |
 | `internal/input` | Release, profile, manifest and index readers |
 | `internal/resolve` | Image platforms, image users, security contexts, storage locations, unassessed images and fact states |
@@ -656,7 +668,7 @@ Tasks 27–31 add [image data](#image-data):
 27. **Image data scope.** Done. Define the collection, the directory, single-image manifests, repeated keys and the trial.
 28. **Repeated keys.** Done. Accept them in rendered YAML and list the [assumption](#repeated-keys). Cover nested objects, objects in lists, repeated blocks and null values. The evaluator version changes.
 29. **Image directory.** Done. Add `--images`, its reader and schema, and [single-image manifests](#single-image-manifests). A plain file with images matches the release directory in every non-root case. Repeat the boundary tests with the option. The evaluator version changes.
-30. **Collection.** Add `kubepact-images`. The tests use a local registry and no public one. They cover every reason, every exit code, a wrong digest, a redirect and an interrupted run.
+30. **Collection.** Done. Add `kubepact-images`. The tests use a local registry and no public one. They cover every reason, every exit code, a wrong digest, a redirect and an interrupted run.
 31. **Trial with image data.** Run the [trial](#trial-with-image-data) and record the result.
 
 Task 8 requires Helm, curl, jq and network access. Tasks 9–13, 17–19, 22, 23, 25, 26 and 28–30 require Go. Task 16 has the requirements of task 8. Tasks 14 and 20 require an Apple silicon Mac, Nix, Go, Helm, jq and network access. They use [vfkit-nix](https://github.com/melonlorrd/vfkit-nix) at a pinned commit. Task 14 runs `lab/run.sh` and task 20 runs `lab/storage.sh`. Tasks 24 and 31 require Go, Helm and network access and run nothing on a cluster.

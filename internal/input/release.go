@@ -155,16 +155,24 @@ func readImages(read func(string) ([]byte, error), root *os.Root, file, blobsDir
 		if sum := sha256.Sum256(raw); "sha256:"+hex.EncodeToString(sum[:]) != img.Digest {
 			return nil, fmt.Errorf("%s: digest does not match images[%d].digest in %s", img.Index, i, file)
 		}
-		idx, err := parseIndex(raw, img.Digest)
+		idx, err := readIndex(raw, img.Digest, blobs, platform, img.Index)
 		if err != nil {
-			return nil, fmt.Errorf("%s: %w", img.Index, err)
-		}
-		if err := blobs.fill(&idx, raw, platform, img.Index); err != nil {
 			return nil, err
 		}
 		indexes[img.Reference] = idx
 	}
 	return indexes, nil
+}
+
+func readIndex(raw []byte, digest string, blobs *blobReader, platform Platform, path string) (Index, error) {
+	idx, err := parseIndex(raw, digest)
+	if err != nil {
+		return Index{}, fmt.Errorf("%s: %w", path, err)
+	}
+	if err := blobs.fill(&idx, raw, platform, path); err != nil {
+		return Index{}, err
+	}
+	return idx, nil
 }
 
 type imagesFile struct {

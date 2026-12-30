@@ -1,0 +1,255 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"syscall"
+	"time"
+	"unicode"
+
+	"github.com/melonlorrd/kubepact/internal/input"
+	"github.com/melonlorrd/kubepact/internal/model"
+	"github.com/melonlorrd/kubepact/internal/registry"
+)
+
+const (
+	usage        = "usage: kubepact-images --profile <file> --out <new-dir> <file>..."
+	imageTimeout = 2 * time.Minute
+)
+
+type options struct {
+	profile, out string
+	files        []string
+}
+
+type usageError struct{ error }
+
+type imageEntry struct {
+	Reference string `json:"reference"`
+	Index     string `json:"index"`
+	Digest    string `json:"digest"`
+}
+
+type imagesFile struct {
+	APIVersion string       `json:"apiVersion"`
+	Images     []imageEntry `json:"images"`
+	Blobs      string       `json:"blobs"`
+}
+
+type outcome struct {
+	total    int
+	failures []string
+}
+
+func main() {
+	os.Exit(execute(os.Args[1:], os.Stdout, os.Stderr, registry.DefaultTransport(), imageTimeout))
+}
+
+func execute(args []string, stdout, stderr io.Writer, transport http.RoundTripper, timeout time.Duration) int {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	return run(ctx, args, stdout, stderr, registry.Client{Transport: transport, Timeout: timeout})
+}
+
+func run(ctx context.Context, args []string, stdout, stderr io.Writer, client registry.Client) (code int) {
+	defer func() {
+		if recover() != nil {
+			fail(stderr, "internal error", false)
+			code = 3
+		}
+	}()
+	res, err := collect(ctx, args, client)
+	if err != nil {
+		var u usageError
+		fail(stderr, err.Error(), errors.As(err, &u))
+		return 3
+	}
+	fmt.Fprintf(stdout, "%d of %d images have data\n", res.total-len(res.failures), res.total)
+	for _, line := range res.failures {
+		fmt.Fprintf(stderr, "kubepact-images: %s\n", line)
+	}
+	if len(res.failures) > 0 {
+		return 2
+	}
+	return 0
+}
+
+func fail(stderr io.Writer, msg string, withUsage bool) {
+	text := "kubepact-images: " + clean(msg) + "\n"
+	if withUsage {
+		text += usage + "\n"
+	}
+	io.WriteString(stderr, text)
+}
+
+func clean(s string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.IsPrint(r) {
+			return r
+		}
+		return unicode.ReplacementChar
+	}, s)
+}
+
+func parse(args []string) (options, error) {
+	var opts options
+	fs := flag.NewFlagSet("kubepact-images", flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	fs.StringVar(&opts.profile, "profile", "", "")
+	fs.StringVar(&opts.out, "out", "", "")
+	rest := args
+	for len(rest) > 0 {
+		if err := fs.Parse(rest); err != nil {
+			return options{}, err
+		}
+		consumed := len(rest) - fs.NArg()
+		if consumed > 0 && rest[consumed-1] == "--" {
+			opts.files = append(opts.files, fs.Args()...)
+			break
+		}
+		if rest = fs.Args(); len(rest) > 0 {
+			opts.files = append(opts.files, rest[0])
+			rest = rest[1:]
+		}
+	}
+	switch {
+	case opts.profile == "":
+		return options{}, errors.New("--profile is required and must not be empty")
+	case opts.out == "":
+		return options{}, errors.New("--out is required and must not be empty")
+	case len(opts.files) == 0:
+		return options{}, errors.New("want at least one file")
+	}
+	opts.out = filepath.Clean(opts.out)
+	return opts, nil
+}
+
+func collect(ctx context.Context, args []string, client registry.Client) (outcome, error) {
+	opts, err := parse(args)
+	if err != nil {
+		return outcome{}, usageError{err}
+	}
+	platform, err := input.ReadPlatform(opts.profile)
+	if err != nil {
+		return outcome{}, err
+	}
+	references, err := input.ImageReferences(opts.files)
+	if err != nil {
+		return outcome{}, err
+	}
+	if _, err := os.Lstat(opts.out); err == nil {
+		return outcome{}, fmt.Errorf("--out: %s already exists", opts.out)
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return outcome{}, err
+	}
+	tmp, err := os.MkdirTemp(filepath.Dir(opts.out), "."+filepath.Base(opts.out)+"-")
+	if err != nil {
+		return outcome{}, err
+	}
+	defer os.RemoveAll(tmp)
+	blobs := filepath.Join(tmp, input.BlobsDirectory)
+	if err := os.Mkdir(blobs, 0o700); err != nil {
+		return outcome{}, err
+	}
+
+	images := []imageEntry{}
+	res := outcome{total: len(references)}
+	for _, text := range references {
+		if ctx.Err() != nil {
+			return outcome{}, errors.New("interrupted")
+		}
+		digest, files, err := collectImage(ctx, client, platform, text)
+		if err != nil {
+			res.failures = append(res.failures, quoteInvalid(text)+": "+reason(err))
+			continue
+		}
+		for name, data := range files {
+			if err := os.WriteFile(filepath.Join(blobs, name), data, 0o600); err != nil {
+				return outcome{}, err
+			}
+		}
+		images = append(images, imageEntry{Reference: text, Index: input.BlobsDirectory + "/" + strings.TrimPrefix(digest, "sha256:"), Digest: digest})
+	}
+	if ctx.Err() != nil {
+		return outcome{}, errors.New("interrupted")
+	}
+	if err := writeImages(filepath.Join(tmp, "images.json"), images); err != nil {
+		return outcome{}, err
+	}
+	if err := os.Rename(tmp, opts.out); err != nil {
+		return outcome{}, err
+	}
+	return res, nil
+}
+
+func writeImages(path string, images []imageEntry) error {
+	var b bytes.Buffer
+	enc := json.NewEncoder(&b)
+	enc.SetEscapeHTML(false)
+	enc.SetIndent("", "  ")
+	if err := enc.Encode(imagesFile{APIVersion: model.APIVersion, Images: images, Blobs: input.BlobsDirectory}); err != nil {
+		return err
+	}
+	return os.WriteFile(path, b.Bytes(), 0o600)
+}
+
+// Returns the files of the image by hex digest, written only if the whole image was read.
+func collectImage(ctx context.Context, client registry.Client, platform input.Platform, text string) (string, map[string][]byte, error) {
+	ref, err := registry.Parse(text)
+	if err != nil {
+		return "", nil, err
+	}
+	session, stop := client.Open(ctx, ref)
+	defer stop()
+	index, digest, err := session.Manifest(ref.Target())
+	if err != nil {
+		return "", nil, err
+	}
+	files := map[string][]byte{strings.TrimPrefix(digest, "sha256:"): index}
+	keep := func(fetch func(string) ([]byte, error)) func(string) ([]byte, error) {
+		return func(d string) ([]byte, error) {
+			data, err := fetch(d)
+			if err == nil {
+				files[strings.TrimPrefix(d, "sha256:")] = data
+			}
+			return data, err
+		}
+	}
+	manifest := func(d string) ([]byte, error) {
+		data, _, err := session.Manifest(d)
+		return data, err
+	}
+	if err := input.WalkImage(index, digest, platform, keep(manifest), keep(session.Blob)); err != nil {
+		return "", nil, err
+	}
+	return digest, files, nil
+}
+
+func reason(err error) string {
+	var r registry.Error
+	switch {
+	case errors.As(err, &r):
+		return string(r)
+	case input.IsUnsupportedContent(err):
+		return string(registry.Unsupported)
+	}
+	return string(registry.InvalidContent)
+}
+
+func quoteInvalid(reference string) string {
+	if _, err := registry.Parse(reference); err != nil {
+		return strconv.Quote(reference)
+	}
+	return reference
+}

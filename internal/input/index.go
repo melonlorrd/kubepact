@@ -36,7 +36,7 @@ func parseIndex(data []byte, digest string) (Index, error) {
 		return Index{}, errors.New("want an object")
 	}
 	if v, _ := m["schemaVersion"].(float64); v != 2 {
-		return Index{}, errors.New("schemaVersion: want 2")
+		return Index{}, unsupportedContent("schemaVersion: want 2")
 	}
 	manifests, hasManifests := m["manifests"].([]any)
 	if m["manifests"] != nil && !hasManifests {
@@ -49,7 +49,7 @@ func parseIndex(data []byte, digest string) (Index, error) {
 	case hasImage:
 		return Index{Digest: digest, SingleImage: true}, nil
 	case !hasManifests:
-		return Index{}, errors.New("neither an image index nor a single-image manifest")
+		return Index{}, unsupportedContent("neither an image index nor a single-image manifest")
 	}
 	idx := Index{Digest: digest, Entries: make([]Entry, 0, len(manifests))}
 	for i, raw := range manifests {
@@ -91,3 +91,7 @@ func parseEntry(raw any) (Entry, error) {
 	}
 	return Entry{Platform: &Platform{OS: fields[0], Architecture: fields[1], Variant: fields[2]}, Digest: digest}, nil
 }
+
+type unsupportedContent string
+
+func (e unsupportedContent) Error() string { return string(e) }

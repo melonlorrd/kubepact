@@ -41,8 +41,7 @@ func ReadWithOptions(candidatePath, baselinePath, profilePath string, opts Optio
 	if err != nil {
 		return Inputs{}, err
 	}
-	os, arch, _ := strings.Cut(profile.Pool.Platform, "/")
-	platform := Platform{OS: os, Architecture: arch}
+	platform := poolPlatform(profile)
 	objects := 0
 	var plain []*Release
 	read := func(path string) (*Release, error) {
@@ -85,6 +84,11 @@ func ReadWithOptions(candidatePath, baselinePath, profilePath string, opts Optio
 		}
 	}
 	return Inputs{Profile: profile, Candidate: *candidate, Baseline: baseline}, nil
+}
+
+func poolPlatform(p Profile) Platform {
+	os, arch, _ := strings.Cut(p.Pool.Platform, "/")
+	return Platform{OS: os, Architecture: arch}
 }
 
 func isPlainFile(path string) bool {
