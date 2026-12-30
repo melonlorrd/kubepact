@@ -12,24 +12,24 @@ else := ["unknown", "SERVICE_TRANSITION_GAP"] if mixed_gap
 else := ["pass", "SERVICE_COMPATIBLE"]
 
 earlier if {
- f.phase == "pre-upgrade"
- f.resourceWeight < f.jobWeight
+	f.phase == "pre-upgrade"
+	f.resourceWeight < f.jobWeight
 }
 
 earlier if {
- f.phase == "pre-upgrade"
- f.resourceWeight == f.jobWeight
- f.nameOrder < 0
+	f.phase == "pre-upgrade"
+	f.resourceWeight == f.jobWeight
+	f.nameOrder < 0
 }
 
 dependency := ["pass", "HOOK_READY"] if {
- earlier
- f.hasKey
+	earlier
+	f.hasKey
 }
 else := ["unknown", "HOOK_UNRESOLVED"] if {
- f.phase == "pre-upgrade"
- f.resourceWeight == f.jobWeight
- f.nameOrder == 0
+	f.phase == "pre-upgrade"
+	f.resourceWeight == f.jobWeight
+	f.nameOrder == 0
 }
 else := ["fail", "HOOK_TOO_LATE"] if earlier
 else := ["pass", "HOOK_READY"] if f.baseline == "available"
@@ -43,8 +43,12 @@ else := ["fail", "SELECTOR_IMMUTABLE"]
 
 refresh := ["unknown", "CONFIG_UNRESOLVED"] if f.available == false
 else := ["unknown", "CONFIG_STALE"] if {
- f.changed
- f.templateChanged == false
+	f.changed
+	f.templateChanged == false
+}
+else := ["unknown", "CONFIG_STALE"] if {
+	f.changed
+	f.automatic == false
 }
 else := ["pass", "CONFIG_REFRESHED"]
 

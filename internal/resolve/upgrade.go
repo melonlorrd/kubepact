@@ -161,7 +161,7 @@ func (t *transition) configs(template *input.Template) error {
 			old, existed := t.old.Inventory.Objects[ref.Resource]
 			next, declared := t.next.Inventory.Objects[ref.Resource]
 			available := existed && declared && old.Hook.Events == "" && next.Hook.Events == "" && (ref.Key == "" || old.Keys[ref.Key] && next.Keys[ref.Key])
-			if err := t.add(subject, ConfigAssertion, ref.String(), map[string]any{"available": available, "changed": next.Changed[ref.Key], "templateChanged": template.Changed}); err != nil {
+			if err := t.add(subject, ConfigAssertion, ref.String(), map[string]any{"available": available, "changed": next.Changed[ref.Key], "templateChanged": template.Changed, "automatic": template.AutomaticRefresh}); err != nil {
 				return err
 			}
 		}

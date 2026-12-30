@@ -13,23 +13,73 @@ import (
 var upgradeRego string
 
 var upgradeRules = map[string][]outcome{
-	resolve.ServiceAssertion:  {{model.VerdictPass, model.ReasonServiceCompatible}, {model.VerdictUnknown, model.ReasonServiceTransitionGap}, {model.VerdictUnknown, model.ReasonServiceUnresolved}, {model.VerdictFail, model.ReasonServiceBackendLost}},
-	resolve.HookAssertion:     {{model.VerdictPass, model.ReasonHookReady}, {model.VerdictFail, model.ReasonHookTooLate}, {model.VerdictUnknown, model.ReasonHookUnresolved}},
-	resolve.SelectorAssertion: {{model.VerdictPass, model.ReasonSelectorStable}, {model.VerdictFail, model.ReasonSelectorImmutable}, {model.VerdictUnknown, model.ReasonSelectorUnresolved}},
-	resolve.RollbackAssertion: {{model.VerdictPass, model.ReasonRollbackDigestMatch}, {model.VerdictFail, model.ReasonRollbackDigestChanged}, {model.VerdictUnknown, model.ReasonRollbackUnresolved}},
-	resolve.DataAssertion:     {{model.VerdictPass, model.ReasonDataPathCovered}, {model.VerdictUnknown, model.ReasonDataPathMoved}, {model.VerdictUnknown, model.ReasonDataPathUncovered}, {model.VerdictUnknown, model.ReasonDataPathMasked}, {model.VerdictUnknown, model.ReasonDataPathUnresolved}},
-	resolve.ConfigAssertion:   {{model.VerdictPass, model.ReasonConfigRefreshed}, {model.VerdictUnknown, model.ReasonConfigStale}, {model.VerdictUnknown, model.ReasonConfigUnresolved}},
+	resolve.ServiceAssertion: {
+		{model.VerdictPass, model.ReasonServiceCompatible},
+		{model.VerdictUnknown, model.ReasonServiceTransitionGap},
+		{model.VerdictUnknown, model.ReasonServiceUnresolved},
+		{model.VerdictFail, model.ReasonServiceBackendLost},
+	},
+	resolve.HookAssertion: {
+		{model.VerdictPass, model.ReasonHookReady},
+		{model.VerdictFail, model.ReasonHookTooLate},
+		{model.VerdictUnknown, model.ReasonHookUnresolved},
+	},
+	resolve.SelectorAssertion: {
+		{model.VerdictPass, model.ReasonSelectorStable},
+		{model.VerdictFail, model.ReasonSelectorImmutable},
+		{model.VerdictUnknown, model.ReasonSelectorUnresolved},
+	},
+	resolve.RollbackAssertion: {
+		{model.VerdictPass, model.ReasonRollbackDigestMatch},
+		{model.VerdictFail, model.ReasonRollbackDigestChanged},
+		{model.VerdictUnknown, model.ReasonRollbackUnresolved},
+	},
+	resolve.DataAssertion: {
+		{model.VerdictPass, model.ReasonDataPathCovered},
+		{model.VerdictUnknown, model.ReasonDataPathMoved},
+		{model.VerdictUnknown, model.ReasonDataPathUncovered},
+		{model.VerdictUnknown, model.ReasonDataPathMasked},
+		{model.VerdictUnknown, model.ReasonDataPathUnresolved},
+	},
+	resolve.ConfigAssertion: {{model.VerdictPass, model.ReasonConfigRefreshed},
+		{model.VerdictUnknown, model.ReasonConfigStale},
+		{model.VerdictUnknown, model.ReasonConfigUnresolved},
+	},
 }
 
 var upgradeSpec = spec{assertion: "upgrade", file: "upgrade.rego", source: upgradeRego, query: "data.kubepact.upgrade.decision", builtins: []string{"eq", "equal", "neq", "lt"}, input: upgradeInput}
 
+var upgradeFields = map[string]map[string]string{
+	resolve.ServiceAssertion: {
+		"oldServiceOldPods": model.TypeString, "oldServiceNewPods": model.TypeString,
+		"newServiceOldPods": model.TypeString, "newServiceNewPods": model.TypeString,
+		"oldTarget": model.TypeString, "newTarget": model.TypeString,
+	},
+	resolve.HookAssertion: {
+		"baseline": model.TypeString, "phase": model.TypeString, "jobWeight": model.TypeInteger,
+		"resourceWeight": model.TypeInteger, "nameOrder": model.TypeInteger, "hasKey": model.TypeBoolean,
+	},
+	resolve.SelectorAssertion: {"available": model.TypeBoolean, "equal": model.TypeBoolean},
+	resolve.ConfigAssertion:   {"available": model.TypeBoolean, "changed": model.TypeBoolean, "templateChanged": model.TypeBoolean, "automatic": model.TypeBoolean},
+	resolve.DataAssertion: {
+		"available": model.TypeBoolean, "oldIndex": model.TypeString, "newIndex": model.TypeString,
+		"previous": model.TypeString, "directory": model.TypeString, "claim": model.TypeString,
+		"nestedVolume": model.TypeBoolean, "covered": model.TypeBoolean, "changed": model.TypeBoolean,
+	},
+	resolve.RollbackAssertion: {"historical": model.TypeString, "current": model.TypeString, "platformConfig": model.TypeBoolean, "platform": model.TypeString},
+}
+
 func upgradeInput(c resolve.Container) (map[string]any, error) {
 	prefix := "transition/" + c.Key.Subject.String() + "#" + c.Key.Assertion + "[" + c.Key.Requirement + "]."
+	expected, ok := upgradeFields[c.Key.Assertion]
+	if !ok || len(c.Evidence) != len(expected) {
+		return nil, fmt.Errorf("incomplete evidence for %s", c.Key.Assertion)
+	}
 	fields := map[string]any{}
 	var refs []string
 	for _, f := range c.Evidence {
 		name, ok := strings.CutPrefix(f.ID(), prefix)
-		if !ok || name == "" || fields[name] != nil || f.State() != model.StateKnown {
+		if !ok || expected[name] != f.Type() || fields[name] != nil || f.State() != model.StateKnown {
 			return nil, fmt.Errorf("invalid transition evidence %s", f.ID())
 		}
 		refs = append(refs, f.ID())

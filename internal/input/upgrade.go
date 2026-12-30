@@ -26,13 +26,14 @@ type Service struct {
 }
 
 type Template struct {
-	OverridesPGData map[model.Subject]bool
-	Labels          map[string]string
-	Ports           map[string]bool
-	Selector        map[string]any
-	Changed         bool
-	Hook            Hook
-	References      map[model.Subject][]Reference
+	AutomaticRefresh bool
+	OverridesPGData  map[model.Subject]bool
+	Labels           map[string]string
+	Ports            map[string]bool
+	Selector         map[string]any
+	Changed          bool
+	Hook             Hook
+	References       map[model.Subject][]Reference
 }
 
 type Hook struct {
@@ -56,7 +57,10 @@ func newInventory(enabled bool) *Inventory {
 	if !enabled {
 		return nil
 	}
-	return &Inventory{Services: map[string]Service{}, Objects: map[string]Dependency{}, Templates: map[string]*Template{}, rawTemplates: map[string]any{}, rawMaps: map[string]map[string]any{}}
+	return &Inventory{
+		Services: map[string]Service{}, Objects: map[string]Dependency{}, Templates: map[string]*Template{},
+		rawTemplates: map[string]any{}, rawMaps: map[string]map[string]any{},
+	}
 }
 
 func (h Hook) Has(event string) bool {
@@ -173,6 +177,10 @@ func (inv *Inventory) workload(v, spec any, w Workload, h Hook) {
 	t := &Template{OverridesPGData: map[model.Subject]bool{}, Hook: h, Labels: labels(nested(template, "metadata", "labels")), Ports: map[string]bool{}, References: map[model.Subject][]Reference{}}
 	if w.Kind == "Deployment" && textAt(v, "apiVersion") == "apps/v1" {
 		t.Selector, _ = nested(v, "spec", "selector").(map[string]any)
+	}
+	t.AutomaticRefresh = nested(v, "spec", "paused") != true && textAt(v, "spec", "updateStrategy", "type") != "OnDelete"
+	if n, ok := nested(v, "spec", "updateStrategy", "rollingUpdate", "partition").(int); ok && n > 0 {
+		t.AutomaticRefresh = false
 	}
 	inv.Templates[w.ID()] = t
 	inv.rawTemplates[w.ID()] = template

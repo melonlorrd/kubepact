@@ -123,7 +123,8 @@ func TestUpgradeRefresh(t *testing.T) {
 	doc := strings.Replace(readExample(t, "old"), "          ports:", "          envFrom: [{configMapRef: {name: settings}}]\n          ports:", 1)
 	old := doc + "---" + strings.Split(readExample(t, "hook"), "---")[1]
 	next := strings.Replace(old, "mode: update", "mode: PRIVATE_VALUE", 1)
-	for candidate, want := range map[string]string{old: "CONFIG_REFRESHED", next: "CONFIG_STALE", doc: "CONFIG_UNRESOLVED", strings.Replace(next, "8080", "9090", 1): "CONFIG_REFRESHED"} {
+	paused := strings.Replace(strings.Replace(next, "8080", "9090", 1), "  template:", "  paused: true\n  template:", 1)
+	for candidate, want := range map[string]string{paused: "CONFIG_STALE", old: "CONFIG_REFRESHED", next: "CONFIG_STALE", doc: "CONFIG_UNRESOLVED", strings.Replace(next, "8080", "9090", 1): "CONFIG_REFRESHED"} {
 		_, out := exampleCheck(t, old, candidate)
 		if !strings.Contains(out, want) {
 			t.Fatal(want)
