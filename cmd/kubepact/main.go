@@ -21,14 +21,14 @@ import (
 )
 
 const (
-	usage   = "usage: kubepact check <candidate-dir|file> --profile <file> [--baseline <dir|file>] [--namespace <name>] [--format terminal|json] [--as-of <UTC time>] [--strict]"
+	usage   = "usage: kubepact check <candidate-dir|file> --profile <file> [--baseline <dir|file>] [--namespace <name>] [--images <dir>] [--format terminal|json] [--as-of <UTC time>] [--strict]"
 	timeout = 60 * time.Second
 )
 
 type options struct {
-	candidate, baseline, profile, format, namespace string
-	asOf                                            time.Time
-	strict                                          bool
+	candidate, baseline, profile, format, namespace, images string
+	asOf                                                    time.Time
+	strict                                                  bool
 }
 
 type usageError struct{ error }
@@ -76,7 +76,7 @@ func check(args []string, now func() time.Time) (output, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 
-	in, err := input.ReadWithNamespace(opts.candidate, opts.baseline, opts.profile, opts.namespace)
+	in, err := input.ReadWithOptions(opts.candidate, opts.baseline, opts.profile, input.Options{Namespace: opts.namespace, Images: opts.images})
 	if err != nil {
 		return output{}, err
 	}
@@ -136,6 +136,7 @@ func parse(args []string, now func() time.Time) (options, error) {
 	fs.StringVar(&opts.baseline, "baseline", "", "")
 	fs.StringVar(&opts.profile, "profile", "", "")
 	fs.StringVar(&opts.namespace, "namespace", "", "")
+	fs.StringVar(&opts.images, "images", "", "")
 	fs.StringVar(&opts.format, "format", "terminal", "")
 	fs.StringVar(&asOf, "as-of", "", "")
 	fs.BoolVar(&opts.strict, "strict", false, "")
@@ -170,6 +171,8 @@ func parse(args []string, now func() time.Time) (options, error) {
 		return options{}, errors.New("--baseline must not be empty")
 	case set["namespace"] && opts.namespace == "":
 		return options{}, errors.New("--namespace must not be empty")
+	case set["images"] && opts.images == "":
+		return options{}, errors.New("--images must not be empty")
 	case opts.format != "terminal" && opts.format != "json":
 		return options{}, fmt.Errorf("unknown format %q, want terminal or json", opts.format)
 	}

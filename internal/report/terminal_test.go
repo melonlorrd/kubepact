@@ -133,7 +133,7 @@ func TestLabelsWithBaseline(t *testing.T) {
 	out := render(t, r, res, base)
 	for _, want := range []string{
 		"FAIL   oci.platform   ns/Deployment/a/app/c\n       pass → fail    pool=general   PLATFORM_MISSING\n",
-		"WARN   oci.platform   ns/Deployment/b/app/c\n       unknown → unknown pool=general   INDEX_UNSUPPORTED\n",
+		"WARN   oci.platform   ns/Deployment/b/app/c\n       unknown → unknown pool=general   PLATFORM_AMBIGUOUS\n",
 		"PASS   oci.platform   ns/Deployment/c/app/c\n       fail → pass    pool=general   PLATFORM_MATCH\n",
 		"SKIP   oci.platform   ns/Deployment/d/app/c\n       pass → inapplicable pool=general   HELM_TEST_HOOK\n",
 		"GONE   oci.platform   ns/Deployment/e/app/c\n       pass → absent  pool=general   PLATFORM_MATCH\n",
@@ -210,7 +210,7 @@ func TestWithoutBaseline(t *testing.T) {
 	}
 	for _, want := range []string{
 		"FAIL   oci.platform   ns/Deployment/a/app/c\n       fail           pool=general   PLATFORM_MISSING\n",
-		"WARN   oci.platform   ns/Deployment/b/app/c\n       unknown        pool=general   INDEX_UNSUPPORTED\n",
+		"WARN   oci.platform   ns/Deployment/b/app/c\n       unknown        pool=general   PLATFORM_AMBIGUOUS\n",
 		"Release        2.0.0\n",
 	} {
 		if !strings.Contains(out, want) {
@@ -366,6 +366,10 @@ func missingIndex(name string) *model.Result {
 	return indexResult(name, model.OutcomeUnknown, model.ReasonIndexMissing)
 }
 
+func unsupportedIndex(name string) *model.Result {
+	return indexResult(name, model.OutcomeUnknown, model.ReasonIndexUnsupported)
+}
+
 func renderIndexCases(t *testing.T, withBaseline bool, cases []indexCase) string {
 	t.Helper()
 	var res resolve.Resolution
@@ -392,7 +396,7 @@ func renderIndexCases(t *testing.T, withBaseline bool, cases []indexCase) string
 }
 
 func TestMissingIndexBlocksAreOmitted(t *testing.T) {
-	other := model.ReasonIndexUnsupported
+	other := model.ReasonPlatformAmbiguous
 	withBaseline := []indexCase{
 		{"both", missingIndex("both"), missingIndex("both"), true, false},
 		{"new", nil, missingIndex("new"), true, false},
@@ -407,10 +411,19 @@ func TestMissingIndexBlocksAreOmitted(t *testing.T) {
 		{"missingToBlocked", missingIndex("missingToBlocked"), indexResult("missingToBlocked", model.OutcomeBlocked, model.ReasonIndexMissing), false, false},
 		{"blockedToMissing", indexResult("blockedToMissing", model.OutcomeBlocked, model.ReasonIndexMissing), missingIndex("blockedToMissing"), false, false},
 		{"unchangedPass", indexResult("unchangedPass", model.OutcomePass, model.ReasonPlatformMatch), indexResult("unchangedPass", model.OutcomePass, model.ReasonPlatformMatch), false, true},
+		{"unsupportedBoth", unsupportedIndex("unsupportedBoth"), unsupportedIndex("unsupportedBoth"), true, false},
+		{"unsupportedNew", nil, unsupportedIndex("unsupportedNew"), true, false},
+		{"missingToUnsupported", missingIndex("missingToUnsupported"), unsupportedIndex("missingToUnsupported"), true, false},
+		{"unsupportedToMissing", unsupportedIndex("unsupportedToMissing"), missingIndex("unsupportedToMissing"), true, false},
+		{"unsupportedToOther", unsupportedIndex("unsupportedToOther"), indexResult("unsupportedToOther", model.OutcomeUnknown, other), false, false},
+		{"otherToUnsupported", indexResult("otherToUnsupported", model.OutcomeUnknown, other), unsupportedIndex("otherToUnsupported"), false, false},
+		{"unsupportedToPass", unsupportedIndex("unsupportedToPass"), indexResult("unsupportedToPass", model.OutcomePass, model.ReasonPlatformMatch), false, false},
+		{"passToUnsupported", indexResult("passToUnsupported", model.OutcomePass, model.ReasonPlatformMatch), unsupportedIndex("passToUnsupported"), false, false},
+		{"unsupportedToBlocked", unsupportedIndex("unsupportedToBlocked"), indexResult("unsupportedToBlocked", model.OutcomeBlocked, model.ReasonIndexMissing), false, false},
 	}
 	out := renderIndexCases(t, true, withBaseline)
 	assertOmitted(t, out, withBaseline)
-	if !strings.Contains(out, "\n\nMissing evidence\n  oci.platform   2 results unknown, no image index\n\nAssumptions") {
+	if !strings.Contains(out, "\n\nMissing evidence\n  oci.platform   6 results unknown, no image index\n\nAssumptions") {
 		t.Errorf("section:\n%s", out)
 	}
 
@@ -419,10 +432,11 @@ func TestMissingIndexBlocksAreOmitted(t *testing.T) {
 		{"other", nil, indexResult("other", model.OutcomeUnknown, other), false, false},
 		{"blocked", nil, indexResult("blocked", model.OutcomeBlocked, model.ReasonIndexMissing), false, true},
 		{"fail", nil, indexResult("fail", model.OutcomeFail, model.ReasonPlatformMissing), false, false},
+		{"unsupported", nil, unsupportedIndex("unsupported"), true, false},
 	}
 	out = renderIndexCases(t, false, withoutBaseline)
 	assertOmitted(t, out, withoutBaseline)
-	if !strings.Contains(out, "\n\nMissing evidence\n  oci.platform   1 result unknown, no image index\n\nAssumptions") {
+	if !strings.Contains(out, "\n\nMissing evidence\n  oci.platform   2 results unknown, no image index\n\nAssumptions") {
 		t.Errorf("section:\n%s", out)
 	}
 }

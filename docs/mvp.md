@@ -7,7 +7,7 @@ The MVP predicts published upgrade failures from release artifacts, before rollo
 | Command, comparison, reports, `kubelet.nonroot` and `oci.platform` | Implemented |
 | `storage.continuity` | Implemented. See [storage continuity](#storage-continuity). |
 | [Plain files](#plain-files) as input | Implemented. The [trial](background/plain-trial.md) passed. |
-| [Image data](#image-data) for plain files | Planned |
+| [Image data](#image-data) for plain files | The checker reads it. The collection program is planned. |
 | Lab harness | Implemented. One [non-root run](testing/lab.md#recorded-run) and one [storage run](testing/lab.md#recorded-storage-run) recorded. |
 
 ## Reference incident
@@ -68,14 +68,14 @@ A `kubelet.nonroot` pass means that the kubelet non-root check accepts the conta
 
 ```sh
 kubepact check <candidate-dir|file> --baseline <dir|file> --profile <file> \
-  [--namespace <name>] [--format terminal|json] [--as-of <UTC time>] [--strict]
+  [--namespace <name>] [--images <dir>] [--format terminal|json] [--as-of <UTC time>] [--strict]
 ```
 
 - `--profile` is required. `--baseline` is optional. Without it, the report contains no changes.
 - An unsupported option or value exits 3. An empty `--baseline` value is unsupported, so an unset CI variable cannot silently disable the comparison.
 - `--as-of` takes an RFC 3339 time ending in `Z`. The default is the start time in whole seconds.
 - Exit 3 leaves stdout empty in both formats and prints one error on stderr. A failed run may not know the release or profile identity that a report requires.
-- The candidate and the baseline are each a release directory or a [plain file](#plain-files). `--namespace` applies only to plain files.
+- The candidate and the baseline are each a release directory or a [plain file](#plain-files). `--namespace` and [`--images`](#images-in-the-checker) apply only to plain files.
 - A release directory contains `release.json`, `rendered.yaml`, the index files and optional image blobs. [Inputs](spec/inputs.md#release-manifest) defines the format.
 - Artifact collection happens before the check, outside the checker. The fixtures use a script. The program for [image data](#image-data) is planned.
 
@@ -87,7 +87,7 @@ The candidate and the baseline can each be one YAML file with rendered objects i
 kubepact check new.yaml --baseline old.yaml --namespace apps --profile site.json
 ```
 
-- A plain file supplies no image evidence. The planned option [`--images`](#images-in-the-checker) adds it. A file and a release directory can be combined.
+- A plain file supplies no image evidence. The option [`--images`](#images-in-the-checker) adds it. A file and a release directory can be combined.
 - The release ID and the origin of its facts use the base name of the file. The report contains no hash of the file, because the file can contain Secret values.
 - `--namespace` applies to workloads of plain files that set no namespace. It corresponds to `namespace` in `release.json`. Without the option, such a workload exits 3 with an error that names the option.
 - `--namespace` takes a valid Kubernetes namespace name. Any other value, an empty value and the option without a plain file exit 3.
@@ -102,7 +102,7 @@ kubepact check new.yaml --baseline old.yaml --namespace apps --profile site.json
 | `kubelet.nonroot` | The same as with image evidence when rows 1–8 of the [decision table](#decision-table) decide, for example through `runAsUser`. Otherwise unknown with `IMAGE_CONFIG_MISSING`. |
 | `oci.platform` | Unknown with `INDEX_MISSING`, unless an earlier row of its [decision table](spec/checks.md#platform-decision-table) applies |
 
-Strict mode never returns 0 for a plain file, because required evidence is missing.
+Strict mode never returns 0 for a plain file without image evidence, because required evidence is missing.
 
 ### Missing indexes in the terminal report
 
@@ -113,7 +113,7 @@ Missing evidence
   oci.platform   5 results unknown, no image index
 ```
 
-- An `oci.platform` block is omitted when its result is unknown with `INDEX_MISSING` in every release that contains the container.
+- An `oci.platform` block is omitted when its result is unknown with `INDEX_MISSING` or `INDEX_UNSUPPORTED` in every release that contains the container.
 - The block remains when one of the two releases has any other result, so lost coverage stays visible.
 - The number counts the omitted results of the candidate. The line is absent when there are none.
 - The rule also applies to release directories. Counts, exit codes and the JSON report do not change.
@@ -136,7 +136,7 @@ Unclear report blocks are recorded and do not decide the trial. Results that are
 
 ## Image data
 
-Status: planned in tasks 29–31. [Repeated keys](#repeated-keys) are implemented. A separate program collects the image data that plain files lack. The checker reads the result and stays offline.
+Status: the checker reads image data and accepts [repeated keys](#repeated-keys). The collection and the trial are planned in tasks 30 and 31. A separate program collects the image data that plain files lack. The checker reads the result and stays offline.
 
 ```sh
 kubepact-images --profile site.json --out images new.yaml old.yaml
@@ -177,6 +177,7 @@ Some references lead to a single manifest and not to an index. On 2026-12-30 thi
 
 - `kubelet.nonroot` uses the config of the manifest in rows 9 and 11–14 of the [decision table](#decision-table). For a manifest that is referenced directly, containerd [does not compare platforms](https://github.com/containerd/containerd/blob/v2.1.0/core/images/image.go#L153).
 - `oci.platform` stays unknown with `INDEX_UNSUPPORTED`.
+- An unsupported media type of the config gives `IMAGE_UNSELECTED`, as for a manifest inside an index.
 - The [line for missing indexes](#missing-indexes-in-the-terminal-report) also covers `INDEX_UNSUPPORTED`.
 - The same rules apply to release directories.
 
@@ -231,7 +232,7 @@ Rows for `kubelet.nonroot` are evaluated in order for each container. The first 
 - The image user is the part of `config.User` before the first colon. It is a name when it does not parse as a 64-bit integer. The group is ignored.
 - `runAsNonRoot` that is not a boolean, or `runAsUser` that is not an integer from 0 to 2147483647, is a tool error.
 - An index entry matches when its OS and architecture equal the pool and its variant is absent or the default of the [platform check](spec/checks.md#platform-decision-table).
-- Row 10 covers an index without a match, several matching entries with different digests, an entry without a platform, an entry with another variant of the pool architecture, a supplied single-image manifest and a matching entry that is not an image manifest.
+- Row 10 covers an index without a match, several matching entries with different digests, an entry without a platform, an entry with another variant of the pool architecture and a matching entry that is not an image manifest. It also covers a manifest whose config has an unsupported media type. A [single-image manifest](#single-image-manifests) needs no selection.
 - Go resolves rows 1–5 and 8–10. Rego decides rows 6, 7 and 11–14.
 
 The rows follow the [kubelet check](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kuberuntime/security_context_others.go) and the [containerd image status](https://github.com/containerd/containerd/blob/v2.1.0/internal/cri/server/images/image_status.go). The kubelet treats an image without a user as root.
@@ -654,7 +655,7 @@ Tasks 27–31 add [image data](#image-data):
 
 27. **Image data scope.** Done. Define the collection, the directory, single-image manifests, repeated keys and the trial.
 28. **Repeated keys.** Done. Accept them in rendered YAML and list the [assumption](#repeated-keys). Cover nested objects, objects in lists, repeated blocks and null values. The evaluator version changes.
-29. **Image directory.** Add `--images`, its reader and schema, and [single-image manifests](#single-image-manifests). A plain file with images matches the release directory in every non-root case. Repeat the boundary tests with the option. The evaluator version changes.
+29. **Image directory.** Done. Add `--images`, its reader and schema, and [single-image manifests](#single-image-manifests). A plain file with images matches the release directory in every non-root case. Repeat the boundary tests with the option. The evaluator version changes.
 30. **Collection.** Add `kubepact-images`. The tests use a local registry and no public one. They cover every reason, every exit code, a wrong digest, a redirect and an interrupted run.
 31. **Trial with image data.** Run the [trial](#trial-with-image-data) and record the result.
 

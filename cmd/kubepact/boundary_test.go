@@ -60,6 +60,9 @@ func TestMain(m *testing.M) {
 	}
 	code := m.Run()
 	os.RemoveAll(dir)
+	if boundaryImages.root != "" {
+		os.RemoveAll(boundaryImages.root)
+	}
 	os.Exit(code)
 }
 
@@ -175,6 +178,9 @@ func caseArgs(dir string, c testCase, format string, strict, baseline bool) []st
 	if c.PlainNamespace != "" {
 		args = append(args, "--namespace", c.PlainNamespace)
 	}
+	if c.Images != "" {
+		args = append(args, "--images", c.Images)
+	}
 	if baseline {
 		args = append(args, "--baseline", base)
 	}
@@ -182,6 +188,28 @@ func caseArgs(dir string, c testCase, format string, strict, baseline bool) []st
 		args = append(args, "--strict")
 	}
 	return args
+}
+
+var boundaryImages struct {
+	once sync.Once
+	root string
+}
+
+// One image directory for each case, created once and shared by all boundary runs.
+func boundaryImageDirectory(t *testing.T, c testCase) string {
+	t.Helper()
+	boundaryImages.once.Do(func() {
+		root, err := os.MkdirTemp("", "kubepact-images")
+		if err != nil {
+			t.Fatal(err)
+		}
+		boundaryImages.root = root
+	})
+	dest := filepath.Join(boundaryImages.root, c.Set+"-"+c.Name)
+	if _, err := os.Stat(dest); err != nil {
+		buildImageDirectory(t, dest, fixtures+c.Set+"/"+c.Candidate, fixtures+c.Set+"/"+c.Baseline)
+	}
+	return dest
 }
 
 func boundaryCases(t *testing.T) []testCase {
@@ -195,6 +223,9 @@ func boundaryCases(t *testing.T) []testCase {
 	for _, c := range slices.Clone(out) {
 		c.Name += " plain"
 		c.PlainNamespace = map[string]string{"nonroot": "dex", "storage": "apps"}[c.Set]
+		out = append(out, c)
+		c.Name = strings.TrimSuffix(c.Name, " plain") + " images"
+		c.Images = boundaryImageDirectory(t, c)
 		out = append(out, c)
 	}
 	return out
@@ -237,7 +268,7 @@ func reference(t *testing.T, c testCase, format string, strict bool) result {
 		return r
 	}
 	r := execute(t, binary, args, spec{env: minimalEnv(t.TempDir(), t.TempDir()), dir: t.TempDir()})
-	if c.PlainNamespace == "" && r.code != wantCode(c, strict) || r.code == 3 || r.stderr != "" || r.stdout == "" {
+	if (c.PlainNamespace == "" || c.Images != "") && r.code != wantCode(c, strict) || r.code == 3 || r.stderr != "" || r.stdout == "" {
 		t.Fatalf("reference run: exit %d, stdout %d bytes, stderr %q", r.code, len(r.stdout), r.stderr)
 	}
 	references[key] = r
@@ -370,7 +401,7 @@ func TestMarkersAreAbsent(t *testing.T) {
 	eachRun(t, func(t *testing.T, c testCase, format string, strict bool) {
 		for _, baseline := range []bool{true, false} {
 			r := execute(t, binary, caseArgs(fixtures, c, format, strict, baseline), spec{env: minimalEnv(t.TempDir(), t.TempDir()), dir: t.TempDir()})
-			if baseline && c.PlainNamespace == "" && r.code != wantCode(c, strict) || r.code == 3 {
+			if baseline && (c.PlainNamespace == "" || c.Images != "") && r.code != wantCode(c, strict) || r.code == 3 {
 				t.Errorf("baseline %v: exit %d", baseline, r.code)
 			}
 			assertNoMarker(t, r)
@@ -461,11 +492,15 @@ func replaceChain(t *testing.T, dir, config string) {
 	oldConfig, oldManifest, oldIndex := readFile(t, c.config), readFile(t, c.manifest), readFile(t, c.index)
 	manifest := strings.ReplaceAll(oldManifest, sha(oldConfig), sha(config))
 	index := strings.ReplaceAll(oldIndex, sha(oldManifest), sha(manifest))
-	release := readFile(t, filepath.Join(dir, "release.json"))
+	descriptor := filepath.Join(dir, "release.json")
+	if _, err := os.Stat(descriptor); err != nil {
+		descriptor = filepath.Join(dir, "images.json")
+	}
+	release := readFile(t, descriptor)
 	writeFile(t, blobPath(dir, sha(config)), config)
 	writeFile(t, blobPath(dir, sha(manifest)), manifest)
 	writeFile(t, c.index, index)
-	writeFile(t, filepath.Join(dir, "release.json"), strings.ReplaceAll(release, sha(oldIndex), sha(index)))
+	writeFile(t, descriptor, strings.ReplaceAll(release, sha(oldIndex), sha(index)))
 }
 
 func TestMarkersInInputs(t *testing.T) {
@@ -534,32 +569,41 @@ func TestMarkersInInputs(t *testing.T) {
 	}
 	profile := nonrootFixtures + "profiles/arm64.json"
 	for _, tt := range tests {
-		for _, role := range []string{"candidate", "baseline"} {
-			for _, format := range []string{"terminal", "json"} {
-				t.Run(tt.name+"/"+role+"/"+format, func(t *testing.T) {
-					release := cmp.Or(tt.release, "0.25.2-repaired")
-					cand, base := copyRelease(t, nonrootFixtures, release), copyRelease(t, nonrootFixtures, release)
-					if role == "candidate" {
-						tt.mutate(t, cand)
-					} else {
-						tt.mutate(t, base)
-					}
-					args := []string{"check", cand, "--baseline", base, "--profile", profile, "--format", format, "--as-of", fixedAt}
-					r := execute(t, binary, args, spec{env: minimalEnv(t.TempDir(), t.TempDir()), dir: t.TempDir()})
-					assertNoMarker(t, r)
-					if tt.wantErr {
-						if r.code != 3 || r.stdout != "" || strings.Count(r.stderr, "\n") != 1 {
-							t.Errorf("exit %d, stdout %d bytes, stderr %q", r.code, len(r.stdout), r.stderr)
+		for _, form := range []string{"directories", "images"} {
+			for _, role := range []string{"candidate", "baseline"} {
+				for _, format := range []string{"terminal", "json"} {
+					t.Run(tt.name+"/"+form+"/"+role+"/"+format, func(t *testing.T) {
+						release := cmp.Or(tt.release, "0.25.2-repaired")
+						cand, base := copyRelease(t, nonrootFixtures, release), copyRelease(t, nonrootFixtures, release)
+						mutated := cand
+						if role == "baseline" {
+							mutated = base
 						}
-						return
-					}
-					if r.code != tt.wantCode || r.stderr != "" || r.stdout == "" {
-						t.Errorf("exit %d (want %d), stdout %d bytes, stderr %q", r.code, tt.wantCode, len(r.stdout), r.stderr)
-					}
-					if tt.wantOut != "" && (role == "candidate" || tt.release != "") && !strings.Contains(r.stdout, tt.wantOut) {
-						t.Errorf("output lacks %q", tt.wantOut)
-					}
-				})
+						if form == "images" && tt.name == "release.json broken" {
+							t.Skip("the image directory has no release.json")
+						}
+						tt.mutate(t, mutated)
+						args := []string{"check", cand, "--baseline", base, "--profile", profile, "--format", format, "--as-of", fixedAt}
+						if form == "images" {
+							args = []string{"check", plainCopy(t, cand), "--baseline", plainCopy(t, base), "--namespace", "dex",
+								"--images", imageDirectory(t, mutated), "--profile", profile, "--format", format, "--as-of", fixedAt}
+						}
+						r := execute(t, binary, args, spec{env: minimalEnv(t.TempDir(), t.TempDir()), dir: t.TempDir()})
+						assertNoMarker(t, r)
+						if tt.wantErr {
+							if r.code != 3 || r.stdout != "" || strings.Count(r.stderr, "\n") != 1 {
+								t.Errorf("exit %d, stdout %d bytes, stderr %q", r.code, len(r.stdout), r.stderr)
+							}
+							return
+						}
+						if r.code != tt.wantCode || r.stderr != "" || r.stdout == "" {
+							t.Errorf("exit %d (want %d), stdout %d bytes, stderr %q", r.code, tt.wantCode, len(r.stdout), r.stderr)
+						}
+						if tt.wantOut != "" && (role == "candidate" || tt.release != "") && !strings.Contains(r.stdout, tt.wantOut) {
+							t.Errorf("output lacks %q", tt.wantOut)
+						}
+					})
+				}
 			}
 		}
 	}
@@ -676,11 +720,13 @@ func TestNoSideEffects(t *testing.T) {
 			if err := os.CopyFS(inputs, os.DirFS(testdata)); err != nil {
 				t.Fatal(err)
 			}
+			boundaryCases(t)
 			if readOnly {
 				makeReadOnly(t, inputs)
+				makeReadOnly(t, boundaryImages.root)
 			}
 			home, tmp, cache, config, work := t.TempDir(), t.TempDir(), t.TempDir(), t.TempDir(), t.TempDir()
-			dirs := []string{inputs, home, tmp, cache, config, work}
+			dirs := []string{inputs, boundaryImages.root, home, tmp, cache, config, work}
 			before := snapshot(t, dirs...)
 			env := minimalEnv(home, tmp, "XDG_CACHE_HOME="+cache, "XDG_CONFIG_HOME="+config)
 			eachRun(t, func(t *testing.T, c testCase, format string, strict bool) {

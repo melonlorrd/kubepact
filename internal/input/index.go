@@ -10,6 +10,7 @@ import (
 type Index struct {
 	Digest      string
 	SingleImage bool
+	Image       Image
 	Entries     []Entry
 }
 

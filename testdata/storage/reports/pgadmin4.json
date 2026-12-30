@@ -1,7 +1,7 @@
 {
   "apiVersion": "kubepact.dev/v1alpha1",
   "run": {
-    "evaluatorID": "kubepact/0.3.2 opa/1.23.3",
+    "evaluatorID": "kubepact/0.4.0 opa/1.23.3",
     "releaseID": "pgadmin4-1.72.0",
     "baselineID": "pgadmin4-1.62.0",
     "profileID": "lab-arm64",

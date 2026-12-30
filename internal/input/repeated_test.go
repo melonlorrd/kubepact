@@ -195,7 +195,7 @@ func TestRepeatedKeyFlagPerRelease(t *testing.T) {
 	}
 	for _, tt := range tests {
 		for _, form := range forms {
-			in, err := ReadWithNamespace(form.prepare(t, tt.candidate), form.prepare(t, tt.baseline), armProfile(), form.namespace)
+			in, err := ReadWithOptions(form.prepare(t, tt.candidate), form.prepare(t, tt.baseline), armProfile(), Options{Namespace: form.namespace})
 			if err != nil {
 				t.Fatalf("%s %s: %v", tt.name, form.name, err)
 			}
@@ -209,11 +209,11 @@ func TestRepeatedKeyFlagPerRelease(t *testing.T) {
 func TestRepeatedKeysSameForPlainFileAndDirectory(t *testing.T) {
 	doc := deployment("metadata:\n  name: w\n  annotations:\n    helm.sh/hook: test\n    helm.sh/hook: pre-install\n", "containers:\n- {name: a, image: a:1, image: b:2}\n") +
 		"---\napiVersion: example.io/v1\nkind: Thing\nmetadata: {name: t}\nspec: {image: x:1, image: y:2}\n"
-	dir, err := ReadWithNamespace(newRelease(t, doc, nil), "", armProfile(), "")
+	dir, err := ReadWithOptions(newRelease(t, doc, nil), "", armProfile(), Options{Namespace: ""})
 	if err != nil {
 		t.Fatal(err)
 	}
-	file, err := ReadWithNamespace(plainFile(t, "plain.yaml", doc), "", armProfile(), "ns")
+	file, err := ReadWithOptions(plainFile(t, "plain.yaml", doc), "", armProfile(), Options{Namespace: "ns"})
 	if err != nil {
 		t.Fatal(err)
 	}

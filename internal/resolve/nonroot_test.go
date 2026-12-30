@@ -62,6 +62,10 @@ func imageIndex(es ...input.Entry) *input.Index {
 	return &input.Index{Digest: indexDigest, Entries: es}
 }
 
+func single(img input.Image) *input.Index {
+	return &input.Index{Digest: indexDigest, SingleImage: true, Image: img}
+}
+
 func nrKnown(v bool) factWant { return factWant{state: model.StateKnown, flag: &v, origin: manifest} }
 func uidKnown(v int64) factWant {
 	return factWant{state: model.StateKnown, number: &v, origin: manifest}
@@ -247,10 +251,35 @@ func TestNonrootRows(t *testing.T) {
 				},
 			},
 			{
-				name: "10 single image", mod: enforced, idx: &input.Index{Digest: indexDigest, SingleImage: true},
+				name: "9 single image config missing", mod: enforced, idx: single(input.Image{Status: input.ImageMissing}),
+				want: unknown(model.ReasonImageConfigMissing),
+				evidence: map[string]factWant{
+					nrID: nrKnown(true), uidID: uidAbsent, userID: imageFact(model.StateMissing, "", indexDigest), poolID: poolFact(platform),
+				},
+			},
+			{
+				name: "10 single image unsupported config", mod: enforced, idx: single(input.Image{Status: input.ImageUnsupported}),
 				want: unknown(model.ReasonImageUnselected),
 				evidence: map[string]factWant{
 					nrID: nrKnown(true), uidID: uidAbsent, userID: imageFact(model.StateUnsupported, "", indexDigest), poolID: poolFact(platform),
+				},
+			},
+			{
+				name: "11 single image root user", mod: enforced, idx: single(read("0")),
+				evidence: map[string]factWant{
+					nrID: nrKnown(true), uidID: uidAbsent, userID: imageFact(model.StateKnown, "0", indexDigest), poolID: poolFact(platform),
+				},
+			},
+			{
+				name: "11 single image without user", mod: enforced, idx: single(read("")),
+				evidence: map[string]factWant{
+					nrID: nrKnown(true), uidID: uidAbsent, userID: imageFact(model.StateAbsent, "", indexDigest), poolID: poolFact(platform),
+				},
+			},
+			{
+				name: "14 single image numeric user", mod: enforced, idx: single(read("1001")),
+				evidence: map[string]factWant{
+					nrID: nrKnown(true), uidID: uidAbsent, userID: imageFact(model.StateKnown, "1001", indexDigest), poolID: poolFact(platform),
 				},
 			},
 			{

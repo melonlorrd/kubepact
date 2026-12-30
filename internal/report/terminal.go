@@ -66,7 +66,7 @@ func Terminal(w io.Writer, r model.Report, res resolve.Resolution, baseline []mo
 	var sections []string
 	omitted := 0
 	for _, key := range v.blockKeys() {
-		if !v.onlyMissingIndex(key) {
+		if !v.onlyNoIndex(key) {
 			sections = append(sections, v.block(key))
 		} else if _, ok := v.candidate[key]; ok {
 			omitted++
@@ -101,7 +101,7 @@ func (v view) blockKeys() []model.Key {
 	return slices.CompactFunc(keys, func(a, b model.Key) bool { return a == b })
 }
 
-func (v view) onlyMissingIndex(key model.Key) bool {
+func (v view) onlyNoIndex(key model.Key) bool {
 	if key.Assertion != resolve.Assertion {
 		return false
 	}
@@ -110,11 +110,15 @@ func (v view) onlyMissingIndex(key model.Key) bool {
 		if !ok {
 			continue
 		}
-		if o, _ := x.Outcome(); o != model.OutcomeUnknown || x.ReasonCode != model.ReasonIndexMissing {
+		if o, _ := x.Outcome(); o != model.OutcomeUnknown || !noIndex(x.ReasonCode) {
 			return false
 		}
 	}
 	return true
+}
+
+func noIndex(reason model.ReasonCode) bool {
+	return reason == model.ReasonIndexMissing || reason == model.ReasonIndexUnsupported
 }
 
 func (v view) checks() string {

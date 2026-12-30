@@ -431,6 +431,109 @@ func TestInvalidReleases(t *testing.T) {
 	}
 }
 
+func imageDirectoryCopy(t *testing.T) (dir, plain string) {
+	t.Helper()
+	dir = t.TempDir()
+	src := "../testdata/nonroot/releases/0.25.2"
+	for _, sub := range []string{"indexes", "blobs"} {
+		if err := os.CopyFS(filepath.Join(dir, sub), os.DirFS(filepath.Join(src, sub))); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var release map[string]any
+	data, _ := os.ReadFile(src + "/release.json")
+	if err := json.Unmarshal(data, &release); err != nil {
+		t.Fatal(err)
+	}
+	doc := map[string]any{"apiVersion": release["apiVersion"], "images": release["images"], "blobs": release["blobs"]}
+	data, _ = json.Marshal(doc)
+	if err := os.WriteFile(filepath.Join(dir, "images.json"), data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	plain = filepath.Join(t.TempDir(), "rendered.yaml")
+	rendered, _ := os.ReadFile(src + "/rendered.yaml")
+	if err := os.WriteFile(plain, rendered, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return dir, plain
+}
+
+func TestImageDirectorySchemaAndReaderAgree(t *testing.T) {
+	images := compile(t, "images.schema.json")
+	dir, plain := imageDirectoryCopy(t)
+	profile := "../testdata/nonroot/profiles/arm64.json"
+	read := func() error {
+		_, err := input.ReadWithOptions(plain, "", profile, input.Options{Namespace: "dex", Images: dir})
+		return err
+	}
+	if err := read(); err != nil {
+		t.Fatalf("reader rejects the unmodified directory: %v", err)
+	}
+	pristine, _ := os.ReadFile(filepath.Join(dir, "images.json"))
+	base := func() map[string]any {
+		var m map[string]any
+		data := pristine
+		if err := json.Unmarshal(data, &m); err != nil {
+			t.Fatal(err)
+		}
+		return m
+	}
+	valid := map[string]func(m map[string]any){
+		"unchanged":          func(m map[string]any) {},
+		"empty list":         func(m map[string]any) { m["images"] = []any{} },
+		"no blobs":           func(m map[string]any) { delete(m, "blobs") },
+		"empty and no blobs": func(m map[string]any) { m["images"] = []any{}; delete(m, "blobs") },
+	}
+	invalid := map[string]func(m map[string]any){
+		"apiVersion":       func(m map[string]any) { m["apiVersion"] = "v1" },
+		"no apiVersion":    func(m map[string]any) { delete(m, "apiVersion") },
+		"missing images":   func(m map[string]any) { delete(m, "images") },
+		"null images":      func(m map[string]any) { m["images"] = nil },
+		"extra field":      func(m map[string]any) { m["extra"] = 1 },
+		"release field":    func(m map[string]any) { m["revision"] = "r" },
+		"layout":           func(m map[string]any) { delete(first(m["images"]), "index"); first(m["images"])["layout"] = "images/x" },
+		"layout and index": func(m map[string]any) { first(m["images"])["layout"] = "images/x" },
+		"no index":         func(m map[string]any) { delete(first(m["images"]), "index") },
+		"no digest":        func(m map[string]any) { delete(first(m["images"]), "digest") },
+		"no reference":     func(m map[string]any) { delete(first(m["images"]), "reference") },
+		"empty reference":  func(m map[string]any) { first(m["images"])["reference"] = "" },
+		"empty index":      func(m map[string]any) { first(m["images"])["index"] = "" },
+		"uppercase digest": func(m map[string]any) {
+			first(m["images"])["digest"] = "sha256:" + strings.Repeat("A", 64)
+		},
+		"short digest":  func(m map[string]any) { first(m["images"])["digest"] = "sha256:abc" },
+		"sha512 digest": func(m map[string]any) { first(m["images"])["digest"] = "sha512:" + strings.Repeat("a", 64) },
+		"empty blobs":   func(m map[string]any) { m["blobs"] = "" },
+		"null blobs":    func(m map[string]any) { m["blobs"] = nil },
+		"number blobs":  func(m map[string]any) { m["blobs"] = 5 },
+		"list blobs":    func(m map[string]any) { m["blobs"] = []string{"blobs"} },
+		"item type":     func(m map[string]any) { m["images"] = []any{"x"} },
+	}
+	try := func(name string, f func(m map[string]any)) (schemaErr, readErr error) {
+		m := base()
+		f(m)
+		data, _ := json.Marshal(m)
+		if err := os.WriteFile(filepath.Join(dir, "images.json"), data, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return validate(t, images, data), read()
+	}
+	for name, f := range valid {
+		if schemaErr, readErr := try(name, f); schemaErr != nil || readErr != nil {
+			t.Errorf("%s: schema %v, reader %v", name, schemaErr, readErr)
+		}
+	}
+	for name, f := range invalid {
+		schemaErr, readErr := try(name, f)
+		if schemaErr == nil {
+			t.Errorf("%s: schema accepted the document", name)
+		}
+		if readErr == nil {
+			t.Errorf("%s: reader accepted the document", name)
+		}
+	}
+}
+
 func TestInvalidProfiles(t *testing.T) {
 	profile := compile(t, "profile.schema.json")
 	dir := releaseCopy(t)

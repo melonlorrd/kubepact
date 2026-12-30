@@ -24,12 +24,17 @@ type Inputs struct {
 
 var namespaceName = regexp.MustCompile(`^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$`)
 
-func Read(candidate, baseline, profilePath string) (Inputs, error) {
-	return ReadWithNamespace(candidate, baseline, profilePath, "")
+type Options struct {
+	Namespace string
+	Images    string
 }
 
-func ReadWithNamespace(candidatePath, baselinePath, profilePath, namespace string) (Inputs, error) {
-	if namespace != "" && !namespaceName.MatchString(namespace) {
+func Read(candidate, baseline, profilePath string) (Inputs, error) {
+	return ReadWithOptions(candidate, baseline, profilePath, Options{})
+}
+
+func ReadWithOptions(candidatePath, baselinePath, profilePath string, opts Options) (Inputs, error) {
+	if opts.Namespace != "" && !namespaceName.MatchString(opts.Namespace) {
 		return Inputs{}, errors.New("--namespace: not a valid namespace name")
 	}
 	profile, err := readProfile(profilePath)
@@ -38,37 +43,48 @@ func ReadWithNamespace(candidatePath, baselinePath, profilePath, namespace strin
 	}
 	os, arch, _ := strings.Cut(profile.Pool.Platform, "/")
 	platform := Platform{OS: os, Architecture: arch}
-	objects, plain := 0, false
-	read := func(path string) (Release, error) {
+	objects := 0
+	var plain []*Release
+	read := func(path string) (*Release, error) {
 		var r Release
 		var err error
 		if isPlainFile(path) {
-			plain = true
-			r, err = readPlain(path, namespace, &objects)
+			r, err = readPlain(path, opts.Namespace, &objects)
+			plain = append(plain, &r)
 		} else {
 			r, err = readRelease(path, platform, &objects)
 		}
 		if err != nil {
-			err = fmt.Errorf("%s: %w", path, err)
+			return nil, fmt.Errorf("%s: %w", path, err)
 		}
-		return r, err
+		return &r, nil
 	}
 	candidate, err := read(candidatePath)
 	if err != nil {
 		return Inputs{}, err
 	}
-	in := Inputs{Profile: profile, Candidate: candidate}
+	var baseline *Release
 	if baselinePath != "" {
-		baseline, err := read(baselinePath)
-		if err != nil {
+		if baseline, err = read(baselinePath); err != nil {
 			return Inputs{}, err
 		}
-		in.Baseline = &baseline
 	}
-	if namespace != "" && !plain {
+	if opts.Namespace != "" && len(plain) == 0 {
 		return Inputs{}, errors.New("--namespace: neither input is a plain file")
 	}
-	return in, nil
+	if opts.Images != "" {
+		if len(plain) == 0 {
+			return Inputs{}, errors.New("--images: neither input is a plain file")
+		}
+		indexes, err := readImageDirectory(opts.Images, platform)
+		if err != nil {
+			return Inputs{}, fmt.Errorf("%s: %w", opts.Images, err)
+		}
+		for _, r := range plain {
+			r.Indexes = indexes
+		}
+	}
+	return Inputs{Profile: profile, Candidate: *candidate, Baseline: baseline}, nil
 }
 
 func isPlainFile(path string) bool {

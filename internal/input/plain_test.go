@@ -19,7 +19,7 @@ func plainFile(t *testing.T, name, content string) string {
 
 func TestReadPlainFile(t *testing.T) {
 	path := plainFile(t, "new.yaml", bareDeployment)
-	in, err := ReadWithNamespace(path, path, armProfile(), "apps")
+	in, err := ReadWithOptions(path, path, armProfile(), Options{Namespace: "apps"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -48,7 +48,7 @@ func TestReadPlainFileErrors(t *testing.T) {
 	}
 	tests["fifo"] = struct{ candidate, baseline, namespace, want string }{fifo, "", "apps", "not a regular file"}
 	for _, tt := range tests {
-		_, err := ReadWithNamespace(tt.candidate, tt.baseline, armProfile(), tt.namespace)
+		_, err := ReadWithOptions(tt.candidate, tt.baseline, armProfile(), Options{Namespace: tt.namespace})
 		mustErr(t, err, tt.want)
 	}
 }

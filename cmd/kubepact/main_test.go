@@ -48,6 +48,7 @@ type testCase struct {
 	Storage   []storageOutcome
 
 	PlainNamespace string
+	Images         string
 }
 
 type storageOutcome struct{ Subject, Path, Result, ReasonCode string }
@@ -273,6 +274,8 @@ func TestUsageErrors(t *testing.T) {
 		"empty profile eq":   {"check", dir, "--profile="},
 		"empty baseline":     {"check", dir, "--profile", profile, "--baseline", ""},
 		"empty baseline eq":  {"check", dir, "--profile", profile, "--baseline="},
+		"empty images":       {"check", dir, "--profile", profile, "--images", ""},
+		"empty images eq":    {"check", dir, "--profile", profile, "--images="},
 		"unknown flag":       {"check", dir, "--profile", profile, "--nope"},
 		"flag without value": {"check", dir, "--profile"},
 		"help":               {"check", dir, "--profile", profile, "--help"},

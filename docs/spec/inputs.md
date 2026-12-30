@@ -92,14 +92,14 @@ The optional `release.json` field `blobs` names a directory with raw image manif
 "blobs": "blobs"
 ```
 
-- The reader follows the digests from the image index to the manifest of the pool platform and then to its config.
+- The reader follows the digests from the image index to the manifest of the pool platform and then to its config. A [single-image manifest](../mvp.md#single-image-manifests) leads directly to its config.
 - A file whose bytes do not match its name, or a malformed blob, is a tool error. An absent file is missing evidence. An absent `blobs` directory is a tool error when the field names one.
 - Only blobs reachable for the pool are read. Only the user is retained from an image config. Environment values, labels, commands and history are discarded.
 - Each blob is subject to the [input limits](../testing/performance.md#input-limits).
 
 ### Image directory
 
-Planned. [`kubepact-images`](../mvp.md#image-collection) writes the directory, and `kubepact check --images` reads it for plain files. It contains `images.json` and `blobs/`.
+`kubepact check --images` reads the directory for plain files. [`kubepact-images`](../mvp.md#image-collection), which writes it, is planned. It contains `images.json` and `blobs/`.
 
 ```json
 {

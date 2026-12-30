@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "KubePact image directory (MVP)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["apiVersion", "images"],
+  "properties": {
+    "apiVersion": {"const": "kubepact.dev/v1alpha1"},
+    "blobs": {"type": "string", "minLength": 1},
+    "images": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["reference", "index", "digest"],
+        "properties": {
+          "reference": {"type": "string", "minLength": 1},
+          "index": {"type": "string", "minLength": 1},
+          "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}
+        }
+      }
+    }
+  }
+}

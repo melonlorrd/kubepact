@@ -38,17 +38,11 @@ type imageFile struct {
 }
 
 func readRelease(dir string, platform Platform, objects *int) (Release, error) {
-	root, err := os.OpenRoot(dir)
+	root, read, err := openDirectory(dir)
 	if err != nil {
 		return Release{}, err
 	}
 	defer root.Close()
-	read := func(name string) ([]byte, error) {
-		if !filepath.IsLocal(name) {
-			return nil, errors.New("path is not local")
-		}
-		return readRegular(root.Stat, root.Open, name)
-	}
 
 	data, err := read("release.json")
 	if err != nil {
@@ -68,27 +62,9 @@ func readRelease(dir string, platform Platform, objects *int) (Release, error) {
 		return Release{}, fmt.Errorf("%s: %w", f.Manifests, err)
 	}
 
-	blobs, err := openBlobs(root, f.Blobs, read)
+	indexes, err := readImages(read, root, "release.json", f.Blobs, f.Images, platform)
 	if err != nil {
-		return Release{}, fmt.Errorf("release.json: blobs: %s: %w", f.Blobs, err)
-	}
-	indexes := make(map[string]Index, len(f.Images))
-	for i, img := range f.Images {
-		raw, err := read(img.Index)
-		if err != nil {
-			return Release{}, fmt.Errorf("release.json: images[%d].index: %s: %w", i, img.Index, err)
-		}
-		if sum := sha256.Sum256(raw); "sha256:"+hex.EncodeToString(sum[:]) != img.Digest {
-			return Release{}, fmt.Errorf("%s: digest does not match images[%d].digest in release.json", img.Index, i)
-		}
-		idx, err := parseIndex(raw, img.Digest)
-		if err != nil {
-			return Release{}, fmt.Errorf("%s: %w", img.Index, err)
-		}
-		if err := blobs.fill(&idx, platform, img.Index); err != nil {
-			return Release{}, err
-		}
-		indexes[img.Reference] = idx
+		return Release{}, err
 	}
 	return Release{
 		Revision:     f.Revision,
@@ -129,22 +105,8 @@ func parseRelease(data []byte) (releaseFile, error) {
 			return releaseFile{}, fmt.Errorf("%s: must not be empty", p.name)
 		}
 	}
-	seen := map[string]bool{}
-	for i, img := range f.Images {
-		switch {
-		case img.Reference == "":
-			return releaseFile{}, fmt.Errorf("images[%d].reference: must not be empty", i)
-		case img.Index == "":
-			return releaseFile{}, fmt.Errorf("images[%d].index: must not be empty", i)
-		case !validDigest(img.Digest):
-			return releaseFile{}, fmt.Errorf("images[%d].digest: want sha256: and 64 lowercase hex digits", i)
-		case seen[img.Reference]:
-			return releaseFile{}, fmt.Errorf("images[%d].reference: duplicate", i)
-		}
-		seen[img.Reference] = true
-		if _, d, ok := strings.Cut(img.Reference, "@"); ok && d != img.Digest {
-			return releaseFile{}, fmt.Errorf("images[%d].reference: digest differs from images[%d].digest", i, i)
-		}
+	if err := validateImages(f.Images); err != nil {
+		return releaseFile{}, err
 	}
 	return f, nil
 }
@@ -156,4 +118,94 @@ func validDigest(d string) bool {
 	}
 	_, err := hex.DecodeString(h)
 	return err == nil
+}
+
+func validateImages(images []imageFile) error {
+	seen := map[string]bool{}
+	for i, img := range images {
+		switch {
+		case img.Reference == "":
+			return fmt.Errorf("images[%d].reference: must not be empty", i)
+		case img.Index == "":
+			return fmt.Errorf("images[%d].index: must not be empty", i)
+		case !validDigest(img.Digest):
+			return fmt.Errorf("images[%d].digest: want sha256: and 64 lowercase hex digits", i)
+		case seen[img.Reference]:
+			return fmt.Errorf("images[%d].reference: duplicate", i)
+		}
+		seen[img.Reference] = true
+		if _, d, ok := strings.Cut(img.Reference, "@"); ok && d != img.Digest {
+			return fmt.Errorf("images[%d].reference: digest differs from images[%d].digest", i, i)
+		}
+	}
+	return nil
+}
+
+func readImages(read func(string) ([]byte, error), root *os.Root, file, blobsDir string, images []imageFile, platform Platform) (map[string]Index, error) {
+	blobs, err := openBlobs(root, blobsDir, read)
+	if err != nil {
+		return nil, fmt.Errorf("%s: blobs: %s: %w", file, blobsDir, err)
+	}
+	indexes := make(map[string]Index, len(images))
+	for i, img := range images {
+		raw, err := read(img.Index)
+		if err != nil {
+			return nil, fmt.Errorf("%s: images[%d].index: %s: %w", file, i, img.Index, err)
+		}
+		if sum := sha256.Sum256(raw); "sha256:"+hex.EncodeToString(sum[:]) != img.Digest {
+			return nil, fmt.Errorf("%s: digest does not match images[%d].digest in %s", img.Index, i, file)
+		}
+		idx, err := parseIndex(raw, img.Digest)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", img.Index, err)
+		}
+		if err := blobs.fill(&idx, raw, platform, img.Index); err != nil {
+			return nil, err
+		}
+		indexes[img.Reference] = idx
+	}
+	return indexes, nil
+}
+
+type imagesFile struct {
+	APIVersion string      `json:"apiVersion"`
+	Images     []imageFile `json:"images"`
+	Blobs      string      `json:"blobs,omitempty"`
+}
+
+func readImageDirectory(dir string, platform Platform) (map[string]Index, error) {
+	root, read, err := openDirectory(dir)
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
+	data, err := read("images.json")
+	if err != nil {
+		return nil, fmt.Errorf("images.json: %w", err)
+	}
+	var f imagesFile
+	if err := model.DecodeStrict(data, &f); err != nil {
+		return nil, fmt.Errorf("images.json: %w", err)
+	}
+	if f.APIVersion != model.APIVersion {
+		return nil, errors.New("images.json: apiVersion: unsupported")
+	}
+	if err := validateImages(f.Images); err != nil {
+		return nil, fmt.Errorf("images.json: %w", err)
+	}
+	return readImages(read, root, "images.json", f.Blobs, f.Images, platform)
+}
+
+func openDirectory(dir string) (*os.Root, func(string) ([]byte, error), error) {
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return nil, nil, err
+	}
+	read := func(name string) ([]byte, error) {
+		if !filepath.IsLocal(name) {
+			return nil, errors.New("path is not local")
+		}
+		return readRegular(root.Stat, root.Open, name)
+	}
+	return root, read, nil
 }

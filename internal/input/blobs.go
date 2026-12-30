@@ -57,7 +57,10 @@ func openBlobs(root *os.Root, dir string, read func(string) ([]byte, error)) (*b
 	return &blobReader{dir: dir, read: read, images: map[string]Image{}, configs: map[string]Image{}}, nil
 }
 
-func (b *blobReader) fill(idx *Index, pool Platform, indexPath string) error {
+func (b *blobReader) fill(idx *Index, raw []byte, pool Platform, indexPath string) error {
+	if idx.SingleImage {
+		return b.fillSingle(idx, raw, indexPath)
+	}
 	for i := range idx.Entries {
 		e := &idx.Entries[i]
 		if e.Platform == nil || e.Platform.OS != pool.OS || e.Platform.Architecture != pool.Architecture {
@@ -77,6 +80,23 @@ func (b *blobReader) fill(idx *Index, pool Platform, indexPath string) error {
 		e.Image = img
 	}
 	return nil
+}
+
+func (b *blobReader) fillSingle(idx *Index, raw []byte, indexPath string) error {
+	if b == nil {
+		idx.Image = Image{Status: ImageMissing}
+		return nil
+	}
+	configDigest, supported, err := parseImageManifest(raw)
+	if err != nil {
+		return fmt.Errorf("%s: %w", indexPath, err)
+	}
+	if !supported {
+		idx.Image = Image{Status: ImageUnsupported}
+		return nil
+	}
+	idx.Image, err = b.config(configDigest)
+	return err
 }
 
 func (b *blobReader) name(digest string) string {

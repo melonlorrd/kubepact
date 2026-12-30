@@ -400,7 +400,7 @@ func TestBlobsReadOncePerRelease(t *testing.T) {
 		{Platform: &Platform{OS: "linux", Architecture: "arm64", Variant: "v8"}, Digest: digestOf(manifest)},
 		{Platform: &Platform{OS: "linux", Architecture: "arm64", Variant: "v9"}, Digest: digestOf(other)},
 	}}
-	if err := b.fill(&idx, Platform{OS: "linux", Architecture: "arm64"}, "i"); err != nil {
+	if err := b.fill(&idx, nil, Platform{OS: "linux", Architecture: "arm64"}, "i"); err != nil {
 		t.Fatal(err)
 	}
 	for _, e := range idx.Entries {

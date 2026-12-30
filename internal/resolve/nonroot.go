@@ -80,7 +80,10 @@ func (r *resolver) imageUser(t target) (*Decision, model.Fact, error) {
 	if !ok {
 		return unresolved(model.StateMissing, "", model.ReasonImageConfigMissing)
 	}
-	entry, ok := r.selectImage(idx)
+	entry, ok := input.Entry{Digest: idx.Digest, Image: idx.Image}, true
+	if !idx.SingleImage {
+		entry, ok = r.selectImage(idx)
+	}
 	if !ok {
 		return unresolved(model.StateUnsupported, idx.Digest, model.ReasonImageUnselected)
 	}

@@ -80,3 +80,29 @@ func TestBlobFIFORejectedWithoutBlocking(t *testing.T) {
 		t.Fatal("Read opened an unreferenced FIFO")
 	}
 }
+
+func TestImageDirectoryFIFORejectedWithoutBlocking(t *testing.T) {
+	f := newImageFixture(t, "1001")
+	for _, name := range []string{"images.json", "indexes/a.json", "blobs/" + hexOf(digestOf(userConfig("1001")))} {
+		dir := t.TempDir()
+		f.writeFiles(t, dir)
+		write(t, dir, "images.json", f.imagesJSON(""))
+		if err := os.Remove(filepath.Join(dir, name)); err != nil {
+			t.Fatal(err)
+		}
+		if err := syscall.Mkfifo(filepath.Join(dir, name), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		done := make(chan error, 1)
+		go func() {
+			_, err := readImageDir(t, dir)
+			done <- err
+		}()
+		select {
+		case err := <-done:
+			mustErr(t, err, "not a regular file")
+		case <-time.After(5 * time.Second):
+			t.Fatalf("%s: Read blocked on a FIFO", name)
+		}
+	}
+}
