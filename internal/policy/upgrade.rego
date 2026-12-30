@@ -70,7 +70,18 @@ else := ["unknown", "SAME_NODE_UNRESOLVED"] if f.eligibleSets == 0
 else := ["fail", "SAME_NODE_GAP"] if f.coveredSets < f.eligibleSets
 else := ["pass", "SAME_NODE_COVERED"]
 
-outcome := same_node if input.assertion == "placement.same-node"
+writer := ["unknown", "WRITER_UNRESOLVED"] if f.available == false
+else := ["pass", "WRITER_SERIALIZED"] if f.templateChanged == false
+else := ["pass", "WRITER_SERIALIZED"] if f.strategy == "Recreate"
+else := ["fail", "WRITER_OVERLAP"] if {
+	f.exclusive
+	f.surge
+	f.unavailable == false
+}
+else := ["unknown", "WRITER_UNRESOLVED"]
+
+outcome := writer if input.assertion == "storage.writer-overlap"
+else := same_node if input.assertion == "placement.same-node"
 else := service if input.assertion == "service.transition"
 else := dependency if input.assertion == "helm.dependency"
 else := selector if input.assertion == "deployment.selector"

@@ -69,6 +69,9 @@ func (t *transition) manifests(in input.Inputs) error {
 			continue
 		}
 		if w.Kind == "Deployment" {
+			if err := t.writerOverlap(prev, template, in.Profile); err != nil {
+				return err
+			}
 			comparable := len(prev.Selector) > 0 && len(template.Selector) > 0
 			err := t.add(w.Containers[0].Subject, SelectorAssertion, "spec.selector", map[string]any{
 				"available": comparable, "equal": reflect.DeepEqual(prev.Selector, template.Selector),
@@ -96,7 +99,10 @@ func (t *transition) add(subject model.Subject, assertion, requirement string, f
 	}
 	t.seen[c.Key] = true
 	origin := t.old.Manifests + " -> " + t.next.Manifests
-	if assertion == SameNodeAssertion {
+	switch assertion {
+	case WriterAssertion:
+		origin += " + " + t.profileFile + "#exclusiveClaims,admissionUnchanged"
+	case SameNodeAssertion:
 		origin += " + " + t.profileFile + "#nodeLabelSets"
 	}
 	prefix := "transition/" + subject.String() + "#" + assertion + "[" + requirement + "]."

@@ -6,7 +6,7 @@ No assertion predicts the success of an entire rollout.
 |---|---|
 | `kubelet.nonroot`, `oci.platform` | Implemented |
 | `storage.continuity` | Implemented in the [MVP](../mvp.md#storage-continuity) |
-| `service.transition`, `helm.dependency`, `deployment.selector`, `config.refresh`, `storage.data-path`, `image.rollback`, `placement.same-node` | Implemented for [rendered upgrades](#rendered-upgrades) |
+| `service.transition`, `helm.dependency`, `deployment.selector`, `config.refresh`, `storage.data-path`, `image.rollback`, `placement.same-node`, `storage.writer-overlap` | Implemented for [rendered upgrades](#rendered-upgrades) |
 | `linux.dac.read` | Not scheduled |
 
 ```mermaid
@@ -133,6 +133,16 @@ A template revision can cause replacement without guaranteeing that every replic
 - `SAME_NODE_UNRESOLVED` covers absent inventory, zero eligible sets, ambiguous providers, unsupported placement and malformed or indirect declarations. The input limit is 64 KiB and 64 entries per declaration.
 
 Only `nodeSelector` and `spec.os.name` are compared. Node pinning, affinity, topology spread constraints and custom schedulers leave coverage unknown. The check assumes the supplied labels and dependency declarations take effect unchanged. Taints, capacity, readiness and the behavior of the init binary are outside this check.
+
+### Overlapping writers
+
+`storage.writer-overlap` compares ordinary apps/v1 Deployments by namespace and name. It reports once per PVC mounted writable in a regular container on both sides, keyed to the first candidate writer in lexical order. Either an entry in `exclusiveClaims` or a rendered claim with a single [access mode](https://kubernetes.io/docs/concepts/storage/persistent-volumes/#access-modes) of `ReadWriteOnce` or `ReadWriteOncePod` brings a claim into scope. Read-only sources and read-only mounts are excluded.
+
+- `WRITER_OVERLAP` requires an explicit lock declaration, a changed Pod template, positive surge and zero permitted unavailability. Given a healthy original replica, the replacement must become ready while the original still holds the lock. Review a `Recreate` strategy and its downtime.
+- `WRITER_SERIALIZED` covers an unchanged Pod template or a [Recreate upgrade](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#recreate-deployment).
+- `WRITER_UNRESOLVED` covers missing volume admission evidence, paused or non-singleton Deployments, unsupported strategies and uncertain lock or termination ordering. Allowing unavailability or disabling surge cannot establish when a terminating process releases its lock.
+
+The check assumes a steady baseline and a controller-driven update. One replica and RollingUpdate are the defaults. The [default 25% budgets](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/apps/v1/defaults.go) allow one surge replica and zero unavailable replicas after [rounding](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/deployment/util/deployment_util.go#L819-L841). Other controllers, concurrent operators and process-level lock discovery are outside coverage.
 
 ### Service compatibility
 

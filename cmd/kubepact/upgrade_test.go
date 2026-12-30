@@ -266,3 +266,39 @@ func TestSameNode(t *testing.T) {
 		t.Fatal(code)
 	}
 }
+
+func TestWriterOverlap(t *testing.T) {
+	old := readExample(t, "writer")
+	next := strings.Replace(old, "revision: first", "revision: second", 1)
+	change := func(from, to string) string { return strings.Replace(next, from, to, 1) }
+	strategy := func(fields string) string { return change("replicas: 1", "replicas: 1\n  strategy: {"+fields+"}") }
+	for _, tc := range []struct {
+		name, doc, want string
+		code            int
+	}{
+		{"unchanged", old, "WRITER_SERIALIZED", 0},
+		{"recreate", strategy("type: Recreate"), "WRITER_SERIALIZED", 0},
+		{"defaults", next, "WRITER_OVERLAP", 1},
+		{"percentage", strategy("rollingUpdate: {maxSurge: 1%, maxUnavailable: 99%}"), "WRITER_OVERLAP", 1},
+		{"numbers", strategy("rollingUpdate: {maxSurge: 1, maxUnavailable: 0}"), "WRITER_OVERLAP", 1},
+		{"delete permitted", strategy("rollingUpdate: {maxSurge: 1, maxUnavailable: 100%}"), "WRITER_UNRESOLVED", 0},
+		{"no surge", strategy("rollingUpdate: {maxSurge: 0, maxUnavailable: 1}"), "WRITER_UNRESOLVED", 0},
+		{"invalid", strategy("rollingUpdate: {maxSurge: PRIVATE_VALUE}"), "WRITER_UNRESOLVED", 0},
+		{"paused", change("replicas: 1", "paused: true"), "WRITER_UNRESOLVED", 0},
+		{"scaled", change("replicas: 1", "replicas: 2"), "WRITER_UNRESOLVED", 0},
+		{"mount read only", change("mountPath:", "readOnly: true, mountPath:"), "", 0},
+		{"volume read only", change("claimName:", "readOnly: true, claimName:"), "", 0},
+		{"container renamed", change("name: writer", "name: other"), "WRITER_OVERLAP", 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			code, report := exampleProfileCheck(t, upgradeProfile, old, tc.doc)
+			if code != tc.code || !strings.Contains(report, tc.want) || tc.want == "" && strings.Contains(report, "storage.writer-overlap") {
+				t.Fatal(code, tc.want)
+			}
+		})
+	}
+	code, report := exampleCheck(t, old, next)
+	if code != 0 || !strings.Contains(report, "WRITER_UNRESOLVED") {
+		t.Fatal("RWO alone", code)
+	}
+}

@@ -94,7 +94,7 @@ func enumCases() []enumCase {
 				ReasonDataPathUnresolved,
 				ReasonRollbackDigestMatch,
 				ReasonRollbackDigestChanged,
-				ReasonRollbackUnresolved, ReasonSameNodeCovered, ReasonSameNodeGap, ReasonSameNodeUnresolved},
+				ReasonRollbackUnresolved, ReasonSameNodeCovered, ReasonSameNodeGap, ReasonSameNodeUnresolved, ReasonWriterSerialized, ReasonWriterOverlap, ReasonWriterUnresolved},
 			zero: ReasonCode(0),
 			over: ReasonCode(len(reasonNames) + 1),
 			values: []string{"HELM_TEST_HOOK", "ADMISSION_UNRESOLVED", "PLACEMENT_UNSUPPORTED", "INDEX_MISSING",
@@ -126,7 +126,10 @@ func enumCases() []enumCase {
 				"ROLLBACK_UNRESOLVED",
 				"SAME_NODE_COVERED",
 				"SAME_NODE_GAP",
-				"SAME_NODE_UNRESOLVED"},
+				"SAME_NODE_UNRESOLVED",
+				"WRITER_SERIALIZED",
+				"WRITER_OVERLAP",
+				"WRITER_UNRESOLVED"},
 			parse: func(s string) (encoding.TextMarshaler, error) {
 				var v ReasonCode
 				err := v.UnmarshalText([]byte(s))

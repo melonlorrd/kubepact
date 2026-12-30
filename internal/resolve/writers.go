@@ -1,0 +1,31 @@
+package resolve
+
+import (
+	"cmp"
+	"slices"
+
+	"github.com/melonlorrd/kubepact/internal/input"
+)
+
+const WriterAssertion = "storage.writer-overlap"
+
+func (t *transition) writerOverlap(old, next *input.Template, profile input.Profile) error {
+	r := next.Rollout
+	available := old.Rollout.Singleton && r.Singleton && slices.Contains(profile.AdmissionUnchanged, "volumes")
+	for claim, subject := range next.Writers {
+		if _, exists := old.Writers[claim]; !exists {
+			continue
+		}
+		exclusive := profile.ExclusiveClaims[claim]
+		if !exclusive && !t.old.Inventory.RestrictedClaims[claim] && !t.next.Inventory.RestrictedClaims[claim] {
+			continue
+		}
+		if err := t.add(subject, WriterAssertion, claim, map[string]any{
+			"available": available, "exclusive": exclusive, "templateChanged": next.Changed,
+			"strategy": cmp.Or(r.Strategy, "unresolved"), "surge": r.Surge, "unavailable": r.Unavailable,
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
+}

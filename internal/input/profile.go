@@ -12,6 +12,7 @@ import (
 )
 
 type Profile struct {
+	ExclusiveClaims    map[string]bool
 	NodeLabelSets      []map[string]string
 	File               string
 	Site               string
@@ -28,6 +29,7 @@ type Pool struct {
 }
 
 type profileFile struct {
+	ExclusiveClaims    []string             `json:"exclusiveClaims,omitempty"`
 	NodeLabelSets      []map[string]*string `json:"nodeLabelSets,omitempty"`
 	APIVersion         string               `json:"apiVersion"`
 	Site               string               `json:"site"`
@@ -109,7 +111,19 @@ func parseProfile(data []byte) (Profile, error) {
 		}
 		nodes = append(nodes, set)
 	}
+	if f.ExclusiveClaims != nil && (len(f.ExclusiveClaims) == 0 || len(f.ExclusiveClaims) > 1024) {
+		return Profile{}, errors.New("exclusiveClaims: want 1 to 1024 entries")
+	}
+	claims := map[string]bool{}
+	for i, name := range f.ExclusiveClaims {
+		ns, claim, _ := strings.Cut(name, "/")
+		if len(ns) > 63 || strings.Contains(ns, ".") || !claimName.MatchString(ns) || len(claim) > 253 || !claimName.MatchString(claim) || claims[name] {
+			return Profile{}, fmt.Errorf("exclusiveClaims[%d]: want a unique namespace/claim", i)
+		}
+		claims[name] = true
+	}
 	return Profile{
+		ExclusiveClaims:    claims,
 		NodeLabelSets:      nodes,
 		Site:               f.Site,
 		Revision:           f.Revision,

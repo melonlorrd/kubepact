@@ -15,6 +15,8 @@ func TestOptionalSiteEvidence(t *testing.T) {
 		return parseProfile([]byte(strings.Replace(string(data), "{", "{"+fields+",", 1)))
 	}
 	for _, fields := range []string{
+		`"exclusiveClaims":["db"]`, `"exclusiveClaims":["apps/a","apps/a"]`, `"exclusiveClaims":["apps/*"]`,
+		`"exclusiveClaims":[]`, `"exclusiveClaims":["apps/other/name"]`,
 		`"nodeLabelSets":[]`, `"nodeLabelSets":[{"k":null}]`, `"nodeLabelSets":[{"kubernetes.io/arch":"amd64"}]`, `"nodeLabelSets":[{"":""}]`,
 	} {
 		if _, err := parse(fields); err == nil {

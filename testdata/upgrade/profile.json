@@ -17,6 +17,7 @@
       "runtime": "containerd"
     }
   ],
+  "exclusiveClaims": ["apps/database"],
   "nodeLabelSets": [
     {
       "control": "enabled",

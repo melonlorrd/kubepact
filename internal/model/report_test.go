@@ -545,6 +545,9 @@ func TestReasonCodeBelongsToOneOutcome(t *testing.T) {
 		ReasonSameNodeCovered:           OutcomePass,
 		ReasonSameNodeGap:               OutcomeFail,
 		ReasonSameNodeUnresolved:        OutcomeUnknown,
+		ReasonWriterSerialized:          OutcomePass,
+		ReasonWriterOverlap:             OutcomeFail,
+		ReasonWriterUnresolved:          OutcomeUnknown,
 	}
 	if len(want) != len(reasonNames) {
 		t.Fatalf("table lists %d codes, want %d", len(want), len(reasonNames))

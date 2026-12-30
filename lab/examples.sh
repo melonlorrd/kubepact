@@ -78,3 +78,11 @@ profile=$root/testdata/upgrade/profile.json
 check_case partial-coverage 1 SAME_NODE_GAP "$placement" "$placement" --images "$tmp/images"
 sed 's/network: enabled/control: enabled/' "$placement" > "$tmp/covered.yaml"
 check_case same-node 0 SAME_NODE_COVERED "$placement" "$tmp/covered.yaml" --images "$tmp/images"
+
+writer=$root/testdata/upgrade/writer.yaml
+sed 's/revision: first/revision: second/' "$writer" > "$tmp/rolling.yaml"
+sed 's/replicas: 1/strategy: {type: Recreate}/' "$tmp/rolling.yaml" > "$tmp/serialized.yaml"
+check_case rolling-lock 1 WRITER_OVERLAP "$writer" "$tmp/rolling.yaml" --images "$tmp/stable"
+check_case recreate 0 WRITER_SERIALIZED "$writer" "$tmp/serialized.yaml" --images "$tmp/stable"
+profile=$root/testdata/storage/profiles/arm64.json
+check_case access-mode-only 2 WRITER_UNRESOLVED "$writer" "$tmp/rolling.yaml" --images "$tmp/stable"

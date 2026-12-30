@@ -13,11 +13,12 @@ import (
 )
 
 type Inventory struct {
-	Services     map[string]Service
-	Objects      map[string]Dependency
-	Templates    map[string]*Template
-	rawTemplates map[string]any
-	rawMaps      map[string]map[string]any
+	RestrictedClaims map[string]bool
+	Services         map[string]Service
+	Objects          map[string]Dependency
+	Templates        map[string]*Template
+	rawTemplates     map[string]any
+	rawMaps          map[string]map[string]any
 }
 
 type Service struct {
@@ -26,6 +27,8 @@ type Service struct {
 }
 
 type Template struct {
+	Rollout          Rollout
+	Writers          map[string]model.Subject
 	NodeSelector     map[string]string
 	SameNode         []NodeDependency
 	AutomaticRefresh bool
@@ -60,7 +63,8 @@ func newInventory(enabled bool) *Inventory {
 		return nil
 	}
 	return &Inventory{
-		Services: map[string]Service{}, Objects: map[string]Dependency{}, Templates: map[string]*Template{},
+		RestrictedClaims: map[string]bool{},
+		Services:         map[string]Service{}, Objects: map[string]Dependency{}, Templates: map[string]*Template{},
 		rawTemplates: map[string]any{}, rawMaps: map[string]map[string]any{},
 	}
 }
@@ -108,6 +112,15 @@ func (inv *Inventory) resource(v any, id identity, h Hook) error {
 	}
 	name := id.namespace + "/" + id.kind + "/" + id.name
 	switch id.kind {
+	case "PersistentVolumeClaim":
+		if h.Events == "" {
+			key := id.namespace + "/" + id.name
+			if _, dup := inv.RestrictedClaims[key]; dup {
+				return errors.New("duplicate PVC after namespace defaulting")
+			}
+			modes := listAt(nested(v, "spec"), "accessModes")
+			inv.RestrictedClaims[key] = len(modes) == 1 && (modes[0] == "ReadWriteOnce" || modes[0] == "ReadWriteOncePod")
+		}
 	case "Service":
 		if h.Events != "" {
 			return nil
@@ -180,6 +193,8 @@ func (inv *Inventory) workload(v, spec any, w Workload, h Hook) {
 	}
 	t := &Template{OverridesPGData: map[model.Subject]bool{}, Hook: h, Labels: labels(nested(template, "metadata", "labels")), Ports: map[string]bool{}, References: map[model.Subject][]Reference{}}
 	if w.Kind == "Deployment" && textAt(v, "apiVersion") == "apps/v1" {
+		t.Rollout = deploymentRollout(nested(v, "spec"))
+		t.Writers = deploymentWriters(spec, w)
 		t.Selector, _ = nested(v, "spec", "selector").(map[string]any)
 	}
 	t.AutomaticRefresh = nested(v, "spec", "paused") != true && textAt(v, "spec", "updateStrategy", "type") != "OnDelete"

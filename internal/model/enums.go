@@ -99,6 +99,9 @@ const (
 	ReasonSameNodeCovered
 	ReasonSameNodeGap
 	ReasonSameNodeUnresolved
+	ReasonWriterSerialized
+	ReasonWriterOverlap
+	ReasonWriterUnresolved
 )
 
 var reasonNames = []string{
@@ -132,6 +135,9 @@ var reasonNames = []string{
 	"SAME_NODE_COVERED",
 	"SAME_NODE_GAP",
 	"SAME_NODE_UNRESOLVED",
+	"WRITER_SERIALIZED",
+	"WRITER_OVERLAP",
+	"WRITER_UNRESOLVED",
 }
 
 func enumString(names []string, v int) string {

@@ -279,6 +279,9 @@ var reasonOutcome = map[ReasonCode]Outcome{
 	ReasonSameNodeCovered:           OutcomePass,
 	ReasonSameNodeGap:               OutcomeFail,
 	ReasonSameNodeUnresolved:        OutcomeUnknown,
+	ReasonWriterSerialized:          OutcomePass,
+	ReasonWriterOverlap:             OutcomeFail,
+	ReasonWriterUnresolved:          OutcomeUnknown,
 }
 
 func (r Result) validate(ids map[string]bool) error {

@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: database}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 16Mi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: db}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: db}}
+  template:
+    metadata: {labels: {app: db, revision: first}}
+    spec:
+      containers:
+        - name: writer
+          image: example.invalid/db:stable
+          volumeMounts: [{name: data, mountPath: /var/lib/db}]
+      volumes: [{name: data, persistentVolumeClaim: {claimName: database}}]

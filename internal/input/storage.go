@@ -47,6 +47,11 @@ func (p *parser) volumes(spec any, spath string) (volumes, error) {
 			continue
 		}
 		claimPath := join(ipath, "persistentVolumeClaim")
+		if raw, ok := get(source, "readOnly"); ok && p.inv != nil {
+			if _, valid := raw.(bool); !valid {
+				return nil, p.fail(join(claimPath, "readOnly"), "want a boolean")
+			}
+		}
 		claim, err := p.text(source, claimPath, "claimName")
 		if err != nil {
 			return nil, err
@@ -140,6 +145,11 @@ func (p *parser) mounts(container any, cpath string, vols volumes) ([]Mount, err
 		claim, found := vols[name]
 		if !found {
 			return nil, p.fail(join(ipath, "name"), "volume not found")
+		}
+		if raw, ok := get(item, "readOnly"); ok && p.inv != nil {
+			if _, valid := raw.(bool); !valid {
+				return nil, p.fail(join(ipath, "readOnly"), "want a boolean")
+			}
 		}
 		subPath, _, err := p.str(item, ipath, "subPath")
 		if err != nil {

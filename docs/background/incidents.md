@@ -80,16 +80,16 @@ Evaluated on 2026-12-29 from the issue text, comments and public chart sources. 
 
 ## Upgrade check reassessment
 
-The 2026-12-30 review kept the original ten reports, evidence requirements and comparison tools. The six [upgrade checks](../mvp.md#upgrade-checks) add no qualifying case. The result remains 1 of 10 against the threshold of 3. The original point is a proposed capability. The current CLI does not implement that init-container convention.
+The 2026-12-30 review kept the original ten reports, evidence requirements and comparison tools. The eight [upgrade checks](../mvp.md#upgrade-checks) add no qualifying case. The result remains 1 of 10 against the threshold of 3. The original point now has a check for the same-node init convention. The lock check requires an application contract outside the original evidence set.
 
 | Reports | Remaining gap |
 |---|---|
-| [11](https://github.com/defilantech/infercost/issues/116) | The claim survives. The application cannot share its exclusive lock during overlapping Pod lifetimes. |
+| [11](https://github.com/defilantech/infercost/issues/116) | The claim survives. `storage.writer-overlap` needs an explicit site declaration of the application lock to predict a conflict. |
 | [18](https://github.com/vadimzharov/agenthive/issues/306) | Restricted admission policy already identifies the clone Job violation. |
 | [20](https://github.com/openbkn-ai/openbkn-deploy/issues/105), [33](https://github.com/gke-labs/kube-agents/issues/6226), [41](https://github.com/kaito-project/kaito/issues/2534), [55](https://github.com/Azure/taugrid/issues/527), [60](https://github.com/langfuse/langfuse-k8s/issues/454) | Publication and generated tags require registry or controller evidence. A changed historical digest and an unavailable candidate tag have different meanings. |
 | [36](https://github.com/NVIDIA/NVSentinel/issues/2410) | The image does not declare the kernel compatibility rule. |
 | [45](https://github.com/Niecke/lumios/issues/623) | The workers require a database schema before a post-install hook runs. The implemented hook check models ConfigMap and Secret dependencies of pre-upgrade Jobs. |
-| [56](https://github.com/krateo-blueprints/krateo-openstack-blueprint/issues/159) | An init container waits for another Pod on the same node. The disjoint eligible node sets can be inferred with the proposed convention and node labels. |
+| [56](https://github.com/krateo-blueprints/krateo-openstack-blueprint/issues/159) | An init container waits for another Pod on the same node. `placement.same-node` checks disjoint label sets given the literal dependency and complete node inventory. |
 
 The [upgrade lab](../testing/lab.md#synthetic-upgrades) tests mechanics with synthetic controls. None of those cases enters this sample.
 
