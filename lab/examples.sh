@@ -82,6 +82,8 @@ check_case same-node 0 SAME_NODE_COVERED "$placement" "$tmp/covered.yaml" --imag
 writer=$root/testdata/upgrade/writer.yaml
 sed 's/revision: first/revision: second/' "$writer" > "$tmp/rolling.yaml"
 sed 's/replicas: 1/strategy: {type: Recreate}/' "$tmp/rolling.yaml" > "$tmp/serialized.yaml"
+sed '/readinessProbe:/d' "$tmp/rolling.yaml" > "$tmp/unprobed.yaml"
+check_case missing-readiness 2 WRITER_UNRESOLVED "$writer" "$tmp/unprobed.yaml" --images "$tmp/stable"
 check_case rolling-lock 1 WRITER_OVERLAP "$writer" "$tmp/rolling.yaml" --images "$tmp/stable"
 check_case recreate 0 WRITER_SERIALIZED "$writer" "$tmp/serialized.yaml" --images "$tmp/stable"
 profile=$root/testdata/storage/profiles/arm64.json

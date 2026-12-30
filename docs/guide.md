@@ -83,7 +83,7 @@ The result is written to `site.json`:
 - `admissionUnchanged` is a statement of the operator that no webhook changes these fields. Webhooks that only add a container, such as a service mesh sidecar, do not affect the existing containers. A field that a webhook changes is removed from the list, and the affected checks return unknown.
 - The storage checks need `volumes` in `admissionUnchanged`.
 - For a same-node init wait, supply `nodeLabelSets` only with a complete inventory of relevant labels for the pool. A missing key means that label is absent.
-- For a Deployment writer, add a claim to `exclusiveClaims` only if both versions must acquire the same exclusive lock before readiness and hold it for their lifetime. For example, `["apps/database"]` covers the claim `database` in namespace `apps`. The [example profile](../testdata/upgrade/profile.json) includes both options.
+- For a Deployment writer, add a claim to `exclusiveClaims` only if both versions must acquire the same exclusive lock before readiness and hold it for their lifetime. Confirm that the replacement's readiness probe requires that lock. Without a probe, a rolling replacement can appear ready early. For example, `["apps/database"]` covers the claim `database` in namespace `apps`. The [example profile](../testdata/upgrade/profile.json) includes both options.
 - The non-root check supports kubelet `1.37` with containerd. For other versions it returns unknown for each container that requires a non-root user.
 - [Inputs](spec/inputs.md#profile-for-an-existing-cluster) describes every field.
 

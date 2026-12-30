@@ -17,5 +17,6 @@ spec:
       containers:
         - name: writer
           image: example.invalid/db:stable
+          readinessProbe: {exec: {command: [/db, ready]}}
           volumeMounts: [{name: data, mountPath: /var/lib/db}]
       volumes: [{name: data, persistentVolumeClaim: {claimName: database}}]

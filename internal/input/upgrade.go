@@ -28,7 +28,7 @@ type Service struct {
 
 type Template struct {
 	Rollout          Rollout
-	Writers          map[string]model.Subject
+	Writers          map[string]ClaimWriter
 	NodeSelector     map[string]string
 	SameNode         []NodeDependency
 	AutomaticRefresh bool

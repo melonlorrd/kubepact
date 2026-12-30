@@ -55,7 +55,25 @@ func allowsOne(raw any, surge bool) (bool, bool) {
 	return false, false
 }
 
-func deploymentWriters(spec any, w Workload) map[string]model.Subject {
+type ClaimWriter struct {
+	Subject model.Subject
+	Probed  bool
+}
+
+func hasReadinessProbe(c any) bool {
+	probe := nested(c, "readinessProbe")
+	if len(listAt(nested(probe, "exec"), "command")) > 0 {
+		return true
+	}
+	for _, action := range []string{"httpGet", "tcpSocket", "grpc"} {
+		if nested(probe, action, "port") != nil {
+			return true
+		}
+	}
+	return false
+}
+
+func deploymentWriters(spec any, w Workload) map[string]ClaimWriter {
 	claims := map[string]string{}
 	for _, vol := range listAt(spec, "volumes") {
 		source := nested(vol, "persistentVolumeClaim")
@@ -63,17 +81,21 @@ func deploymentWriters(spec any, w Workload) map[string]model.Subject {
 			claims[textAt(vol, "name")] = w.Namespace + "/" + name
 		}
 	}
-	out := map[string]model.Subject{}
+	out := map[string]ClaimWriter{}
 	for i, c := range listAt(spec, "containers") {
+		probed := hasReadinessProbe(c)
 		for _, mount := range listAt(c, "volumeMounts") {
 			claim := claims[textAt(mount, "name")]
 			if claim == "" || nested(mount, "readOnly") == true {
 				continue
 			}
 			subject := w.Containers[i].Subject
-			if prev, exists := out[claim]; !exists || subject.String() < prev.String() {
-				out[claim] = subject
+			writer, exists := out[claim]
+			if !exists || subject.String() < writer.Subject.String() {
+				writer.Subject = subject
 			}
+			writer.Probed = probed && (!exists || writer.Probed)
+			out[claim] = writer
 		}
 	}
 	return out

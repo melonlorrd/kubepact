@@ -193,6 +193,12 @@ Neither test starts a VM or creates a cluster. Only a real run demonstrates runt
 - The same-node cases start with a reachable helper behind a Service with `internalTrafficPolicy: Local`. The observer waits for the new helper DaemonSet generation to settle before replacing the consumer. It compares ready provider counts with the new init container state and HTTP outcome. The synthetic init script models a local wait. It does not execute an OpenStack image.
 - The writer cases mount a local-path claim. Both generations need an exclusive nonblocking file lock before continuing. The observer checks the original holder, the replacement lock attempt and the original Pod's readiness or removal. Each case supplies an explicit application lock declaration for its claim.
 
+### Unprobed writer discrepancy
+
+The [first 18-case run](../../lab/results/20261230T162136Z-upgrade/summary.json) failed its gate. Evaluator 0.6.0 predicted a rolling lock conflict. The [observer](../../lab/results/20261230T162136Z-upgrade/observations.json) found that the replacement acquired the lock and the original Pod was gone. The observation did not establish the order of readiness and lock acquisition. The synthetic writer had no readiness probe. Kubernetes can [report a running container ready](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/prober/prober_manager.go) before the application acquires its lock.
+
+Evaluator 0.6.1 leaves this case unknown. Its [offline example](../../lab/examples.sh) removes the readiness probe from the single-replica [writer fixture](../../testdata/upgrade/writer.yaml). A confirmed overlap requires a readiness probe whose success depends on the declared lock.
+
 ### Recorded upgrade run
 
 The [2026-12-30 run](../../lab/results/20261230T104011Z-upgrade/summary.json) used evaluator 0.5.1, k3s `v1.37.0+k3s1`, containerd `2.3.4-k3s1`, Debian 13 and ARM64. All 11 concrete predictions matched. Three unknown results identified risks that the [observations](../../lab/results/20261230T104011Z-upgrade/observations.json) demonstrated. The host verified the hashes and confirmed deletion before scoring.

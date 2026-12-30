@@ -75,6 +75,7 @@ else := ["pass", "WRITER_SERIALIZED"] if f.templateChanged == false
 else := ["pass", "WRITER_SERIALIZED"] if f.strategy == "Recreate"
 else := ["fail", "WRITER_OVERLAP"] if {
 	f.exclusive
+	f.readinessProbe
 	f.surge
 	f.unavailable == false
 }

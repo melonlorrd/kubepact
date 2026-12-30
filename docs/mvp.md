@@ -727,7 +727,7 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 | Assertion | Contract |
 |---|---|
 | `placement.same-node` | Compare a DaemonSet init container's literal `DEPENDENCY_POD_JSON` entries requiring the same node against one matching DaemonSet. Any uncovered eligible label set fails. Unsupported placement, ambiguous providers and absent inventory stay unknown. |
-| `storage.writer-overlap` | A changed single-replica Deployment requiring simultaneous access to an explicitly exclusive PVC fails. A single-node access mode alone leaves lock behavior unknown. |
+| `storage.writer-overlap` | A changed single-replica Deployment requiring simultaneous access to an explicitly exclusive PVC fails when the candidate writers have readiness probes that require the lock. A single-node access mode alone leaves lock behavior unknown. |
 | `service.transition` | Resolve baseline Service ports against both generations of Pod templates. A working baseline with a lost rendered backend fails. A mixed-only gap or insufficient routing evidence is unknown. |
 | `helm.dependency` | A required pre-upgrade Job dependency supplied too late by this release fails. External or ambiguous producers are unknown. |
 | `deployment.selector` | A changed selector on the same apps/v1 Deployment fails. Missing selectors are unknown. |

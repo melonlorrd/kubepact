@@ -61,7 +61,7 @@ var upgradeSpec = spec{assertion: "upgrade", file: "upgrade.rego", source: upgra
 
 var upgradeFields = map[string]map[string]string{
 	resolve.WriterAssertion: {
-		"available": model.TypeBoolean, "exclusive": model.TypeBoolean, "templateChanged": model.TypeBoolean,
+		"available": model.TypeBoolean, "exclusive": model.TypeBoolean, "readinessProbe": model.TypeBoolean, "templateChanged": model.TypeBoolean,
 		"strategy": model.TypeString, "surge": model.TypeBoolean, "unavailable": model.TypeBoolean,
 	},
 	resolve.SameNodeAssertion: {"available": model.TypeBoolean, "provider": model.TypeString, "eligibleSets": model.TypeInteger, "coveredSets": model.TypeInteger},
