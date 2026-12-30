@@ -207,3 +207,22 @@ func TestUpgradeNumericPorts(t *testing.T) {
 		})
 	}
 }
+
+func TestServiceTargetDefaults(t *testing.T) {
+	old := strings.Replace(readExample(t, "old"), "port: 80, targetPort: http", "port: 8080, targetPort: 8080", 1)
+	for _, port := range []string{"", ", targetPort: 0", `, targetPort: ""`} {
+		next := strings.Replace(old, ", targetPort: 8080", port, 1)
+		code, out := exampleCheck(t, old, next)
+		if code != 0 || !strings.Contains(out, "SERVICE_COMPATIBLE") || strings.Count(out, "number/8080/TCP") != 2 {
+			t.Fatalf("default target %q did not resolve to port 8080", port)
+		}
+	}
+	for _, port := range []string{"-1", "65536", "true"} {
+		dir := t.TempDir()
+		next := strings.Replace(old, "targetPort: 8080", "targetPort: "+port, 1)
+		code, _, stderr := invoke(t, fixedNow, "check", exampleFile(t, dir, "next.yaml", next), "--baseline", exampleFile(t, dir, "old.yaml", old), "--profile", storageRoot+"profiles/arm64.json", "--namespace", "apps", "--upgrade")
+		if code != 3 || !strings.Contains(stderr, "invalid Service targetPort") {
+			t.Errorf("target %s: %d %s", port, code, stderr)
+		}
+	}
+}

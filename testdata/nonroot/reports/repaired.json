@@ -1,7 +1,7 @@
 {
   "apiVersion": "kubepact.dev/v1alpha1",
   "run": {
-    "evaluatorID": "kubepact/0.5.0 opa/1.23.3",
+    "evaluatorID": "kubepact/0.5.1 opa/1.23.3",
     "releaseID": "0.25.2-repaired",
     "baselineID": "0.24.1",
     "profileID": "lab-arm64",

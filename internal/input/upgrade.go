@@ -129,15 +129,16 @@ func (inv *Inventory) resource(v any, id identity, h Hook) error {
 			switch t := nested(port, "targetPort").(type) {
 			case nil:
 			case int:
-				target = "number/" + strconv.Itoa(t) + "/" + protocol
-				if t < 1 || t > 65535 {
+				if t < 0 || t > 65535 {
 					return errors.New("invalid Service targetPort")
 				}
-			case string:
-				if t == "" {
-					return errors.New("empty Service targetPort")
+				if t != 0 {
+					target = "number/" + strconv.Itoa(t) + "/" + protocol
 				}
-				target = "name/" + t + "/" + protocol
+			case string:
+				if t != "" {
+					target = "name/" + t + "/" + protocol
+				}
 			default:
 				return errors.New("invalid Service targetPort")
 			}
