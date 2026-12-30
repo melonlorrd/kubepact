@@ -1,0 +1,126 @@
+{
+  "apiVersion": "kubepact.dev/v1alpha1",
+  "run": {
+    "evaluatorID": "kubepact/0.5.1 opa/1.23.3",
+    "releaseID": "new.yaml",
+    "baselineID": "old.yaml",
+    "profileID": "lab-arm64",
+    "profileRevision": "1",
+    "asOf": "2026-12-30T10:40:13Z",
+    "policyID": "builtin",
+    "assumptions": [
+      "admissionUnchanged:image",
+      "admissionUnchanged:securityContext",
+      "admissionUnchanged:volumes",
+      "tagsResolveToSuppliedDigests",
+      "renderedHelmUpgrade"
+    ]
+  },
+  "facts": [
+    {
+      "id": "baseline/unchanged/Deployment/app-ltb-passwd/app/password#image.platforms",
+      "type": "string list",
+      "state": "missing"
+    },
+    {
+      "id": "baseline/unchanged/Deployment/app-ltb-passwd/app/password#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "absent",
+      "origin": "old.yaml#unchanged/Deployment/app-ltb-passwd"
+    },
+    {
+      "id": "candidate/unchanged/Deployment/app-ltb-passwd/app/password#image.platforms",
+      "type": "string list",
+      "state": "missing"
+    },
+    {
+      "id": "candidate/unchanged/Deployment/app-ltb-passwd/app/password#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "absent",
+      "origin": "new.yaml#unchanged/Deployment/app-ltb-passwd"
+    },
+    {
+      "id": "pool/general#platform",
+      "type": "string",
+      "state": "known",
+      "value": "linux/arm64",
+      "origin": "arm64.json#pools[0].platform"
+    },
+    {
+      "id": "transition/unchanged/Deployment/app-ltb-passwd/app/password#deployment.selector[spec.selector].available",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/unchanged/Deployment/app-ltb-passwd/app/password#deployment.selector[spec.selector].equal",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml"
+    }
+  ],
+  "results": [
+    {
+      "key": {
+        "subject": "unchanged/Deployment/app-ltb-passwd/app/password",
+        "pool": "_",
+        "assertion": "deployment.selector",
+        "requirement": "spec.selector"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "SELECTOR_STABLE",
+      "evidenceRefs": [
+        "transition/unchanged/Deployment/app-ltb-passwd/app/password#deployment.selector[spec.selector].available",
+        "transition/unchanged/Deployment/app-ltb-passwd/app/password#deployment.selector[spec.selector].equal"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "unchanged/Deployment/app-ltb-passwd/app/password",
+        "pool": "general",
+        "assertion": "kubelet.nonroot",
+        "requirement": "_"
+      },
+      "disposition": "inapplicable",
+      "reasonCode": "NONROOT_NOT_REQUIRED",
+      "evidenceRefs": [
+        "candidate/unchanged/Deployment/app-ltb-passwd/app/password#securityContext.runAsNonRoot"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "unchanged/Deployment/app-ltb-passwd/app/password",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "unknown",
+      "reasonCode": "INDEX_MISSING",
+      "evidenceRefs": [
+        "candidate/unchanged/Deployment/app-ltb-passwd/app/password#image.platforms",
+        "pool/general#platform"
+      ],
+      "blockingPrerequisites": []
+    }
+  ],
+  "changes": [],
+  "coverage": {
+    "pass": 1,
+    "fail": 0,
+    "unknown": 1,
+    "blocked": 0,
+    "inapplicable": 1,
+    "unassessed": []
+  },
+  "gate": {
+    "strict": false,
+    "exitCode": 0
+  },
+  "errors": []
+}

@@ -190,3 +190,20 @@ Neither test starts a VM or creates a cluster. Only a real run demonstrates runt
 - A ConfigMap update changes both a referenced environment value and a file mounted through `subPath`. The observer verifies the stored value, reads both inputs in the container and compares Pod identity before and after the update. A template annotation triggers replacement in the control.
 - The last four cases serve two synthetic OCI indexes on the guest loopback interface. A small marker program uses the image's PGDATA default. The PVC cases verify a plain restart, change the image and read both the active path and the original path. A marker remaining on the PVC while missing from the new path indicates an application path change.
 - The rollback cases install a Helm release, upgrade to another tag and roll back to revision 1 with `imagePullPolicy: Always`. One case changes the original tag in the registry before rollback. The observer verifies each Pod image ID against the served index digest.
+
+### Recorded upgrade run
+
+The [2026-12-30 run](../../lab/results/20261230T104011Z-upgrade/summary.json) used evaluator 0.5.1, k3s `v1.37.0+k3s1`, containerd `2.3.4-k3s1`, Debian 13 and ARM64. All 11 concrete predictions matched. Three unknown results identified risks that the [observations](../../lab/results/20261230T104011Z-upgrade/observations.json) demonstrated. The host verified the hashes and confirmed deletion before scoring.
+
+| Assertion | Control | Changed case |
+|---|---|---|
+| Service transition | HTTP worked in both orders. Kubernetes stored integer zero as the Service port 8080 in the defaulting control. | Both mixed states lost all usable endpoints and HTTP recovered at convergence. A nonexistent target also failed in the final state. |
+| Deployment selector | Unchanged selector accepted | In-place update rejected on `spec.selector` |
+| Helm dependency | Earlier ConfigMap hook allowed one successful Job | Later ConfigMap hook blocked the Job with `CreateContainerConfigError` |
+| ConfigMap refresh | Replacement Pod read both new values | Existing Pod still read both old values three seconds after rollout |
+| Data path | Marker survived restart and upgrade | Original marker remained on the PVC but the changed image default no longer found it |
+| Image rollback | Helm rollback pulled the original digest | Helm rollback completed with a different digest after the tag moved |
+
+The selector case uses the two labels and Deployment name from OpenLDAP. The storage cases use a marker program and local-path storage. The full OpenLDAP application, database behavior, external registries, AMD64 runtime and other clusters remain untested.
+
+`sh lab/upgrade_test.sh` exercises scoring with successful, incomplete, duplicate, inconclusive and contradictory synthetic observations. It does not boot a VM.

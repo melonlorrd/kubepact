@@ -8,7 +8,7 @@ The MVP predicts published upgrade failures from release artifacts, before rollo
 | `storage.continuity` | Implemented. See [storage continuity](#storage-continuity). |
 | [Plain files](#plain-files) as input | Implemented. The [trial](background/plain-trial.md) passed. |
 | [Image data](#image-data) for plain files | Implemented. The [trial](background/image-trial.md) did not pass, because of one wrong `storage.continuity` failure. |
-| [Upgrade checks](#upgrade-checks) | Implemented. [Artifact trial](testing/upgrade-trial.md) completed. Runtime validation pending. |
+| [Upgrade checks](#upgrade-checks) | Implemented. [Artifact trial](testing/upgrade-trial.md) and [14 synthetic ARM64 runtime cases](testing/lab.md#recorded-upgrade-run) completed. |
 | Lab harness | Implemented. One [non-root run](testing/lab.md#recorded-run) and one [storage run](testing/lab.md#recorded-storage-run) recorded. |
 
 ## Reference incident
@@ -739,6 +739,7 @@ The [repeat](testing/upgrade-trial.md) covers two adjacent stable pairs, podinfo
 | Correctness | All four `kubelet.nonroot` predictions match the observed ARM64 clusters. The report names tested versions and skipped work. | [Passed](testing/lab.md#recorded-run) |
 | Usefulness | At least 3 of 10 [public failure reports](background/incidents.md#usefulness-gate) are detectable from release artifacts and are not identified by a manifest diff, Kyverno or Conftest. | Not passed: [1 of 10](background/incidents.md#evaluation) |
 | Storage correctness | Every [storage case](#storage-cases) matches, and the predictions for `nexus3` and `pgadmin4` match the observed upgrades. | [Passed](testing/lab.md#recorded-storage-run) |
+| Upgrade lab | Concrete predictions match, warnings are recorded separately and cleanup succeeds. | [Passed on ARM64](testing/lab.md#recorded-upgrade-run) |
 | Plain files | The [trial](#trial) of 10 published charts passes. | [Passed](background/plain-trial.md) |
 | Image data | The [trial with image data](#trial-with-image-data) passes. | Not passed: [1 of 11 failures is wrong](background/image-trial.md#mounted-parent-folder) |
 
