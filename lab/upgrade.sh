@@ -10,13 +10,23 @@ die() { echo "$prog: $*" >&2; exit 3; }
 . "$root/lab/common.sh"
 . "$root/lab/vm.sh"
 out=${1:-$root/lab/results/$(date -u +%Y%m%dT%H%M%SZ)-upgrade}
-host_checks awk go jq nix tar
+host_checks awk curl go helm jq nix tar
 build_vf
 mkdir "$out"
 mkdir "$out/predictions" "$tmp/bundle"
 cd "$root"
 go build -o "$tmp/kubepact" ./cmd/kubepact
 CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -o "$tmp/bundle/observe" ./lab/observe
+lock=$root/lab/collect.lock
+helm_archive=helm-v4.3.3-linux-arm64.tar.gz
+if [ -n "${KUBEPACT_HELM_ARCHIVE:-}" ]; then
+  cp "$KUBEPACT_HELM_ARCHIVE" "$tmp/$helm_archive"
+else
+  curl -qfsSL --max-time 120 --proto '=https' "https://get.helm.sh/$helm_archive" -o "$tmp/$helm_archive"
+fi
+verify "$helm_archive" "$tmp/$helm_archive"
+tar -xzf "$tmp/$helm_archive" -C "$tmp/bundle" --strip-components=1 linux-arm64/helm
+[ "$(helm version --template '{{.Version}}')" = v4.3.3 ] || die "Helm 4.3.3 required"
 cd "$tmp/bundle"
 . "$suite/prepare.sh"
 
@@ -29,13 +39,16 @@ while read -r name assertion verdict reason outcome; do
   [ "$code" -le 1 ] || die "$name: checker exited $code"
   jq -e --arg a "$assertion" --arg v "$verdict" --arg r "$reason" --argjson code "$code" '
     .gate.exitCode == $code and
-    ([.results[] | select(.key.assertion==$a) | [.verdict,.reasonCode]] == [[$v,$r]])' "$report" >/dev/null ||
+    ([.results[] | select(.key.assertion==$a)] |
+     length==(if $a=="config.refresh" then 2 else 1 end) and
+     all(.[]; .verdict==$v and .reasonCode==$r) and
+     (map(.key)|unique|length)==length)' "$report" >/dev/null ||
     die "$name: missing, ambiguous or unexpected prediction"
   echo "$code" > "$out/predictions/$name.exit"
 done < "$suite/plan"
 
 hashes() {
-  (cd "$root" && { printf '%s\n' lab/upgrade.sh lab/common.sh lab/vm.sh lab/vf.nix lab/isolate.sh \
+  (cd "$root" && { printf '%s\n' lab/upgrade.sh lab/collect.lock lab/common.sh lab/vm.sh lab/vf.nix lab/isolate.sh \
     testdata/storage/profiles/arm64.json
     find lab/upgrade lab/observe -type f; } | LC_ALL=C sort |
     while read -r f; do echo "$(sha "$f")  $f"; done)

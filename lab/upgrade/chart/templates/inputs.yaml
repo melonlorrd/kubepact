@@ -1,0 +1,38 @@
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: baseline}
+data: {version: v1}
+{{ if .Values.upgrade }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: settings
+  annotations:
+    helm.sh/hook: pre-upgrade
+    helm.sh/hook-weight: {{ .Values.weight | quote }}
+data: {mode: migrate}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migrate
+  annotations:
+    helm.sh/hook: pre-upgrade
+    helm.sh/hook-weight: "0"
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  template:
+    spec:
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      containers:
+      - name: migrate
+        image: docker.io/rancher/mirrored-library-busybox:1.37.0
+        imagePullPolicy: Never
+        command: [sh, -ec, 'test "$MODE" = migrate']
+        env:
+        - name: MODE
+          valueFrom:
+            configMapKeyRef: {name: settings, key: mode}
+{{ end }}

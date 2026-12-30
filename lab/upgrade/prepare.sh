@@ -11,3 +11,19 @@ for name in unchanged openldap; do
   sed 's/"3600"/"3601"/' "$name/old.yaml" > "$name/new.yaml"
 done
 sed 's|io/name: app,|io/name: app-ltb,|g' unchanged/new.yaml > openldap/new.yaml
+cp -R "$suite/chart" .
+for name in early late; do
+  mkdir "$name"
+  weight=-1
+  [ "$name" != late ] || weight=1
+  echo "upgrade: true" > "$name/values.yaml"
+  echo "weight: $weight" >> "$name/values.yaml"
+  helm template app chart -n "$name" --kube-version 1.37.0 > "$name/old.yaml"
+  helm template app chart -n "$name" --kube-version 1.37.0 --is-upgrade -f "$name/values.yaml" > "$name/new.yaml"
+done
+for name in stale refreshed; do
+  mkdir "$name"
+  cp "$suite/config.yaml" "$name/old.yaml"
+  sed 's/mode: old/mode: new/' "$name/old.yaml" > "$name/new.yaml"
+done
+sed 's/revision: first/revision: second/' stale/new.yaml > refreshed/new.yaml
