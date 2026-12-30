@@ -1,0 +1,14 @@
+chart	subject	claim	strategy	templateChanged	surge	unavailable	available	exclusive	reasonCode
+budibase	apps/Deployment/minio-service/app/minio-service	apps/minio-data	Recreate	false	false	false	true	false	WRITER_SERIALIZED
+budibase	apps/Deployment/redis-service/app/redis-service	apps/redis-data	Recreate	false	false	false	true	false	WRITER_SERIALIZED
+discourse	apps/Deployment/app-discourse/app/discourse	apps/app-discourse	RollingUpdate	true	true	false	true	false	WRITER_UNRESOLVED
+harbor	apps/Deployment/app-harbor-jobservice/app/jobservice	apps/app-harbor-jobservice	RollingUpdate	true	true	false	true	false	WRITER_UNRESOLVED
+harbor	apps/Deployment/app-harbor-registry/app/registry	apps/app-harbor-registry	RollingUpdate	true	true	false	true	false	WRITER_UNRESOLVED
+in-falcone	apps/Deployment/app-observability/app/observability	apps/app-observability-data	RollingUpdate	true	true	false	true	false	WRITER_UNRESOLVED
+k10	apps/Deployment/catalog-svc/app/catalog-svc	apps/catalog-pv-claim	Recreate	true	false	false	true	false	WRITER_SERIALIZED
+k10	apps/Deployment/jobs-svc/app/jobs-svc	apps/jobs-pv-claim	Recreate	true	false	false	true	false	WRITER_SERIALIZED
+k10	apps/Deployment/logging-svc/app/logging-svc	apps/logging-pv-claim	Recreate	true	false	false	true	false	WRITER_SERIALIZED
+k10	apps/Deployment/metering-svc/app/metering-svc	apps/metering-pv-claim	Recreate	true	false	false	true	false	WRITER_SERIALIZED
+k10	apps/Deployment/prometheus-server/app/prometheus-server	apps/prometheus-server	Recreate	true	false	false	true	false	WRITER_SERIALIZED
+semaphore	apps/Deployment/app-semaphore/app/semaphore	apps/app-semaphore-boltdb	Recreate	true	false	false	true	false	WRITER_SERIALIZED
+semaphore	apps/Deployment/app-semaphore/app/semaphore	apps/app-semaphore-workdir	Recreate	true	false	false	true	false	WRITER_SERIALIZED

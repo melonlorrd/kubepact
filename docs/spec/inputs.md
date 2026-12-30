@@ -167,7 +167,7 @@ Optional `exclusiveClaims` lists 1 to 1024 unique `namespace/claim` names. Inclu
 
 The MVP requires `"inventory": "complete"`. Without it, pools missing from the profile would go unnoticed.
 
-`admissionUnchanged` lists the fields that admission does not change. The recognized values are `image`, `securityContext` and, for [`storage.continuity`](../mvp.md#storage-continuity), `volumes`.
+`admissionUnchanged` lists the fields that admission does not change. The recognized values are `image`, `securityContext` and `volumes` for storage checks.
 
 This illustrative profile assumes only the security context remains unchanged at admission. A file check may still need mount evidence and a precise runtime version.
 

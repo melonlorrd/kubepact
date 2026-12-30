@@ -2,7 +2,7 @@
 
 KubePact is an offline checker for Kubernetes releases. It compares a candidate release with the last healthy one, for a specific target cluster, and reports requirements the candidate would break. Each finding includes its evidence. Missing evidence is reported as unknown.
 
-The checker covers non-root enforcement, platforms and storage. The [upgrade checks](docs/mvp.md#upgrade-checks) also examine mixed-version routing, hooks, immutable selectors, configuration refresh, image data paths and rollback evidence. The non-root predictions matched real upgrades on one [tested environment](docs/testing/lab.md#recorded-run). The storage predictions for two charts, `nexus3` and `pgadmin4`, matched [real upgrades](docs/testing/lab.md#recorded-storage-run) on the same platform. A [disposable ARM64 k3s lab](docs/testing/lab.md#recorded-upgrade-run) exercised all six upgrade checks in 14 synthetic cases. The platform check is not confirmed on a cluster.
+The checker covers non-root enforcement, platforms and storage. The [upgrade checks](docs/mvp.md#upgrade-checks) also examine mixed-version routing, hooks, immutable selectors, configuration refresh, image data paths, rollback evidence, same-node dependencies and exclusive writers. The non-root predictions matched real upgrades on one [tested environment](docs/testing/lab.md#recorded-run). The storage predictions for two charts, `nexus3` and `pgadmin4`, matched [real upgrades](docs/testing/lab.md#recorded-storage-run) on the same platform. A [disposable ARM64 k3s lab](docs/testing/lab.md#recorded-upgrade-run) exercised all six upgrade checks in 14 synthetic cases. The platform check is not confirmed on a cluster.
 
 ## Example
 
@@ -28,7 +28,7 @@ go build -o ./kubepact ./cmd/kubepact
 
 Both versions resolve their own Service target. The old Pods lack the new port name and the new Pods lack the old name. The report shows both directions under `SERVICE_TRANSITION_GAP`. Without image evidence it also reports the missing index.
 
-`sh lab/examples.sh` builds both commands and runs seven offline cases with local evidence. It requires Go, a POSIX shell and jq. [Public chart results](docs/testing/upgrade-trial.md) cover both ARM64 and AMD64 metadata.
+`sh lab/examples.sh` builds both commands and runs 13 offline cases with local evidence. It requires Go, a POSIX shell and jq. The [example profile](testdata/upgrade/profile.json) supplies two node label sets and a declared application lock. [Public chart results](docs/testing/upgrade-trial.md) cover both ARM64 and AMD64 metadata.
 
 ## Documentation
 
