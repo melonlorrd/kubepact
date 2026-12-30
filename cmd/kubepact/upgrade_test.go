@@ -189,3 +189,21 @@ func TestStorageOrdinalTransitions(t *testing.T) {
 		}
 	}
 }
+
+func TestUpgradeNumericPorts(t *testing.T) {
+	old := strings.Replace(readExample(t, "old"), "targetPort: http", "targetPort: 8080", 1)
+	next := strings.ReplaceAll(old, "8080", "8090")
+	for _, tc := range []struct{ name, doc, want string }{
+		{"steady", old, "SERVICE_COMPATIBLE"},
+		{"changed", next, "SERVICE_TRANSITION_GAP"},
+		{"undeclared", strings.Replace(old, "targetPort: 8080", "targetPort: 8090", 1), "SERVICE_UNRESOLVED"},
+		{"protocol", strings.Replace(next, "containerPort: 8090", "containerPort: 8090, protocol: UDP", 1), "SERVICE_UNRESOLVED"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			code, out := exampleCheck(t, old, tc.doc)
+			if code != 0 || !strings.Contains(out, tc.want) {
+				t.Fatal(tc.name, code, tc.want)
+			}
+		})
+	}
+}

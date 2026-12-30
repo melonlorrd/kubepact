@@ -7,6 +7,7 @@ mixed_gap if f.oldServiceNewPods != "matched"
 
 service := ["unknown", "SERVICE_UNRESOLVED"] if f.oldServiceOldPods != "matched"
 else := ["unknown", "SERVICE_UNRESOLVED"] if f.newServiceNewPods == "unresolved"
+else := ["unknown", "SERVICE_UNRESOLVED"] if f.newServiceNewPods == "number-undeclared"
 else := ["fail", "SERVICE_BACKEND_LOST"] if f.newServiceNewPods != "matched"
 else := ["unknown", "SERVICE_TRANSITION_GAP"] if mixed_gap
 else := ["pass", "SERVICE_COMPATIBLE"]

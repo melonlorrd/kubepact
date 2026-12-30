@@ -125,10 +125,11 @@ func (inv *Inventory) resource(v any, id identity, h Hook) error {
 			if _, dup := svc.Ports[key]; dup {
 				return errors.New("duplicate Service port")
 			}
-			target := "number"
+			target := "number/" + strconv.Itoa(number) + "/" + protocol
 			switch t := nested(port, "targetPort").(type) {
 			case nil:
 			case int:
+				target = "number/" + strconv.Itoa(t) + "/" + protocol
 				if t < 1 || t > 65535 {
 					return errors.New("invalid Service targetPort")
 				}
@@ -194,8 +195,12 @@ func (inv *Inventory) workload(v, spec any, w Workload, h Hook) {
 		if c.Subject.Class == model.ClassApp {
 			for _, port := range listAt(raw, "ports") {
 				name := textAt(port, "name")
-				if n, ok := nested(port, "containerPort").(int); name != "" && ok && n > 0 && n <= 65535 {
-					t.Ports["name/"+name+"/"+cmp.Or(textAt(port, "protocol"), "TCP")] = true
+				if n, ok := nested(port, "containerPort").(int); ok && n > 0 && n <= 65535 {
+					protocol := cmp.Or(textAt(port, "protocol"), "TCP")
+					t.Ports["number/"+strconv.Itoa(n)+"/"+protocol] = true
+					if name != "" {
+						t.Ports["name/"+name+"/"+protocol] = true
+					}
 				}
 			}
 		}

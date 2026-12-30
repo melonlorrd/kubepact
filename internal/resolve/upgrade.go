@@ -179,10 +179,11 @@ func (t *transition) services() error {
 			if t.remaining < 0 {
 				return errors.New("Service comparison limit exceeded")
 			}
-			a, subject := route(old, port, ns, t.old)
-			b, other := route(next, port, ns, t.next)
-			c, _ := route(next, port, ns, t.old)
-			d, _ := route(old, port, ns, t.next)
+			changedTarget := old.Ports[port] != next.Ports[port] && next.Ports[port] != ""
+			a, subject := route(old, port, ns, t.old, changedTarget)
+			b, other := route(next, port, ns, t.next, changedTarget)
+			c, _ := route(next, port, ns, t.old, changedTarget)
+			d, _ := route(old, port, ns, t.next, changedTarget)
 			if subject.Name == "" {
 				subject = other
 			}
@@ -200,7 +201,7 @@ func (t *transition) services() error {
 	return nil
 }
 
-func route(svc input.Service, port, namespace string, rel input.Release) (string, model.Subject) {
+func route(svc input.Service, port, namespace string, rel input.Release, changedTarget bool) (string, model.Subject) {
 	target := svc.Ports[port]
 	var anchor model.Subject
 	if len(svc.Selector) == 0 || target == "" {
@@ -219,10 +220,14 @@ func route(svc input.Service, port, namespace string, rel input.Release) (string
 		if anchor.Name == "" || subject.String() < anchor.String() {
 			anchor = subject
 		}
-		if target == "number" || template.Ports[target] {
+		numeric := strings.HasPrefix(target, "number/")
+		if (numeric && !changedTarget) || template.Ports[target] {
 			status = "matched"
 		} else if status != "matched" {
 			status = "port-missing"
+			if numeric {
+				status = "number-undeclared"
+			}
 		}
 	}
 	return status, anchor
