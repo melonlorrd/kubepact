@@ -164,8 +164,15 @@ storage_release pgadmin4 https://helm.runix.net/ 1.72.0
 for set in nonroot storage; do
   mkdir -p "$out/$set/releases"
   for dir in "$tmp/out/$set"/*; do
-    rm -rf "${out:?}/$set/releases/${dir##*/}"
-    cp -R "$dir" "$out/$set/releases/"
+    dest=$out/$set/releases/${dir##*/}
+    stage=$(mktemp -d "$out/$set/releases/.collect.XXXXXX")
+    cp -R "$dir" "$stage/new"
+    if [ -e "$dest" ]; then mv "$dest" "$stage/previous"; fi
+    if ! mv "$stage/new" "$dest"; then
+      [ ! -e "$stage/previous" ] || mv "$stage/previous" "$dest"
+      die "failed to publish release"
+    fi
+    rm -rf "${stage:?}"
   done
 done
 echo "collect: wrote $out"

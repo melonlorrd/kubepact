@@ -24,16 +24,7 @@ verify() {
 
 # mask_secrets: replace every nonempty value in Secret data with the marker.
 mask_secrets() {
-  awk -v v="$(printf '%s' "$marker" | base64)" '
-    /^---/                      { secret = 0; data = 0 }
-    /^kind: Secret *$/          { secret = 1 }
-    /^[^ #]/                    { data = secret && /^(data|stringData): *$/ }
-    data && /^  [^ :]+: *[|>]/  { print "multi-line Secret value" > "/dev/stderr"; exit 1 }
-    data && /^  [^ :]+: *[^ "]/ || data && /^  [^ :]+: *"[^"]/ {
-      sub(/:.*/, ": \"" v "\"")
-    }
-    { print }
-  '
+  (cd "$root" && go run ./lab/mask)
 }
 
 # render VERSION FILE [helm flags]: write the unmasked render of a digest-verified chart archive.

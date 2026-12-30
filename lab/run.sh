@@ -196,9 +196,11 @@ for name in broken repaired unenforced withheld; do
       if ($want == "unknown") != ($case == "withheld") then "mismatch"
       elif $want == "unknown" and $got != "inconclusive" and $got != null then "match"
       else verdict($want; $got) end;
-    ($p[0].results[] | select(.key.assertion == "kubelet.nonroot")) as $r
+    ([$p[0].results[] | select(.key.assertion == "kubelet.nonroot")]) as $rows
+    | (if ($rows|length) == 1 and $rows[0].key == {subject:"dex/Deployment/dex/app/dex", assertion:"kubelet.nonroot", pool:"general", requirement:"_"}
+       then $rows[0] else error("missing or ambiguous Dex prediction") end) as $r
     | ($r.verdict // $r.disposition) as $candidate
-    | ([$p[0].changes[] | select(.key.assertion == "kubelet.nonroot") | .from][0] // $candidate) as $baseline
+    | ([$p[0].changes[] | select(.key == $r.key) | .from][0] // $candidate) as $baseline
     | (if $o[0].inconclusive != null then "inconclusive" else $o[0].candidate.outcome end) as $seen_candidate
     | [claim($candidate; $seen_candidate), verdict($baseline; $o[0].baseline.outcome)] as $v
     | {case: $case, baselinePredicted: $baseline, baselineObserved: $o[0].baseline.outcome,
@@ -209,7 +211,7 @@ done
 
 jq -s '[.[].node] | unique' "$out"/observations/*.json > "$tmp/tested"
 jq -s --slurpfile n "$tmp/tested" --arg commit "$tool_commit" '
-  {rows: ., skipped: ["linux/amd64"], toolCommit: $commit, tested: $n[0], gate: all(.[]; .result == "match")}' "$tmp/rows" > "$out/summary.json"
+  {rows: ., skipped: ["linux/amd64"], toolCommit: $commit, tested: $n[0], gate: ((map(.case) | sort) == ["broken","repaired","unenforced","withheld"] and all(.[]; .result == "match"))}' "$tmp/rows" > "$out/summary.json"
 jq -r '"# Lab summary\n\n| Case | Predicted | Observed | Result |\n|---|---|---|---|",
   (.rows[] | "| \(.case) | \(.predicted) | \(.observed) | \(.result) |"),
   "\nTested: \(.tested | map("kubelet \(.kubeletVersion), \(.containerRuntimeVersion), \(.osImage), \(.architecture)") | join("; "))",
