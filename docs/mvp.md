@@ -707,6 +707,11 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 41. Done. Check PVC markers across image data path changes and actual pulls after a local tag moves.
 42. Done. Repeat the [33-pair image trial](testing/upgrade-trial.md#recorded-33-pair-repeat) and [reassess the fixed ten-report usefulness sample](background/incidents.md#upgrade-check-reassessment).
 
+43. Planned. Check same-node init dependencies between rendered DaemonSets against complete node label sets for the single pool.
+44. Planned. Check for overlapping writers during a single-replica Deployment upgrade, using an explicit profile declaration for exclusive application locks.
+45. Planned. Group repeated unresolved ConfigMap references in the terminal. Preserve per-consumer facts, JSON, counts and enforcement.
+46. Planned. Run built examples, disposable ARM64 controls and the public chart replay for these changes.
+
 ### Upgrade lab acceptance
 
 - Use a fresh, egress-blocked single-node guest for the synthetic upgrade suite. Record the predictions, inputs, checker and harness hashes before boot. Verify those hashes after confirmed deletion.
@@ -721,12 +726,16 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 
 | Assertion | Contract |
 |---|---|
+| `placement.same-node` | Compare a DaemonSet init container's literal `DEPENDENCY_POD_JSON` entries requiring the same node against one matching DaemonSet. Any uncovered eligible label set fails. Unsupported placement, ambiguous providers and absent inventory stay unknown. |
+| `storage.writer-overlap` | A changed single-replica Deployment requiring simultaneous access to an explicitly exclusive PVC fails. A single-node access mode alone leaves lock behavior unknown. |
 | `service.transition` | Resolve baseline Service ports against both generations of Pod templates. A working baseline with a lost rendered backend fails. A mixed-only gap or insufficient routing evidence is unknown. |
 | `helm.dependency` | A required pre-upgrade Job dependency supplied too late by this release fails. External or ambiguous producers are unknown. |
 | `deployment.selector` | A changed selector on the same apps/v1 Deployment fails. Missing selectors are unknown. |
 | `config.refresh` | A changed static ConfigMap input without a replacement plan is unknown. |
 | `storage.data-path` | Inspect declared volumes and image PGDATA defaults for continuing PVC consumers. Moves, potential masking and missing coverage are unknown. |
 | `image.rollback` | With independent evidence, a baseline reference resolving to a different index fails. Missing current evidence is unknown. |
+
+The optional profile fields `nodeLabelSets` and `exclusiveClaims` supply placement and application evidence. The first lists complete sets of node labels in the one pool. The second lists `namespace/claim` identities whose writers must hold the same exclusive lock for their lifetime. Neither performs live discovery.
 
 [Check details](spec/checks.md#rendered-upgrades) define matching and scope. A plain baseline can use `--baseline-images` independently of `--upgrade`. With `--upgrade`, a bundled baseline also enables rollback checks. Shared plain-file evidence alone cannot establish tag history.
 
