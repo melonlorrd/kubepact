@@ -130,3 +130,61 @@ func TestUpgradeRefresh(t *testing.T) {
 		}
 	}
 }
+
+func TestUpgradeInputBoundaries(t *testing.T) {
+	dir := t.TempDir()
+	doc := readExample(t, "old")
+	file := exampleFile(t, dir, "doc.yaml", doc)
+	blank := exampleFile(t, dir, "empty.yaml", "# no objects\n---\n")
+	snapshot := imageSnapshot(t, nil)
+	for _, args := range [][]string{
+		{"--baseline", blank}, {"--upgrade"}, {"--baseline-images", snapshot}, {"--baseline", file, "--baseline-images", snapshot, "--images", snapshot},
+	} {
+		code, out, stderr := invoke(t, fixedNow, append([]string{"check", file, "--namespace", "apps", "--profile", storageRoot + "profiles/arm64.json"}, args...)...)
+		if code != 3 || out != "" || stderr == "" {
+			t.Fatal(args, code)
+		}
+	}
+}
+
+func TestOpaqueImages(t *testing.T) {
+	const custom = `apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata: {name: sample}
+spec:
+  image: private.example/repository:1
+  target:
+    template:
+      data:
+        image: PRIVATE_VALUE
+`
+	doc := readExample(t, "old")
+	for _, format := range []string{"terminal", "json"} {
+		dir := t.TempDir()
+		file := exampleFile(t, dir, "doc.yaml", doc+"---\n"+custom)
+		code, out, stderr := invoke(t, fixedNow, "check", file, "--namespace", "apps", "--profile", storageRoot+"profiles/arm64.json", "--format", format, "--strict")
+		if code != 2 || strings.Contains(out+stderr, "PRIVATE_VALUE") || strings.Contains(out+stderr, "private.example") || !strings.Contains(out, "spec.redacted.image") {
+			t.Fatal(format, code)
+		}
+	}
+	_, out := exampleCheck(t, doc, doc+"---\n"+strings.Replace(custom, "{name: sample}", "{name: sample, annotations: {helm.sh/hook: test}}", 1))
+	if strings.Contains(out, "spec.redacted.image") {
+		t.Fatal("test hook retained")
+	}
+}
+
+func TestStorageOrdinalTransitions(t *testing.T) {
+	doc := statefulSetWithMount("/data", "")
+	for _, tc := range []struct{ spec, want string }{
+		{"ordinals: {start: 1}", "STORAGE_UNUSED"},
+		{"replicas: 2", "STORAGE_ORDINALS_UNRESOLVED"},
+		{"replicas: 0", "STORAGE_ORDINALS_UNRESOLVED"},
+		{"replicas: 1", "STORAGE_KEPT"},
+	} {
+		next := strings.Replace(doc, "spec:\n", "spec:\n  "+tc.spec+"\n", 1)
+		_, out := exampleCheck(t, doc, next)
+		if !strings.Contains(out, tc.want) {
+			t.Fatal(tc.spec, tc.want)
+		}
+	}
+}

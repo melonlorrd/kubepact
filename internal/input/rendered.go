@@ -427,12 +427,15 @@ func (p *parser) plain(v any, group, kind, namespace, name string) {
 			}
 		}
 	}
-	collect(spec, "spec")
-	for _, key := range []string{"containers", "initContainers"} {
-		raw, _ := get(spec, key)
-		list, _ := raw.([]any)
-		for i, item := range list {
-			collect(item, index("spec."+key, i))
+	sensitive := strings.Contains(strings.ToLower(kind), "secret")
+	if !sensitive {
+		collect(spec, "spec")
+		for _, key := range []string{"containers", "initContainers"} {
+			raw, _ := get(spec, key)
+			list, _ := raw.([]any)
+			for i, item := range list {
+				collect(item, index("spec."+key, i))
+			}
 		}
 	}
 	var countImages func(any) int

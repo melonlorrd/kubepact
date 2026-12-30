@@ -93,6 +93,7 @@ type storageResolver struct {
 	byClaim         map[string][]input.Container
 	claims          map[string]map[string]bool
 	remaining       int
+	cached          map[string]model.Fact
 	volumesAdmitted bool
 }
 
@@ -101,7 +102,12 @@ func (r *resolver) storage(in input.Inputs) ([]Container, error) {
 	if err != nil {
 		return nil, fmt.Errorf("candidate: %w", err)
 	}
-	s := storageResolver{resolver: r, candidate: in.Candidate, subjects: map[model.Subject]bool{}, byClaim: map[string][]input.Container{}, claims: map[string]map[string]bool{}, remaining: 250000, volumesAdmitted: slices.Contains(in.Profile.AdmissionUnchanged, "volumes")}
+	s := storageResolver{
+		resolver: r, candidate: in.Candidate, subjects: map[model.Subject]bool{},
+		byClaim: map[string][]input.Container{}, claims: map[string]map[string]bool{},
+		remaining: 250000, cached: map[string]model.Fact{},
+		volumesAdmitted: slices.Contains(in.Profile.AdmissionUnchanged, "volumes"),
+	}
 	for _, c := range counted {
 		s.subjects[c.Subject] = true
 		ns := c.Subject.Namespace + "/"
@@ -224,11 +230,23 @@ func (s *storageResolver) mount(t target, m input.Mount) (Container, error) {
 	if s.remaining < 0 {
 		return Container{}, fmt.Errorf("storage comparison limit exceeded")
 	}
-	mounts, err := entriesFact(claimID+"#mounts", mountsAtClaim(consumers, m.Claim), origin)
-	if err != nil {
-		return Container{}, err
+	mountID, foundID := claimID+"#mounts", claimID+"#found["+m.Path+"]"
+	mounts, ok := s.cached[mountID]
+	if !ok {
+		mounts, err = entriesFact(mountID, mountsAtClaim(consumers, m.Claim), origin)
+		if err != nil {
+			return Container{}, err
+		}
+		s.cached[mountID] = mounts
 	}
-	found, err := entriesFact(claimID+"#found["+m.Path+"]", foundAtPath(consumers, m.Claim, m.Path), origin)
+	found, ok := s.cached[foundID]
+	if !ok {
+		found, err = entriesFact(foundID, foundAtPath(consumers, m.Claim, m.Path), origin)
+		if err != nil {
+			return Container{}, err
+		}
+		s.cached[foundID] = found
+	}
 	return s.finish(out, nil, err, claim, folder, present, mounts, found)
 }
 

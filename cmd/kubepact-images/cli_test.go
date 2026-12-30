@@ -236,3 +236,12 @@ func TestContainersOfAllKindsAreCollected(t *testing.T) {
 		}
 	}
 }
+
+func TestListUsesParserWithoutNetwork(t *testing.T) {
+	s := newSetup(t)
+	file := write(t, filepath.Join(s.dir, "preview.yaml"), deployment("app", "ghcr.io/org/app:1")+"---\napiVersion: v1\nkind: Secret\nmetadata: {name: test}\nstringData: {image: PRIVATE_VALUE}\n")
+	r := runWith(t.Context(), nil, imageTimeout, "--list", file)
+	if r.code != 0 || r.stdout != "ghcr.io/org/app:1\n" || r.stderr != "" {
+		t.Fatal("unexpected preview")
+	}
+}

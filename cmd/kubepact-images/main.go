@@ -7,7 +7,6 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"github.com/melonlorrd/kubepact/internal/imageref"
 	"io"
 	"net/http"
 	"os"
@@ -18,6 +17,7 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/melonlorrd/kubepact/internal/imageref"
 	"github.com/melonlorrd/kubepact/internal/input"
 	"github.com/melonlorrd/kubepact/internal/model"
 	"github.com/melonlorrd/kubepact/internal/registry"
