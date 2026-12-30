@@ -33,7 +33,7 @@ Evaluate both inputs with the same evaluator, rule revisions, target and evaluat
 | Fail → pass | Resolved under comparable assumptions |
 | Added, removed or renamed subject or requirement | Inventory change. Require mapping or approval before claiming resolution. |
 
-A check that evaluates both releases together, such as `storage.continuity`, reports the transition as one result. It has no separate baseline outcome.
+A check that evaluates both releases together, such as `storage.continuity`, reports the transition as one result. It has no separate baseline outcome. Upgrade findings use the subject of the relevant workload container, pool `_` and the resource or path as the requirement. Their facts use `transition/<subject>#<assertion>[<requirement>].<field>`. The terminal includes every failed or unknown pair result. JSON also includes compatible matrices. A baseline with no applicable workloads prevents strict exit 0. A baseline containing no objects exits 3 before evaluation.
 
 ## Conflicting evidence
 

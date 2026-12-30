@@ -94,7 +94,7 @@ The optional `release.json` field `blobs` names a directory with raw image manif
 
 - The reader follows the digests from the image index to the manifest of the pool platform and then to its config. A [single-image manifest](../mvp.md#single-image-manifests) leads directly to its config.
 - A file whose bytes do not match its name, or a malformed blob, is a tool error. An absent file is missing evidence. An absent `blobs` directory is a tool error when the field names one.
-- Only blobs reachable for the pool are read. Only the user is retained from an image config. Environment values, labels, commands and history are discarded.
+- Only blobs reachable for the pool are read. The checker retains the user, validated absolute volume paths and a literal PGDATA default. Other environment values, labels, commands and history are discarded. Matching descriptors require a positive integral size, SHA-256 digest and OCI or Docker image manifest media type. Manifest bytes must match both digest and size.
 - Each blob is subject to the [input limits](../testing/performance.md#input-limits).
 
 ### Image directory
@@ -116,14 +116,14 @@ The optional `release.json` field `blobs` names a directory with raw image manif
 - `images` and `blobs` have the format of the release manifest. The digest in the example is a placeholder.
 - `reference` is the exact text of the rendered manifest, without added defaults.
 - `index` names the image index, or the image manifest when the reference has no index.
-- The directory holds complete image configs. They can contain environment values and build commands of the image. The checker keeps only the user.
+- The directory holds complete image configs. They can contain environment values and build commands of the image. Treat snapshots as confidential. A snapshot supplied through `--baseline-images` belongs exclusively to the plain baseline. The checker cannot verify its date or provenance.
 
 ### Persistent storage
 
 The reader keeps the data that [storage continuity](../mvp.md#storage-continuity) compares, for every workload kind.
 
-- Pod volumes: `spec.volumes` of the pod spec. A volume with `persistentVolumeClaim` has the claim `claimName`. Every other volume type, including `ephemeral` and `emptyDir`, has no claim, and nothing inside it is read or kept.
-- Claim templates: `spec.volumeClaimTemplates` of a StatefulSet. The claim is written `<template>-<statefulset>-*`. A template replaces a pod volume with the same name. Other kinds ignore the field.
+- Pod volumes: `spec.volumes` of the pod spec. A volume with `persistentVolumeClaim` has the claim `claimName`. Every other volume type, including `ephemeral` and `emptyDir`, has no claim for storage continuity. Upgrade checks also track ConfigMap and Secret reference names and required keys.
+- Claim templates: `spec.volumeClaimTemplates` of a StatefulSet. One replica uses `<template>-<statefulset>-<start>`. Other replica counts use a half-open ordinal range, such as `data-db-[2:5]` for ordinals 2, 3 and 4. Start defaults to zero and replicas to one. A template replaces a pod volume with the same name. Other kinds ignore the field.
 - Mounts: `volumeMounts` of every container and init container, in manifest order. Each mount keeps its path, its claim and its folder. `volumeDevices` is not read.
 - Path: `path.Clean("/" + mountPath)`, so a relative path resolves against `/`.
 - Folder: `/` for an unset or empty `subPath`, otherwise `path.Clean("/" + subPath)`. A non-empty `subPathExpr` leaves the folder unset and its text is discarded. An empty one is ignored.

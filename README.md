@@ -2,7 +2,7 @@
 
 KubePact is an offline checker for Kubernetes releases. It compares a candidate release with the last healthy one, for a specific target cluster, and reports requirements the candidate would break. Each finding includes its evidence. Missing evidence is reported as unknown.
 
-**Status:** the command, the non-root check, the platform check and the storage check are implemented. The non-root predictions matched real upgrades on one [tested environment](docs/testing/lab.md#recorded-run). The storage predictions for two charts, `nexus3` and `pgadmin4`, matched [real upgrades](docs/testing/lab.md#recorded-storage-run) on the same platform. The platform check is not confirmed on a cluster.
+The checker covers non-root enforcement, platforms and storage. The [upgrade checks](docs/mvp.md#upgrade-checks) also examine mixed-version routing, hooks, immutable selectors, configuration refresh, image data paths and rollback evidence. The non-root predictions matched real upgrades on one [tested environment](docs/testing/lab.md#recorded-run). The storage predictions for two charts, `nexus3` and `pgadmin4`, matched [real upgrades](docs/testing/lab.md#recorded-storage-run) on the same platform. The platform check is not confirmed on a cluster.
 
 ## Example
 
@@ -17,6 +17,18 @@ The Dex image changed its user from `1001:1001` to the name `dex:dex` in `v2.45.
 The `oci.platform` check compares the platforms in an image index with the target. An index that lists only `linux/amd64` fails an ARM64 target.
 
 The `storage.continuity` check follows each claim mounted by the baseline and reports when the candidate no longer mounts the same folder of it. With the `mail` chart, `3.6.1` to `5.2.1`, the queue folder moves from `/` to `/spool` on the same claim, so the check fails although `helm upgrade` succeeds and the Pod becomes ready. It needs `volumes` in `admissionUnchanged`. The [MVP](docs/mvp.md) documents the checks.
+
+## Try an upgrade
+
+```sh
+go build -o ./kubepact ./cmd/kubepact
+./kubepact check testdata/upgrade/new.yaml --baseline testdata/upgrade/old.yaml \
+  --upgrade --namespace apps --profile testdata/storage/profiles/arm64.json
+```
+
+Both versions resolve their own Service target. The old Pods lack the new port name and the new Pods lack the old name. The report shows both directions under `SERVICE_TRANSITION_GAP`. Without image evidence it also reports the missing index.
+
+`sh lab/examples.sh` builds both commands and runs seven offline cases with local evidence. It requires Go, a POSIX shell and jq. [Public chart results](docs/testing/upgrade-trial.md) cover both ARM64 and AMD64 metadata.
 
 ## Documentation
 

@@ -32,13 +32,13 @@ A digest identifies content. Review unfamiliar packs in a restricted environment
 
 | Boundary | Required controls |
 |---|---|
-| Destinations | The registries that the given files name, the token services that these registries name and the storage hosts to which they redirect. HTTPS only. The standard proxy variables apply. |
+| Destinations | The registries that the given files name, the token services that these registries name and the storage hosts to which they redirect. The collector connects directly on HTTPS port 443 and ignores ambient proxy settings. It checks all resolved addresses, rejects private and reserved ranges and dials a checked address with the original TLS server name. It drops authorization on every redirect. |
 | Sent data | Image names, tags and digests. No other content of the files, and no name of the target. |
 | Identity | Anonymous. Docker configuration, credential helpers and kubeconfig are not read. A token goes only to the registry for which it was requested and never to a redirect target. |
-| Received data | Untrusted. The files of one image are limited to 32 MiB together before they are stored, and every digest is verified. Nothing is unpacked or executed. |
+| Received data | Untrusted. Each image is limited to 32 MiB. A collection is limited to 512 references and 256 MiB of evidence, and every digest is verified. Nothing is unpacked or executed. |
 | Written data | Only the new directory named by `--out`. The rendered files are not copied, because they can contain Secret values. |
 
-An untrusted release decides which hosts are contacted. The operator reviews the image names before the collection runs in a network with internal services.
+Use `kubepact-images --list` to review references offline. Untrusted artifacts can still choose public destinations. Isolate the collector from internal services and restrict egress independently, including public addresses used internally. Protect the complete public image configs on disk.
 
 ## Sensitive data
 

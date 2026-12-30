@@ -18,3 +18,11 @@ Helm rendered release `app` in namespace `apps` for Kubernetes 1.37.0. The colle
 - The two remaining failures were missing ARM64 descriptors in the control plane and webhook credential images. Both supplied indexes had only amd64 and unknown architectures.
 
 These observations establish consistency with the supplied artifacts. They do not confirm runtime behavior or whether the current versions of the two fresh pairs would fail in production.
+
+## AMD64 repeat and upgrade mode
+
+A second collection used the same renders with an AMD64 pool. The same 36 of 37 references were collected. All six image-user failures reproduced and were verified from the selected configs. The two missing platform failures were specific to ARM64.
+
+Both sets of renders were checked again with `--upgrade`. In OpenLDAP the Deployment `app-ltb-passwd` changed its selector label `app.kubernetes.io/name` from `app` to `app-ltb`. The in-place selector check failed. Both steady-state Service checks matched and neither mixed combination matched. In in-falcone the credential Job at weight −43 could use the ConfigMap at weight −44. The API gateway had a changed ConfigMap and an unchanged template, producing a refresh warning.
+
+The synthetic cases in `sh lab/examples.sh` also test independent snapshots. The same image tag with a different digest fails the rollback check, and the new PGDATA path lies outside the PVC. With no current evidence the digest comparison stays unknown. The script runs no cluster and contacts no registry.

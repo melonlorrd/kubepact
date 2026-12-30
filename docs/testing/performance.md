@@ -34,12 +34,15 @@ flowchart LR
 | Rendered input | 32 MiB per release |
 | Release manifest, profile, index or blob file | 32 MiB per file |
 | YAML and JSON nesting | 256 levels |
+| Containers | 10,000 per rendered release |
+| Image data | 512 references and 256 MiB per evidence directory or collection. The collector allows 32 MiB per image. |
+| Comparisons | 250,000 claim and mount comparisons, 1,000,000 Service and workload combinations and 20,000 upgrade results |
 | Objects | 10,000 per run, counted across candidate and baseline |
 | Expanded layer data | 1 GiB per image |
 | Layer entries | 250,000 per image |
 | Evaluation time | 60 seconds per check run |
 
-Only the operator may explicitly change these limits. Enforce streaming limits before allocation where possible. For hard memory limits, bound the process externally.
+The CLI deadline covers reading, resolution, policy execution and formatting. The layer limits are planned. The checker currently reads no layers. Enforce streaming limits before allocation where possible. For hard memory limits, bound the process externally.
 
 ## Exceeded limits
 

@@ -27,7 +27,7 @@ The lab compares the four [MVP acceptance cases](../mvp.md#acceptance-cases) wit
 ## Procedure
 
 1. Render the baseline and the three candidates from the digest-verified chart archives. Mask Secret values as `lab/collect.sh` does. The masked render must equal the `rendered.yaml` that the checker reads. The unmasked render is applied, stays in a private temporary directory and is never recorded.
-2. Build the checker and run it for all four cases at a fixed `--as-of`. Exit codes 0 and 1 are predictions. Exit code 3 stops the run.
+2. Build the checker and run it for all four cases at a fixed `--as-of`. Exit codes 0 and 1 are predictions. Exit code 3 stops the run. Require exactly one expected Dex non-root key in each file before VM startup. The scorer requires the four distinct cases.
 3. Write `predictions.sha256`, which covers the predictions, the input files, the profile, the cases, the lock, `lab/vf.nix`, the scripts, the checker binary and the tool commit. Make the predictions read-only. No VM starts before this file exists.
 4. For `broken`, `repaired` and `unenforced`, one after another:
    1. Start a VM. Record kubelet, containerd, kernel, OS image and architecture. Stop the case as inconclusive on a profile mismatch.
@@ -167,7 +167,7 @@ The run is in `lab/results/20261229T174100Z-storage`. The storage gate passed.
 
 ## Tests
 
-- `sh lab/run_test.sh` runs `lab/run.sh` against stub commands. It covers matching observations, a started broken container, `ImagePullBackOff`, an unavailable baseline, a wrong kubelet, a wrong image digest, a tunnel route, an interruption during a case, a failed deletion and a render that differs from the fixture.
+- `sh lab/run_test.sh` runs `lab/run.sh` against stub commands. It covers matching observations, a missing Dex prediction, a started broken container, `ImagePullBackOff`, an unavailable baseline, a wrong kubelet, a wrong image digest, a tunnel route, an interruption during a case, a failed deletion and a render that differs from the fixture.
 - `sh lab/storage_test.sh` does the same for `lab/storage.sh`. It covers matching observations, both kinds of mismatch, data lost in a plain restart, failed setup steps, an unreadable marker, a changed manifest, wrong digests, changed inputs, a tunnel route, an interruption and a failed deletion.
 
 Neither test starts a VM or creates a cluster. Only a real run demonstrates runtime behavior.

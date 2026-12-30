@@ -8,6 +8,7 @@ The MVP predicts published upgrade failures from release artifacts, before rollo
 | `storage.continuity` | Implemented. See [storage continuity](#storage-continuity). |
 | [Plain files](#plain-files) as input | Implemented. The [trial](background/plain-trial.md) passed. |
 | [Image data](#image-data) for plain files | Implemented. The [trial](background/image-trial.md) did not pass, because of one wrong `storage.continuity` failure. |
+| [Upgrade checks](#upgrade-checks) | Implemented. [Artifact trial](testing/upgrade-trial.md) completed. Runtime validation pending. |
 | Lab harness | Implemented. One [non-root run](testing/lab.md#recorded-run) and one [storage run](testing/lab.md#recorded-storage-run) recorded. |
 
 ## Reference incident
@@ -72,6 +73,7 @@ kubepact check <candidate-dir|file> --baseline <dir|file> --profile <file> \
 ```
 
 - `--profile` is required. `--baseline` is optional. Without it, the report contains no changes.
+- A supplied baseline with no rendered objects exits 3. A release with objects and no applicable baseline workloads records `baselineHasNoApplicableWorkloads` and prevents strict exit 0.
 - An unsupported option or value exits 3. An empty `--baseline` value is unsupported, so an unset CI variable cannot silently disable the comparison.
 - `--as-of` takes an RFC 3339 time ending in `Z`. The default is the start time in whole seconds.
 - Exit 3 leaves stdout empty in both formats and prints one error on stderr. A failed run may not know the release or profile identity that a report requires.
@@ -147,13 +149,15 @@ kubepact check new.yaml --baseline old.yaml --namespace apps \
 ### Image collection
 
 ```sh
+kubepact-images --list <file>...
 kubepact-images --profile <file> --out <new-dir> <file>...
 ```
 
+- `--list` uses the same parser, prints sorted unique references and makes no requests. Invalid references are redacted.
 - Every file is a [plain file](#plain-files). The program reads the image references of all containers and init containers of the supported workload kinds. It needs no namespace.
 - For each reference it requests the index or manifest, the manifest for the platform of the profile, and the image config. It requests no layers.
 - All content is verified against its digest. The digest of a tag is computed from the content that the registry returns.
-- Access is anonymous and uses HTTPS only. The program reads no registry credentials, so a private image stays without data.
+- Access is anonymous and uses direct HTTPS on port 443. The [network controls](spec/security.md#image-collection) also cover token services and redirects. The program reads no registry credentials, so a private image stays without data.
 - `--out` names a directory that does not exist. It appears only when it is complete and is readable only by its owner.
 - The files of an image are written only when all of them were received and verified. Otherwise the image has no data, and the checker reports missing evidence.
 - An index without an entry for the platform is data. The checker has results for it.
@@ -180,7 +184,7 @@ kubepact-images --profile <file> --out <new-dir> <file>...
 - `--images` names a directory in the [image directory format](spec/inputs.md#image-directory). It applies to plain files only. An empty value and the option without a plain file exit 3.
 - By default the candidate and the baseline share the directory, so a tag has the same digest in both. An image that was published again under the same tag between the two releases is not visible. The report lists `tagsResolveToSuppliedDigests`.
 - A reference that the directory does not contain is missing evidence. References that no file uses are ignored.
-- A malformed directory or a digest mismatch exits 3.
+- A malformed directory or a digest mismatch exits 3. Each matching platform descriptor requires a manifest media type, a positive integral size and a SHA-256 digest, even without blobs. A supplied manifest must match its declared size.
 - With complete image data, a plain file gives the same results as a release directory with the same objects and images.
 
 ### Single-image manifests
@@ -262,7 +266,7 @@ It compares the two releases directly. It needs only their manifests and the pro
 | Persistent path | The mount path of a claim in a regular container of the baseline |
 | Found folder | The claim and folder that a path leads to in a container. The deepest mount that contains the path decides. A path below that mount adds the remaining directories to the folder. |
 
-Mounts of init containers are ignored in both releases. Containers of a candidate object whose only Helm hook is `test` are ignored as well. A StatefulSet claim template replaces a Pod volume with the same name.
+Mounts of init containers are ignored in both releases. Zero replicas or partial ordinal overlap yield `STORAGE_ORDINALS_UNRESOLVED` after the admission and folder checks. The report lists overlapping candidate claims in `#overlap` when present. Containers of a candidate object whose only Helm hook is `test` are ignored as well. A StatefulSet claim template replaces a Pod volume with the same name.
 
 ### Storage decision table
 
@@ -354,9 +358,8 @@ A block appears for each failed or unknown result. Passes and inapplicable resul
 
 - A failure means that the candidate no longer mounts the earlier folder. It does not mean that the data is deleted or that it matters. The check cannot tell a cache from a database.
 - In the [scan](background/data-scan.md#result) of 50 charts, the table fails 6 charts and 4 of them had a real finding. It returns unknown for one more.
-- Not covered: volumes other than claims, raw block devices, claims mounted by Pods that an operator creates, fewer StatefulSet replicas, new mounts below a persistent path, a changed data directory inside an unchanged mount, and claims that Helm deletes.
-- A candidate that mounts a parent of the folder at another path fails with `STORAGE_FOLDER_CHANGED`, although the folder is reachable below that mount.
-- Row 5 can pass when a container is renamed and loses its claim while a second container keeps the same path.
+- Not covered: volumes other than claims, raw block devices, claims mounted by Pods that an operator creates, new mounts below a persistent path, application-specific data locations outside the upgrade checks, and claims that Helm deletes.
+- A parent mounted elsewhere or another consumer retaining a folder cannot establish application continuity. Both cases return unknown.
 
 ## Unassessed images
 
@@ -364,7 +367,7 @@ Operators can start Pods with images that no Pod template in the chart contains.
 
 | Location | Example |
 |---|---|
-| Custom resource or unsupported built-in kind with an `image` string at any depth in its spec | `Widget` with `spec.image` |
+| Unsupported kind with a valid reference in `spec.image`, `spec.containers[].image` or `spec.initContainers[].image` | `Widget` with `spec.image` |
 | Container argument whose value is an image reference | `--reloader=example.invalid/app/reloader:1` |
 
 An argument value is the whole argument or the part after its last `=`. It is an image reference if it has a registry host, repository and tag or digest. A registry host contains a dot or port, or is `localhost`. The report contains only the matched reference, never the full argument.
@@ -376,6 +379,7 @@ Each entry has a `subject`, a `location` and a `reference`:
 | Container argument | Container subject, such as `prod/Deployment/gateway/app/api` | `args` |
 | Custom resource or unsupported kind | `namespace/Kind.group/name`, such as `prod/Widget.example.invalid/w` | Field path, such as `spec.image` |
 
+- Other image strings and all image strings in kinds whose names contain `secret` produce one opaque `spec.redacted.image` entry. Arbitrary field paths and values are discarded. Test-only hooks are omitted.
 - The namespace is `_` when the manifest omits it. The render does not show whether the resource is cluster-scoped.
 - The group of a core kind is `core`, such as `prod/ReplicationController.core/web`.
 - Arguments of workloads with the Helm hook `test` as their only hook are not reported.
@@ -591,7 +595,8 @@ The example shows the `kubelet.nonroot` result of the `broken` case for one cont
 | `internal/registry` | Registry requests, imported only by `cmd/kubepact-images` |
 | `internal/model` | Fact, subject, key, result and report types |
 | `internal/input` | Release, profile, manifest and index readers |
-| `internal/resolve` | Image platforms, image users, security contexts, storage locations, unassessed images and fact states |
+| `internal/imageref` | Offline parsing and display of image references |
+| `internal/resolve` | Upgrade evidence, image platforms, image users, security contexts, storage locations, unassessed images and fact states |
 | `internal/policy` | Embedded Rego and response validation |
 | `internal/compare` | Baseline and candidate matching |
 | `internal/report` | Coverage, gate, terminal and JSON output |
@@ -690,23 +695,28 @@ Task 8 requires Helm, curl, jq and network access. Tasks 9–13, 17–19, 22, 23
 
 The boundary tests block networking with `sandbox-exec` on macOS and with user and network namespaces on Linux. They skip where neither is available.
 
-33. Harden image collection, reporting, storage identity, evidence validation, resource limits and lab scoring.
-34. Repeat the image trial on fresh releases. Record the sample separately from the original gates.
-35. Add upgrade checks for Helm hook dependencies, Service transitions, immutable Deployment selectors and stale ConfigMap consumers.
-36. Compare image volume declarations with PVC coverage.
-37. Compare independently captured image evidence and report rollback coverage.
+33. Done. Harden image collection, reporting, storage identity, evidence validation, resource limits and lab scoring.
+34. Done. Run the [five-pair image repeat](testing/upgrade-trial.md) separately from the original gates.
+35. Done. Add upgrade checks for Helm hook dependencies, Service transitions, immutable Deployment selectors and stale ConfigMap consumers.
+36. Done. Compare image volume declarations with PVC coverage.
+37. Done. Compare independently captured image evidence and report rollback coverage.
 
 ## Upgrade checks
 
 `--upgrade` requires a baseline. It selects a Helm upgrade and evaluates the rendered transition. Only ordinary workloads and upgrade hooks run in this model. Hooks do not establish persistent storage continuity. Pair results are separate from the two release snapshots. Unknown results affect enforcement only under strict mode.
 
-- Check required Secret and ConfigMap inputs of pre-upgrade Jobs against the baseline and earlier weighted hooks.
-- Evaluate the four Service and Pod template combinations, including selector and named port resolution. A match describes rendered routing, without predicting readiness.
-- Check in-place Deployment selector changes and changes to ConfigMaps used through environment variables or subPath without a template change.
-- Compare declared image volumes and the mounts covering them. An image declaration is a hint about a data directory. The application may write elsewhere.
-- Allow an independent plain baseline snapshot via `--baseline-images`. Compare historical digests with evidence collected for the same references today. Missing current evidence cannot prove deletion. Rollback checks concern image evidence only.
+| Assertion | Contract |
+|---|---|
+| `service.transition` | Resolve baseline Service ports against both generations of Pod templates. A working baseline with a lost rendered backend fails. A mixed-only gap or insufficient routing evidence is unknown. |
+| `helm.dependency` | A required pre-upgrade Job dependency supplied too late by this release fails. External or ambiguous producers are unknown. |
+| `deployment.selector` | A changed selector on the same apps/v1 Deployment fails. Missing selectors are unknown. |
+| `config.refresh` | A changed static ConfigMap input without a replacement plan is unknown. |
+| `storage.data-path` | Inspect declared volumes and image PGDATA defaults for continuing PVC consumers. Moves, potential masking and missing coverage are unknown. |
+| `image.rollback` | With independent evidence, a baseline reference resolving to a different index fails. Missing current evidence is unknown. |
 
-For task 34, use fresh adjacent stable pairs of podinfo and metrics-server, the OpenLDAP regression and both published positive controls from the image trial. Report collection failures and inspect failed predictions. This smaller repeat cannot replace the original 33-pair gate.
+[Check details](spec/checks.md#rendered-upgrades) define matching and scope. A plain baseline can use `--baseline-images` independently of `--upgrade`. With `--upgrade`, a bundled baseline also enables rollback checks. Shared plain-file evidence alone cannot establish tag history.
+
+The [repeat](testing/upgrade-trial.md) covers two adjacent stable pairs, podinfo and metrics-server, the OpenLDAP regression and the two published positive controls. The 33-pair image gate and the original usefulness gate retain their historical results.
 
 ## Exit criteria
 

@@ -18,9 +18,11 @@ No step changes the cluster.
 In the repository:
 
 ```sh
-go build -o ~/upgrade-check/ ./cmd/kubepact ./cmd/kubepact-images
-cd ~/upgrade-check
+set -eu
 umask 077
+work=$(mktemp -d)
+go build -o "$work/" ./cmd/kubepact ./cmd/kubepact-images
+cd "$work"
 ```
 
 The files of the next steps can contain passwords. With `umask 077`, only their owner can read them.
@@ -28,9 +30,11 @@ The files of the next steps can contain passwords. With `umask 077`, only their 
 ## 2. Export the installed version
 
 ```sh
-helm get manifest myapp -n apps > old.yaml
-helm get hooks myapp -n apps >> old.yaml
-helm get values myapp -n apps -o yaml > values.yaml
+helm get manifest myapp -n apps > old.tmp
+helm get hooks myapp -n apps >> old.tmp
+helm get values myapp -n apps -o yaml > values.tmp
+mv old.tmp old.yaml
+mv values.tmp values.yaml
 ```
 
 `values.yaml` contains the values that were set for the release. If the values are kept elsewhere, for example in a Git repository, that file is used instead.
@@ -41,7 +45,8 @@ A release that Argo CD deployed is not visible to `helm get`. Its old version is
 
 ```sh
 helm template myapp repo/chart --version 2.0.0 -n apps \
-  --is-upgrade --kube-version 1.37.0 -f values.yaml > new.yaml
+  --is-upgrade --kube-version 1.37.0 -f values.yaml > new.tmp
+mv new.tmp new.yaml
 ```
 
 - The release name and the namespace are those of the installed release. Other names lead to wrong results, because the names of volumes derive from them.
@@ -82,11 +87,11 @@ The result is written to `site.json`:
 
 ## 5. Collect image data
 
-This step is optional. The storage check does not use image data.
+The continuity check uses manifests alone. The data path and rollback checks use image evidence. Review the preview before running the collector on an isolated network.
 
 ```sh
-grep -h 'image:' old.yaml new.yaml | sort -u
-./kubepact-images --profile site.json --out images old.yaml new.yaml
+./kubepact-images --list old.yaml new.yaml
+./kubepact-images --profile site.json --out images old.yaml new.yaml || [ "$?" -eq 2 ]
 ```
 
 - The first command shows the image names, for review. The second one sends each name to the registry in that name.
@@ -96,10 +101,19 @@ grep -h 'image:' old.yaml new.yaml | sort -u
 
 ```sh
 ./kubepact check new.yaml --baseline old.yaml --namespace apps \
-  --profile site.json --images images
+  --profile site.json --images images --upgrade
 ```
 
-`--images images` is omitted when step 5 was skipped.
+Omit `--images images` when step 5 was skipped. Include `--strict` to stop CI on unresolved evidence. A mixed-version routing warning warrants checking both rollout orders. Retain a common named port or selector through the transition.
+
+For a historical comparison, keep the image directory from the last healthy release alongside its rendered file. Set `saved_snapshot` to that directory. Run step 5 on both old and new references today, then supply the original directory separately.
+
+```sh
+./kubepact check new.yaml --baseline old.yaml --namespace apps --upgrade \
+  --profile site.json --images images --baseline-images "$saved_snapshot"
+```
+
+The two directories must differ. A freshly collected copy cannot reconstruct the earlier digest. A rollback match covers the reference, index and selected configuration only. Registry retention, layers and database downgrade safety remain outside this check.
 
 | Label | Meaning |
 |---|---|
@@ -124,7 +138,7 @@ FAIL   storage.continuity   apps/StatefulSet/myapp-mail/app/mail
        fail            STORAGE_FOLDER_CHANGED
 
        Path           /var/spool/postfix
-       Baseline       claim myapp-mail-myapp-mail-*
+       Baseline       claim myapp-mail-myapp-mail-0
                       folder /
        Candidate      apps/StatefulSet/myapp-mail/app/mail
                       /var/spool/postfix, folder /spool
@@ -135,13 +149,14 @@ The old version keeps its mail queue in the top folder of the volume, and the ne
 ## 7. Clean up
 
 ```sh
-rm -rf old.yaml new.yaml values.yaml images
+cd "$HOME"
+rm -rf "${work:?}"
 ```
 
 The report contains names of workloads, namespaces, images and volumes, and no Secret values. The names are reviewed before the report is shared.
 
 ## Limits
 
-- An exit code of 0 is not a statement that the upgrade succeeds. The checks cover persistent folders, the non-root rule of the kubelet and image platforms.
+- An exit code of 0 is not a statement that the upgrade succeeds. The [upgrade checks](spec/checks.md#rendered-upgrades) describe the submitted files. They cannot verify readiness or live mutations.
 - Workloads that an operator creates are not in the files and are not checked.
 - `helm get` was tested with stored releases on a local stand-in for the Kubernetes API, and not on a real cluster.
