@@ -59,7 +59,7 @@ The budibase case is still missed. Its image configs show the cause: the declare
 
 | Group | Cases | Consequence |
 |---|---|---|
-| Decided by image data | in-falcone, octopus | A tool that collects image data turns them into failures. |
+| Decided by image data | in-falcone, octopus | With [collected image data](image-trial.md), the checker reports both as failures. |
 | Visible in image data, no check | budibase | A comparison of declared volumes with mounted folders could report it. |
 | Workload created by a controller or operator | mortise, rancher, trident, rook | The workload is not in the rendered files. |
 | Pod security policy | rancher, trident, longhorn, secrets-store-csi-driver, rook | Kubernetes `1.25` removed these policies. The checker supports kubelet `1.37`. |

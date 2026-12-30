@@ -7,7 +7,7 @@ The MVP predicts published upgrade failures from release artifacts, before rollo
 | Command, comparison, reports, `kubelet.nonroot` and `oci.platform` | Implemented |
 | `storage.continuity` | Implemented. See [storage continuity](#storage-continuity). |
 | [Plain files](#plain-files) as input | Implemented. The [trial](background/plain-trial.md) passed. |
-| [Image data](#image-data) for plain files | Implemented. The [trial](#trial-with-image-data) is planned. |
+| [Image data](#image-data) for plain files | Implemented. The [trial](background/image-trial.md) did not pass, because of one wrong `storage.continuity` failure. |
 | Lab harness | Implemented. One [non-root run](testing/lab.md#recorded-run) and one [storage run](testing/lab.md#recorded-storage-run) recorded. |
 
 ## Reference incident
@@ -136,7 +136,7 @@ Unclear report blocks are recorded and do not decide the trial. Results that are
 
 ## Image data
 
-Status: implemented. The [trial](#trial-with-image-data) is planned in task 31. A separate program collects the image data that plain files lack. The checker reads the result and stays offline.
+Status: implemented. The [trial](background/image-trial.md) did not pass. A separate program collects the image data that plain files lack. The checker reads the result and stays offline.
 
 ```sh
 kubepact-images --profile site.json --out images new.yaml old.yaml
@@ -204,7 +204,7 @@ A chart can render an object that contains the same key twice. Helm `4.3.3` uses
 
 ### Trial with image data
 
-The trial collects image data and runs the checker on:
+These rules were fixed before the collection. The [result](background/image-trial.md) is recorded separately. The trial collects image data and runs the checker on:
 
 1. the 10 charts of the plain file trial
 2. the next 10 charts of the same [list](background/data-scan.md#selection) from position 208, selected by the same [rules](#trial) without the condition on claims
@@ -669,7 +669,7 @@ Tasks 27–31 add [image data](#image-data):
 28. **Repeated keys.** Done. Accept them in rendered YAML and list the [assumption](#repeated-keys). Cover nested objects, objects in lists, repeated blocks and null values. The evaluator version changes.
 29. **Image directory.** Done. Add `--images`, its reader and schema, and [single-image manifests](#single-image-manifests). A plain file with images matches the release directory in every non-root case. Repeat the boundary tests with the option. The evaluator version changes.
 30. **Collection.** Done. Add `kubepact-images`. The tests use a local registry and no public one. They cover every reason, every exit code, a wrong digest, a redirect and an interrupted run.
-31. **Trial with image data.** Run the [trial](#trial-with-image-data) and record the result.
+31. **Trial with image data.** Done. Run the [trial](#trial-with-image-data) and record the result.
 
 Task 8 requires Helm, curl, jq and network access. Tasks 9–13, 17–19, 22, 23, 25, 26 and 28–30 require Go. Task 16 has the requirements of task 8. Tasks 14 and 20 require an Apple silicon Mac, Nix, Go, Helm, jq and network access. They use [vfkit-nix](https://github.com/melonlorrd/vfkit-nix) at a pinned commit. Task 14 runs `lab/run.sh` and task 20 runs `lab/storage.sh`. Tasks 24 and 31 require Go, Helm and network access and run nothing on a cluster.
 
@@ -683,7 +683,7 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 | Usefulness | At least 3 of 10 [public failure reports](background/incidents.md#usefulness-gate) are detectable from release artifacts and are not identified by a manifest diff, Kyverno or Conftest. | Not passed: [1 of 10](background/incidents.md#evaluation) |
 | Storage correctness | Every [storage case](#storage-cases) matches, and the predictions for `nexus3` and `pgadmin4` match the observed upgrades. | [Passed](testing/lab.md#recorded-storage-run) |
 | Plain files | The [trial](#trial) of 10 published charts passes. | [Passed](background/plain-trial.md) |
-| Image data | The [trial with image data](#trial-with-image-data) passes. | Planned |
+| Image data | The [trial with image data](#trial-with-image-data) passes. | Not passed: [1 of 11 failures is wrong](background/image-trial.md#mounted-parent-folder) |
 
 The usefulness gate did not pass, and the first [proposed scope change](background/image-scope.md#result) did not pass its demand test. `storage.continuity` was added on 2026-12-29 as an explicit [decision](background/decisions.md#storage-continuity). It does not satisfy the usefulness gate:
 
@@ -692,4 +692,4 @@ The usefulness gate did not pass, and the first [proposed scope change](backgrou
 
 The upgrades of `mail` and `uptime-kuma` were [observed](background/data-scan.md#lab-confirmation) before the check existed. They are regression cases and do not confirm its predictions. The storage gate rests on `nexus3` and `pgadmin4`, whose predictions were recorded before the upgrades.
 
-Plain files came before another check. The [decision](background/decisions.md#plain-files) gives the reasons. The trial left [open points](background/plain-trial.md#open-points).
+Plain files came before another check. The [decision](background/decisions.md#plain-files) gives the reasons. The trial left [open points](background/plain-trial.md#open-points). The trial with image data found a [gap](background/image-trial.md#mounted-parent-folder) in the storage decision table.

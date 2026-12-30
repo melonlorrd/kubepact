@@ -14,7 +14,7 @@ The [MVP](../mvp.md) is the only scheduled work. Later checks are ordered by evi
 | Multiple pools | A mixed-architecture target with a known failure |
 | Policy packs | A second team with rules to share |
 | Registry credentials for [image data](../mvp.md#image-data) | Releases with private images that a user wants to check |
-| Live snapshots and renderer adapters | Repeated missing facts that local inputs cannot supply. Image data from public registries is [planned](../mvp.md#image-data). In the [plain file trial](plain-trial.md#missing-image-data), `kubelet.nonroot` lacked image data for 5 of 28 results and `oci.platform` for 44 of 45. For the [known failures](known-failures.md#effect-of-image-data), image data turns 2 of 10 cases into reported failures, one of them only after a repeated key is resolved. |
+| Live snapshots and renderer adapters | Repeated missing facts that local inputs cannot supply. Image data from public registries is [implemented](../mvp.md#image-data). In the [plain file trial](plain-trial.md#missing-image-data), `kubelet.nonroot` lacked image data for 5 of 28 results and `oci.platform` for 44 of 45. For the [known failures](known-failures.md#effect-of-image-data), image data turns 2 of 10 cases into reported failures, one of them only after a repeated key is resolved. |
 | Admission and scheduling analysis | Reproducible failures caused by injected containers, capacity, quota or placement |
 | Volume ownership, writes and node facts | Controls for the runtime, volume driver, paths and operations |
 | External scanners and optional AI | Demonstrated value beyond existing tools, within the [security boundaries](../spec/security.md#future-integrations) |
