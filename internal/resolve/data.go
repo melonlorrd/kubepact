@@ -91,6 +91,9 @@ func (t *transition) dataPaths(admitted bool) error {
 				present := slices.Contains(a.Volumes, dir)
 				prev := ""
 				if present {
+					if !onClaim(old, dir) && !onClaim(c, dir) {
+						continue
+					}
 					prev = dir
 				}
 				if err := emit("VOLUME "+dir, dir, prev, true, !present); err != nil {
@@ -107,4 +110,8 @@ func (t *transition) dataPaths(admitted bool) error {
 		}
 	}
 	return nil
+}
+
+func onClaim(c input.Container, dir string) bool {
+	return slices.ContainsFunc(c.Mounts, func(m input.Mount) bool { return m.Claim != "" && covers(m.Path, dir) })
 }

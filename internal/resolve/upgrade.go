@@ -143,7 +143,7 @@ func (t *transition) dependencies(template *input.Template) error {
 			}
 			if err := t.add(subject, HookAssertion, ref.String(), map[string]any{
 				"baseline": before, "phase": phase, "jobWeight": template.Hook.Weight, "resourceWeight": new.Hook.Weight,
-				"retained": !new.Hook.DeleteOnSuccess, "hasKey": ref.Key == "" || new.Keys[ref.Key],
+				"nameOrder": strings.Compare(ref.Resource[strings.LastIndexByte(ref.Resource, '/')+1:], subject.Name), "hasKey": ref.Key == "" || new.Keys[ref.Key],
 			}); err != nil {
 				return err
 			}

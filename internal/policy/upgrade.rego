@@ -16,14 +16,20 @@ earlier if {
  f.resourceWeight < f.jobWeight
 }
 
+earlier if {
+ f.phase == "pre-upgrade"
+ f.resourceWeight == f.jobWeight
+ f.nameOrder < 0
+}
+
 dependency := ["pass", "HOOK_READY"] if {
  earlier
- f.retained
  f.hasKey
 }
 else := ["unknown", "HOOK_UNRESOLVED"] if {
  f.phase == "pre-upgrade"
  f.resourceWeight == f.jobWeight
+ f.nameOrder == 0
 }
 else := ["fail", "HOOK_TOO_LATE"] if earlier
 else := ["pass", "HOOK_READY"] if f.baseline == "available"

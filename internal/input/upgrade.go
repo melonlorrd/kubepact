@@ -36,9 +36,8 @@ type Template struct {
 }
 
 type Hook struct {
-	Events          string
-	Weight          int
-	DeleteOnSuccess bool
+	Events string
+	Weight int
 }
 
 type Dependency struct {
@@ -94,8 +93,7 @@ func labels(v any) map[string]string {
 func hookDetails(meta any, events string) Hook {
 	annotations := nested(meta, "annotations")
 	weight, _ := strconv.Atoi(textAt(annotations, "helm.sh/hook-weight"))
-	deletions := Hook{Events: textAt(annotations, "helm.sh/hook-delete-policy")}
-	return Hook{events, weight, deletions.Has("hook-succeeded")}
+	return Hook{events, weight}
 }
 
 func (inv *Inventory) resource(v any, id identity, h Hook) error {
@@ -198,15 +196,16 @@ func (inv *Inventory) workload(v, spec any, w Workload, h Hook) {
 	}
 	// Required volumes are set up for the whole Pod.
 	subject := w.Containers[0].Subject
-	for _, vol := range listAt(spec, "volumes") {
-		static := false
-		for _, container := range listAt(spec, "containers") {
-			for _, m := range listAt(container, "volumeMounts") {
-				if textAt(m, "name") == textAt(vol, "name") && (textAt(m, "subPath") != "" || textAt(m, "subPathExpr") != "") {
-					static = true
-				}
+	subpaths := map[string]bool{}
+	for _, container := range listAt(spec, "containers") {
+		for _, m := range listAt(container, "volumeMounts") {
+			if textAt(m, "subPath") != "" || textAt(m, "subPathExpr") != "" {
+				subpaths[textAt(m, "name")] = true
 			}
 		}
+	}
+	for _, vol := range listAt(spec, "volumes") {
+		static := subpaths[textAt(vol, "name")]
 		for _, source := range append([]any{vol}, listAt(nested(vol, "projected"), "sources")...) {
 			for _, kind := range []string{"Secret", "ConfigMap"} {
 				field := "configMap"
