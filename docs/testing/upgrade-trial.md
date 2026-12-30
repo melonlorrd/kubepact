@@ -59,3 +59,26 @@ sh lab/trial.sh replay trial-results replay-results
 - Replay uses the original run's metadata and verifies the lock and profiles. The chart archives are downloaded again unless `KUBEPACT_ARCHIVES` names a directory containing the verified files as `<name>-<version>.tgz`. For in-falcone the version is the full commit in the lock.
 - With those archives and Go dependencies available locally, preview and replay need no network. Helm may generate different names or checksums between renders. Compare assertions and evidence, allowing for render changes and the run timestamp.
 - Real registry contents can change between collections. The harness checks for the two published image-user failures and the OpenLDAP storage regression. It does not automatically classify other findings as correct.
+
+## Repeat of the original 33 pairs
+
+The [33-pair lock](../../lab/trial-33.lock) follows the [original selection](../mvp.md#trial-with-image-data). Use the AMD64 profile and compare the snapshot and upgrade reports separately.
+
+```sh
+sh lab/trial.sh --repeat-33 preview
+sh lab/trial.sh --repeat-33 run sample-33
+sh lab/trial.sh --repeat-33 replay sample-33 replay-33
+```
+
+The historical trial did not preserve all chart archives, overrides and registry snapshots. The repeat pins the new downloads. These choices affect comparability.
+
+| Case | Repeat inputs |
+|---|---|
+| Budibase | Chart 3.0.343 with the CouchDB tag `v3.3.3-sqs` followed by the chart default `v3.3.3-sqs-v2.1.1` |
+| Mortise | Operator-only `mortise-core` subchart from both source tags with image tags matching the releases |
+| Longhorn | Chart 1.1.0 with the default replica count followed by a count of two |
+| Rancher and PostHog | Helm targets Kubernetes 1.23 for chart compatibility. PostHog sets `cloud=private`. The evaluator still uses the 1.37 profile. |
+| Rancher, Trident, Longhorn, Secrets Store CSI Driver and Rook | The profile omits the guarantee that admission preserves the security context. |
+| TRS-Filer | Deployment charts from the v0.3.0 release and the specified candidate commit |
+
+The first collection stopped on Redpanda's integer zero Service target. Kubernetes defaults this field to the Service port. Evaluator 0.5.1 applies the same rule to zero and the empty string. The repeat starts from the first pair after that fix.

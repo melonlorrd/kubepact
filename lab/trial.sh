@@ -1,16 +1,23 @@
 #!/bin/sh
-# Usage: sh lab/trial.sh preview | run NEW_DIRECTORY | replay PREVIOUS_RUN NEW_DIRECTORY
+# Usage: sh lab/trial.sh [--repeat-33] preview | run NEW_DIRECTORY | replay PREVIOUS_RUN NEW_DIRECTORY
 set -eu
 umask 077
 root=$(cd "$(dirname "$0")/.." && pwd)
 die() { echo "trial: $*" >&2; exit 3; }
+trial_lock=$root/lab/trial.lock
+architectures="arm64 amd64"
+if [ "${1:-}" = --repeat-33 ]; then
+  shift
+  trial_lock=$root/lab/trial-33.lock
+  architectures=amd64
+fi
 previous=
 case "$#:${1:-}" in
   1:preview) out= ;;
   2:run) out=$2 ;;
   3:replay)
     previous=$(cd "$2" && pwd)
-    cmp -s "$previous/trial.lock" "$root/lab/trial.lock" || die "the previous run used a different or incomplete lock"
+    cmp -s "$previous/trial.lock" "$trial_lock" || die "the previous run used a different or incomplete lock"
     [ -f "$previous/results.tsv" ] || die "the previous trial did not finish"
     out=$3 ;;
   *) die "expected preview, run NEW_DIRECTORY or replay PREVIOUS_RUN NEW_DIRECTORY" ;;
@@ -28,7 +35,7 @@ export KUBECONFIG=/dev/null DOCKER_CONFIG="$tmp/docker"
 export HELM_CACHE_HOME="$tmp/cache" HELM_CONFIG_HOME="$tmp/config" HELM_DATA_HOME="$tmp/data"
 mkdir "$tmp/docker"
 (cd "$root" && go build -o "$tmp/" ./cmd/kubepact ./cmd/kubepact-images)
-for arch in arm64 amd64; do
+for arch in $architectures; do
   jq --arg arch "$arch" '.site="trial-"+$arch | .pools[0].platform="linux/"+$arch' \
     "$root/testdata/storage/profiles/arm64.json" > "$tmp/$arch.json"
 done
@@ -47,8 +54,24 @@ render_pair_member() (
   fi
   archive=$tmp/$file
   [ "sha256:$(sha "$archive")" = "$expected" ] || die "$file digest mismatch"
+  kube=1.37.0
   set --
   case "$name" in
+    mortise|trs-filer)
+      if [ "$name" = mortise ]; then
+        path=mortise-$version/charts/mortise-core
+        set -- --set-string "image.tag=$version"
+      else
+        path=trs-filer-${url##*/}/deployment
+      fi
+      tar -xzf "$archive" -C "$tmp" "$path"
+      archive=$tmp/$path ;;
+    budibase)
+      if [ "$dest" = "$tmp/old.yaml" ]; then set -- --set-string couchdb.image.tag=v3.3.3-sqs; fi ;;
+    longhorn)
+      if [ "$dest" = "$tmp/new.yaml" ]; then set -- --set persistence.defaultClassReplicaCount=2; fi ;;
+    rancher) kube=1.23.0 ;;
+    posthog) kube=1.23.0; set -- --set cloud=private ;;
     in-falcone)
       path=falcone-charts-$version/charts/in-falcone
       tar -xzf "$archive" -C "$tmp" "$path"
@@ -59,7 +82,7 @@ render_pair_member() (
         --set 'registration.octopus.name=app,registration.octopus.serverApiUrl=https://example.invalid' \
         --set 'registration.octopus.spaceId=Spaces-1,registration.octopus.environments={test}' ;;
   esac
-  helm template app "$archive" -n apps --kube-version 1.37.0 "$@" > "$dest"
+  helm template app "$archive" -n apps --kube-version "$kube" "$@" > "$dest"
   [ -s "$dest" ] || die "$file rendered no objects"
 )
 
@@ -68,7 +91,12 @@ check_pair() (
   dir=$out/$pair/$arch
   mkdir -p "$dir"
   profile=$tmp/$arch.json
-  cp "$profile" "$dir/profile.json"
+  case $pair in
+    rancher|trident-operator|longhorn|secrets-store-csi-driver|rook-ceph)
+      jq '.admissionUnchanged -= ["securityContext"]' "$profile" > "$dir/profile.json" ;;
+    *) cp "$profile" "$dir/profile.json" ;;
+  esac
+  profile=$dir/profile.json
   if [ -n "$previous" ]; then
     source_dir=$previous/$pair/$arch
     cmp -s "$profile" "$source_dir/profile.json" || die "profile changed for $arch"
@@ -116,11 +144,11 @@ while read -r name v1 d1 url1; do
   if [ -z "$out" ]; then
     "$tmp/kubepact-images" --list "$tmp/old.yaml" "$tmp/new.yaml"
   else
-    for arch in arm64 amd64; do check_pair "$name" "$arch" </dev/null; done
+    for arch in $architectures; do check_pair "$name" "$arch" </dev/null; done
   fi
-done < "$root/lab/trial.lock"
+done < "$trial_lock"
 if [ -n "$out" ]; then
-  cp "$root/lab/trial.lock" "$out/"
+  cp "$trial_lock" "$out/trial.lock"
   cp "$tmp/results" "$out/results.tsv"
   cat "$out/results.tsv"
 fi
