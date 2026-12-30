@@ -1,0 +1,73 @@
+#!/bin/sh
+# Build both CLIs and check synthetic upgrades with local evidence only.
+set -eu
+umask 077
+root=$(cd "$(dirname "$0")/.." && pwd)
+cd "$root"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+. "$root/lab/common.sh"
+go build -o "$tmp/" ./cmd/kubepact ./cmd/kubepact-images
+old=$root/testdata/upgrade/old.yaml
+new=$root/testdata/upgrade/new.yaml
+profile=$root/testdata/storage/profiles/arm64.json
+fixture=$root/testdata/nonroot/releases/0.24.1
+mkdir "$tmp/images"
+cp -R "$fixture/indexes" "$fixture/blobs" "$tmp/images/"
+jq '{apiVersion,images,blobs}' "$fixture/release.json" > "$tmp/images/images.json"
+[ "$("$tmp/kubepact-images" --list "$old" "$new")" = ghcr.io/dexidp/dex:v2.44.0 ]
+
+check_case() {
+  label=$1 expected=$2 reason=$3 baseline=$4 candidate=$5
+  shift 5
+  status=0
+  "$tmp/kubepact" check "$candidate" --baseline "$baseline" --namespace apps --profile "$profile" \
+    --upgrade --strict --format json --as-of 2026-12-30T00:00:00Z "$@" > "$tmp/report.json" || status=$?
+  [ "$status" -eq "$expected" ]
+  jq -e --arg reason "$reason" --argjson code "$expected" \
+    '.gate.exitCode == $code and any(.results[]; .reasonCode == $reason)' "$tmp/report.json" >/dev/null
+  printf '%-24s %s  %s\n' "$label" "$status" "$reason"
+}
+
+check_case unchanged 0 SERVICE_COMPATIBLE "$old" "$old" --images "$tmp/images"
+check_case mixed 2 SERVICE_TRANSITION_GAP "$old" "$new" --images "$tmp/images"
+jq -e '[.facts[] | select(.id | contains("#service.transition")) | .value] | sort |
+  (map(select(.=="matched"))|length)==2 and (map(select(.=="port-missing"))|length)==2' "$tmp/report.json" >/dev/null
+{ cat "$old"; echo '---'; cat testdata/upgrade/hook.yaml; } > "$tmp/migration.yaml"
+check_case pre-upgrade 1 HOOK_TOO_LATE "$old" "$tmp/migration.yaml" --images "$tmp/images"
+sed 's/app: gateway/app: replacement/g' "$old" > "$tmp/selector.yaml"
+check_case immutable 1 SELECTOR_IMMUTABLE "$old" "$tmp/selector.yaml" --images "$tmp/images"
+cat > "$tmp/db.yaml" <<'YAML'
+apiVersion: v1
+kind: Pod
+metadata: {name: db}
+spec:
+  containers:
+  - name: db
+    image: example.invalid/db:stable
+    volumeMounts: [{name: data, mountPath: /var/lib/db}]
+  volumes: [{name: data, persistentVolumeClaim: {claimName: database}}]
+YAML
+
+capture() {
+  dir=$tmp/$1
+  mkdir -p "$dir/blobs"
+  jq -nc --arg path "$2" '{config:{Env:["PGDATA="+$path]}}' > "$tmp/config"
+  config=$(sha "$tmp/config")
+  cp "$tmp/config" "$dir/blobs/$config"
+  jq -nc --arg hash "sha256:$config" --argjson size "$(wc -c < "$tmp/config")" \
+    '{schemaVersion:2,config:{digest:$hash,size:$size,mediaType:"application/vnd.oci.image.config.v1+json"},layers:[]}' > "$tmp/manifest"
+  manifest=$(sha "$tmp/manifest")
+  cp "$tmp/manifest" "$dir/blobs/$manifest"
+  jq -nc --arg hash "sha256:$manifest" --argjson size "$(wc -c < "$tmp/manifest")" \
+    '{schemaVersion:2,manifests:[{digest:$hash,size:$size,mediaType:"application/vnd.oci.image.manifest.v1+json",platform:{os:"linux",architecture:"arm64"}}]}' > "$dir/index"
+  jq -nc --arg hash "sha256:$(sha "$dir/index")" \
+    '{apiVersion:"kubepact.dev/v1alpha1",blobs:"blobs",images:[{reference:"example.invalid/db:stable",index:"index",digest:$hash}]}' > "$dir/images.json"
+}
+capture historical /var/lib/db/data
+capture stable /var/lib/db/data
+capture republished /srv/db
+check_case rollback 0 ROLLBACK_DIGEST_MATCH "$tmp/db.yaml" "$tmp/db.yaml" --baseline-images "$tmp/historical" --images "$tmp/stable"
+check_case republished 1 ROLLBACK_DIGEST_CHANGED "$tmp/db.yaml" "$tmp/db.yaml" --baseline-images "$tmp/historical" --images "$tmp/republished"
+jq -e 'any(.results[]; .reasonCode=="DATA_PATH_UNCOVERED")' "$tmp/report.json" >/dev/null
+check_case no-current-evidence 2 ROLLBACK_UNRESOLVED "$tmp/db.yaml" "$tmp/db.yaml" --baseline-images "$tmp/historical"
