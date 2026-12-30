@@ -26,3 +26,36 @@ A second collection used the same renders with an AMD64 pool. The same 36 of 37 
 Both sets of renders were checked again with `--upgrade`. In OpenLDAP the Deployment `app-ltb-passwd` changed its selector label `app.kubernetes.io/name` from `app` to `app-ltb`. The in-place selector check failed. Both steady-state Service checks matched and neither mixed combination matched. In in-falcone the credential Job at weight −43 could use the ConfigMap at weight −44. The API gateway had a changed ConfigMap and an unchanged template, producing a refresh warning.
 
 The synthetic cases in `sh lab/examples.sh` also test independent snapshots. The same image tag with a different digest fails the rollback check, and the new PGDATA path lies outside the PVC. With no current evidence the digest comparison stays unknown. The script runs no cluster and contacts no registry.
+
+## Broader trial results
+
+On 2026-12-30 the [13-pair run](upgrade-results.tsv) and a clean replay produced identical counts and exit codes. Helm 4.3.3 and Go 1.27.5 ran on an ARM64 Mac. Each architecture supplied metadata for 66 of 67 image references counted per chart pair. Anonymous access to the same OpenLDAP dependency was denied in both collections.
+
+| Pool | Mode | Results | Failed | Unknown |
+|---|---|---:|---:|---:|
+| ARM64 | Standard | 184 | 8 | 11 |
+| ARM64 | Upgrade | 293 | 9 | 15 |
+| AMD64 | Standard | 184 | 6 | 9 |
+| AMD64 | Upgrade | 293 | 7 | 13 |
+
+All 52 replay reports validated against `report.schema.json`. The checks covered 62 Service matrices per architecture, including the OpenLDAP gap. The eight additional pairs introduced no new failed predictions. Solr's ZooKeeper operator used a single-image manifest, so the platform stayed unknown.
+
+During the initial collection the harness changed before it wrote its summary. The summary was reconstructed from the 52 complete reports and checked against the replay. A separate reader verified the collected blobs against their digests and reviewed image failures against the selected manifests and users. Neither the repeated checks nor the counts establish runtime accuracy.
+
+## Reproduce the broader trial
+
+The [trial lock](../../lab/trial.lock) adds eight pairs to the original five. Each added pair uses the two most recent stable chart entries from its repository at selection time. The sample includes controllers and operators, stateful applications and Jobs. It is a regression sample selected for coverage.
+
+The harness requires Go, Helm, curl, jq, tar and sha256sum or shasum. Use a runner isolated from internal services. The preview downloads and verifies chart archives and shows the workload image references. Review those references before starting the registry collection.
+
+```sh
+sh lab/trial.sh preview
+sh lab/trial.sh run trial-results
+sh lab/trial.sh replay trial-results replay-results
+```
+
+- Each run requires a new output directory. `results.tsv` appears only after all checks and positive controls complete. A predicted failure is a report outcome. A tool error or a missed control stops the trial.
+- The run saves local image metadata, collection errors, profiles and JSON reports for each pair and pool. Rendered manifests remain in a private temporary directory removed on exit.
+- Replay uses the original run's metadata and verifies the lock and profiles. The chart archives are downloaded again unless `KUBEPACT_ARCHIVES` names a directory containing the verified files as `<name>-<version>.tgz`. For in-falcone the version is the full commit in the lock.
+- With those archives and Go dependencies available locally, preview and replay need no network. Helm may generate different names or checksums between renders. Compare assertions and evidence, allowing for render changes and the run timestamp.
+- Real registry contents can change between collections. The harness checks for the two published image-user failures and the OpenLDAP storage regression. It does not automatically classify other findings as correct.

@@ -1,15 +1,24 @@
 #!/bin/sh
-# Usage: sh lab/trial.sh preview | sh lab/trial.sh run NEW_DIRECTORY
+# Usage: sh lab/trial.sh preview | run NEW_DIRECTORY | replay PREVIOUS_RUN NEW_DIRECTORY
 set -eu
 umask 077
 root=$(cd "$(dirname "$0")/.." && pwd)
 die() { echo "trial: $*" >&2; exit 3; }
+previous=
 case "$#:${1:-}" in
   1:preview) out= ;;
-  2:run) out=$2; [ -n "$out" ] && mkdir "$out" || die "provide a new directory"
-    out=$(cd "$out" && pwd) ;;
-  *) die "expected preview or run NEW_DIRECTORY" ;;
+  2:run) out=$2 ;;
+  3:replay)
+    previous=$(cd "$2" && pwd)
+    cmp -s "$previous/trial.lock" "$root/lab/trial.lock" || die "the previous run used a different or incomplete lock"
+    [ -f "$previous/results.tsv" ] || die "the previous trial did not finish"
+    out=$3 ;;
+  *) die "expected preview, run NEW_DIRECTORY or replay PREVIOUS_RUN NEW_DIRECTORY" ;;
 esac
+if [ "$1" != preview ]; then
+  [ -n "$out" ] && mkdir "$out" || die "provide a new directory"
+  out=$(cd "$out" && pwd)
+fi
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 trap 'exit 3' HUP INT TERM
@@ -60,17 +69,25 @@ check_pair() (
   mkdir -p "$dir"
   profile=$tmp/$arch.json
   cp "$profile" "$dir/profile.json"
-  code=0
-  "$tmp/kubepact-images" --profile "$profile" --out "$dir/images" "$tmp/old.yaml" "$tmp/new.yaml" \
-    > "$dir/collection.txt" 2> "$dir/missing.txt" || code=$?
-  [ "$code" = 0 ] || [ "$code" = 2 ] || die "$pair collection failed"
+  if [ -n "$previous" ]; then
+    source_dir=$previous/$pair/$arch
+    cmp -s "$profile" "$source_dir/profile.json" || die "profile changed for $arch"
+    images=$source_dir/images
+    cp "$source_dir/collection.txt" "$source_dir/missing.txt" "$dir/"
+  else
+    images=$dir/images
+    code=0
+    "$tmp/kubepact-images" --profile "$profile" --out "$images" "$tmp/old.yaml" "$tmp/new.yaml" \
+      > "$dir/collection.txt" 2> "$dir/missing.txt" || code=$?
+    [ "$code" = 0 ] || [ "$code" = 2 ] || die "$pair collection failed"
+  fi
   for mode in snapshot upgrade; do
     set --
     if [ "$mode" = upgrade ]; then set -- --upgrade; fi
     code=0
     report=$dir/$mode.json
     "$tmp/kubepact" check "$tmp/new.yaml" --baseline "$tmp/old.yaml" --namespace apps \
-      --profile "$profile" --images "$dir/images" --format json --as-of "$started" "$@" > "$report" || code=$?
+      --profile "$profile" --images "$images" --format json --as-of "$started" "$@" > "$report" || code=$?
     [ "$code" = 0 ] || [ "$code" = 1 ] || die "$pair $mode failed to produce a report"
     jq -e --argjson code "$code" '.gate.exitCode==$code' "$report" >/dev/null
     jq -r --arg name "$pair" --arg arch "$arch" --arg mode "$mode" --arg images "$(cat "$dir/collection.txt")" \

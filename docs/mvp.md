@@ -696,7 +696,7 @@ Task 8 requires Helm, curl, jq and network access. Tasks 9–13, 17–19, 22, 23
 The boundary tests block networking with `sandbox-exec` on macOS and with user and network namespaces on Linux. They skip where neither is available.
 
 33. Done. Harden image collection, reporting, storage identity, evidence validation, resource limits and lab scoring.
-34. Done. Run the [five-pair image repeat](testing/upgrade-trial.md) separately from the original gates.
+34. Done. Run the [five-pair image repeat](testing/upgrade-trial.md) separately from the original gates. Extend the repeat with eight adjacent stable pairs and pin the chart archives for replay.
 35. Done. Add upgrade checks for Helm hook dependencies, Service transitions, immutable Deployment selectors and stale ConfigMap consumers.
 36. Done. Compare image volume declarations with PVC coverage.
 37. Done. Compare independently captured image evidence and report rollback coverage.
@@ -716,7 +716,7 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 
 [Check details](spec/checks.md#rendered-upgrades) define matching and scope. A plain baseline can use `--baseline-images` independently of `--upgrade`. With `--upgrade`, a bundled baseline also enables rollback checks. Shared plain-file evidence alone cannot establish tag history.
 
-The [repeat](testing/upgrade-trial.md) covers two adjacent stable pairs, podinfo and metrics-server, the OpenLDAP regression and the two published positive controls. The 33-pair image gate and the original usefulness gate retain their historical results.
+The [repeat](testing/upgrade-trial.md) covers two adjacent stable pairs, podinfo and metrics-server, the OpenLDAP regression and the two published positive controls. A broader replay adds eight adjacent releases from the published chart lists. The 33-pair image gate and the original usefulness gate retain their historical results.
 
 ## Exit criteria
 
