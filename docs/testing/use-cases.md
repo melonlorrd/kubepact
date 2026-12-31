@@ -14,6 +14,32 @@ Selection fixed on 2026-12-31 before rendering.
 
 Major boundaries favor breaking changes. Multiple versions of one chart can share a cause. The sample does not estimate the failure rate of ordinary upgrades.
 
+### Survey results
+
+The [lock](../../lab/major-upgrades.lock) contains 100 pairs across 70 charts. Two runs on 2026-12-31 produced identical [pair results](major-upgrades.tsv). Counts below are mutually exclusive. A pair with a failure and a warning appears once under failure.
+
+| Pairs | Outcome |
+|---:|---|
+| 4 | Six failed assertions on four Deployment selectors and two storage mounts |
+| 4 | Mixed-version Service gaps without failures |
+| 72 | Other unknowns without a failure or mixed-version gap |
+| 3 | CRD-only releases with no verdict |
+| 2 | Empty Argo CD Apps renders rejected by the checker |
+| 8 | Helm could not render defaults |
+| 5 | Downloaded bytes differed from the index digest, including one archive used twice |
+| 2 | Archive unavailable |
+
+All 80 pairs with verdicts lacked image index evidence. None establishes a fully verified release. Six pairs had 13 Service gaps, including Jiralert and Metricbeat which also failed. The TSV counts verdicts per pair. A dash in a verdict column means no such findings or an incomplete pair as indicated by the status.
+
+| Chart and versions | Evidence from the render | Operator decision |
+|---|---|---|
+| Argo Rollouts 1.0.4 → 2.0.0 | `app-argo-rollouts` adds `app.kubernetes.io/component=rollouts-controller` to its selector | Preserve the old selector or plan a replacement |
+| Jiralert 0.2.0 → 1.0.0 | `app-jiralert` changes the selector's name label from the release name `app` to `jiralert` | Check the actual release name before inferring impact |
+| Metricbeat 6.8.22 → 7.3.0 | `app-metricbeat-metrics` adds chart and heritage labels. Its kube-state-metrics dependency switches from `app.kubernetes.io/name` to `app` | Include the dependency when planning the migration |
+| Loki Simple Scalable 0.4.0 → 1.0.0 | Both StatefulSets drop `simple-scalable` from their names. Claim template `data` and mount `/var/loki` stay the same | Preserve identity or migrate state before switching. Review the change from one replica to three separately |
+
+Grafana Sampling, LGTM Distributed, Elasticsearch and Consul account for the four additional pairs with mixed-version gaps. A missing numeric port declaration cannot prove that a process will refuse a connection. Inspect the two rollout orders and actual listeners.
+
 ## Operator reports
 
 Select reports by symptom and availability of public inputs. Compare the affected transition with a control using the same baseline where possible. Record any reconstructed values or approximations. Count only the relevant assertion on the affected object. An unrelated failure or a missing image index gives no evidence for the reported symptom.

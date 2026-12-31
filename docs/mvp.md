@@ -719,7 +719,7 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 49. Done. Verify both commands with synthetic registry responses, a [public partial collection](testing/upgrade-trial.md#partial-image-collection), built examples and offline replay. Check redaction, determinism, legacy inputs and unchanged enforcement.
 
 50. Done. Select and pin [100 major chart upgrades](testing/use-cases.md) before evaluating them. Keep unavailable and unrenderable pairs in the results.
-51. Planned. Run the built checker on the pinned pairs and review concrete findings against the rendered changes.
+51. Done. Run the built checker on the pinned pairs and review [concrete findings](testing/use-cases.md#survey-results) against the rendered changes.
 52. Done. Replay additional public upgrade problems with controls. Document the operator decision, the evidence and the limits of each example.
 53. Planned. Test the rendered selector changes, Loki claim identities, Tractus-X configuration and Tempo rollout orders in an [isolated upgrade guest](testing/lab.md#guest-safeguards). Use synthetic workloads and retain the predictions before boot. Limit conclusions to the fields exercised.
 
