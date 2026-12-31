@@ -115,6 +115,19 @@ const (
 	ReasonPVCRequestReduced
 	ReasonPVCUpdateUnresolved
 	ReasonWriterSinglePod
+	ReasonRollbackClaimKept
+	ReasonRollbackClaimPruned
+	ReasonRollbackClaimNew
+	ReasonRollbackClaimUnresolved
+	ReasonRollbackHookReady
+	ReasonRollbackHookBlocked
+	ReasonRollbackHookUnresolved
+	ReasonRollbackConfigMutable
+	ReasonRollbackConfigFrozen
+	ReasonRollbackConfigUnresolved
+	ReasonRollbackFormatReadable
+	ReasonRollbackFormatIncompatible
+	ReasonRollbackFormatUnresolved
 )
 
 var reasonNames = []string{
@@ -164,6 +177,19 @@ var reasonNames = []string{
 	"PVC_REQUEST_REDUCED",
 	"PVC_UPDATE_UNRESOLVED",
 	"WRITER_SINGLE_POD",
+	"ROLLBACK_CLAIM_KEPT",
+	"ROLLBACK_CLAIM_PRUNED",
+	"ROLLBACK_CLAIM_NEW",
+	"ROLLBACK_CLAIM_UNRESOLVED",
+	"ROLLBACK_HOOK_READY",
+	"ROLLBACK_HOOK_BLOCKED",
+	"ROLLBACK_HOOK_UNRESOLVED",
+	"ROLLBACK_CONFIG_MUTABLE",
+	"ROLLBACK_CONFIG_FROZEN",
+	"ROLLBACK_CONFIG_UNRESOLVED",
+	"ROLLBACK_FORMAT_READABLE",
+	"ROLLBACK_FORMAT_INCOMPATIBLE",
+	"ROLLBACK_FORMAT_UNRESOLVED",
 }
 
 func enumString(names []string, v int) string {

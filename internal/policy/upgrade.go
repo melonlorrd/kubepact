@@ -13,6 +13,28 @@ import (
 var upgradeRego string
 
 var upgradeRules = map[string][]outcome{
+	resolve.ClaimRollbackAssertion: {
+		{model.VerdictPass, model.ReasonRollbackClaimKept},
+		{model.VerdictFail, model.ReasonRollbackClaimPruned},
+		{model.VerdictUnknown, model.ReasonRollbackClaimNew},
+		{model.VerdictUnknown, model.ReasonRollbackClaimUnresolved},
+	},
+	resolve.HookRollbackAssertion: {
+		{model.VerdictPass, model.ReasonRollbackHookReady},
+		{model.VerdictFail, model.ReasonRollbackHookBlocked},
+		{model.VerdictUnknown, model.ReasonRollbackHookUnresolved},
+	},
+	resolve.ConfigRollbackAssertion: {
+		{model.VerdictPass, model.ReasonRollbackConfigMutable},
+		{model.VerdictFail, model.ReasonRollbackConfigFrozen},
+		{model.VerdictUnknown, model.ReasonRollbackConfigUnresolved},
+	},
+	resolve.FormatRollbackAssertion: {
+		{model.VerdictPass, model.ReasonRollbackFormatReadable},
+		{model.VerdictFail, model.ReasonRollbackFormatIncompatible},
+		{model.VerdictUnknown, model.ReasonRollbackFormatUnresolved},
+	},
+
 	resolve.StatefulAssertion: {
 		{model.VerdictPass, model.ReasonStatefulSetStable},
 		{model.VerdictFail, model.ReasonStatefulSetImmutable},
@@ -76,9 +98,20 @@ var upgradeRules = map[string][]outcome{
 	},
 }
 
-var upgradeSpec = spec{assertion: "upgrade", file: "upgrade.rego", source: upgradeRego, query: "data.kubepact.upgrade.decision", builtins: []string{"eq", "equal", "neq", "lt"}, input: upgradeInput}
+var upgradeSpec = spec{assertion: "upgrade", file: "upgrade.rego", source: upgradeRego, query: "data.kubepact.upgrade.decision", builtins: []string{"eq", "equal", "neq", "lt", "internal.member_2"}, input: upgradeInput}
+
+var hookEvidence = map[string]string{
+	"baseline": model.TypeString, "phase": model.TypeString, "jobWeight": model.TypeInteger,
+	"resourceWeight": model.TypeInteger, "nameOrder": model.TypeInteger, "hasKey": model.TypeBoolean,
+}
 
 var upgradeFields = map[string]map[string]string{
+	resolve.ClaimRollbackAssertion:  {"admitted": model.TypeBoolean, "keep": model.TypeBoolean, "baseline": model.TypeBoolean, "candidate": model.TypeBoolean},
+	resolve.ConfigRollbackAssertion: {"baselineImmutable": model.TypeString, "candidateImmutable": model.TypeString, "changed": model.TypeBoolean, "keysOnly": model.TypeBoolean},
+	resolve.FormatRollbackAssertion: {
+		"baselineIndex": model.TypeString, "candidateIndex": model.TypeString, "claim": model.TypeString, "baselineReads": model.TypeStringList,
+		"candidateWrites": model.TypeString, "sameFolder": model.TypeBoolean, "writable": model.TypeBoolean, "available": model.TypeBoolean,
+	},
 	resolve.StatefulAssertion: {"changedField": model.TypeString, "complete": model.TypeBoolean},
 	resolve.RetentionAssertion: {
 		"oldWhenDeleted": model.TypeString, "newWhenDeleted": model.TypeString, "oldWhenScaled": model.TypeString, "newWhenScaled": model.TypeString,
@@ -98,10 +131,7 @@ var upgradeFields = map[string]map[string]string{
 		"newServiceOldPods": model.TypeString, "newServiceNewPods": model.TypeString,
 		"oldTarget": model.TypeString, "newTarget": model.TypeString,
 	},
-	resolve.HookAssertion: {
-		"baseline": model.TypeString, "phase": model.TypeString, "jobWeight": model.TypeInteger,
-		"resourceWeight": model.TypeInteger, "nameOrder": model.TypeInteger, "hasKey": model.TypeBoolean,
-	},
+	resolve.HookAssertion: hookEvidence, resolve.HookRollbackAssertion: hookEvidence,
 	resolve.SelectorAssertion: {"available": model.TypeBoolean, "equal": model.TypeBoolean},
 	resolve.ConfigAssertion:   {"available": model.TypeBoolean, "changed": model.TypeBoolean, "templateChanged": model.TypeBoolean, "automatic": model.TypeBoolean},
 	resolve.DataAssertion: {
@@ -131,6 +161,8 @@ func upgradeInput(c resolve.Container) (map[string]any, error) {
 			fields[name], _ = f.Bool()
 		case model.TypeInteger:
 			fields[name], _ = f.Integer()
+		case model.TypeStringList:
+			fields[name], _ = f.List()
 		case model.TypeString:
 			fields[name], _ = f.Text()
 		default:

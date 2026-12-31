@@ -74,7 +74,17 @@ func (t *transition) claimUpdates(profile input.Profile) error {
 	for name, subject := range anchors {
 		old, existed := t.old.Inventory.Claims[name]
 		next, declared := t.next.Inventory.Claims[name]
-		if !existed || !declared {
+		if !existed && !declared {
+			continue
+		}
+		requirement := strings.Replace(name, "/", "/PersistentVolumeClaim/", 1)
+		if existed != declared {
+			if err := t.add(subject, ClaimRollbackAssertion, requirement, map[string]any{
+				"baseline": existed, "candidate": declared, "keep": old.Keep || next.Keep,
+				"admitted": slices.Contains(profile.AdmissionUnchanged, "volumes"),
+			}); err != nil {
+				return err
+			}
 			continue
 		}
 		expansion := "unknown"
@@ -84,7 +94,7 @@ func (t *transition) claimUpdates(profile input.Profile) error {
 				expansion = "enabled"
 			}
 		}
-		if err := t.add(subject, PVCAssertion, strings.Replace(name, "/", "/PersistentVolumeClaim/", 1), map[string]any{
+		if err := t.add(subject, PVCAssertion, requirement, map[string]any{
 			"admitted": slices.Contains(profile.AdmissionUnchanged, "volumes"),
 			"oldClass": old.Class, "newClass": next.Class, "expansion": expansion,
 			"oldRequest": cmp.Or(old.Size, "unresolved"), "newRequest": cmp.Or(next.Size, "unresolved"),

@@ -46,6 +46,20 @@ func Markdown(w io.Writer, r model.Report) error {
 	}
 	if len(c.CollectionFailures) != 0 {
 		fmt.Fprintf(&out, "\nImage collection recorded %d failures. Review the collection diagnostics.\n", len(c.CollectionFailures))
+		n := 0
+		for _, failure := range c.CollectionFailures {
+			if len(failure.Rollback) == 0 {
+				continue
+			}
+			if n < reviewExamples {
+				a := failure.Attempt
+				fmt.Fprintf(&out, "- Rollback image %s · %s · %s\n", inline(a.Reference), a.Stage, a.Reason)
+			}
+			n++
+		}
+		if n > reviewExamples {
+			fmt.Fprintf(&out, "- %d more rollback image failures\n", n-reviewExamples)
+		}
 	}
 	for _, verdict := range []model.Verdict{model.VerdictFail, model.VerdictUnknown} {
 		for _, group := range groupFindings(r.Results, verdict) {
@@ -115,6 +129,8 @@ func writeContext(out *strings.Builder, x model.Result, facts []model.Fact) {
 			continue
 		}
 		switch {
+		case x.ReasonCode == model.ReasonRollbackFormatIncompatible && strings.HasSuffix(ref, "].candidateWrites"):
+			fmt.Fprintf(out, " · writes %s", inline(value))
 		case x.ReasonCode == model.ReasonStatefulSetImmutable && strings.HasSuffix(ref, "].changedField"):
 			fmt.Fprintf(out, " · changed %s", inline(value))
 		case x.Key.Assertion == resolve.StorageAssertion && strings.HasSuffix(ref, "].claim"):

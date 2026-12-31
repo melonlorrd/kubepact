@@ -17,7 +17,8 @@ func TestFindingGuidance(t *testing.T) {
 			model.ReasonPlatformMatch, model.ReasonStorageKept, model.ReasonServiceCompatible,
 			model.ReasonHookReady, model.ReasonSelectorStable, model.ReasonConfigRefreshed,
 			model.ReasonDataPathCovered, model.ReasonRollbackDigestMatch, model.ReasonSameNodeCovered,
-			model.ReasonWriterSerialized, model.ReasonStatefulSetStable, model.ReasonRetentionStable, model.ReasonPVCUnchanged:
+			model.ReasonWriterSerialized, model.ReasonStatefulSetStable, model.ReasonRetentionStable, model.ReasonPVCUnchanged,
+			model.ReasonRollbackClaimKept, model.ReasonRollbackHookReady, model.ReasonRollbackConfigMutable, model.ReasonRollbackFormatReadable:
 			if _, ok := guidance[reason]; ok {
 				t.Errorf("unexpected mitigation for %s", reason)
 			}

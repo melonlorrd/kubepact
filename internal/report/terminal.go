@@ -1,6 +1,7 @@
 package report
 
 import (
+	"cmp"
 	"fmt"
 	"io"
 	"slices"
@@ -284,6 +285,9 @@ func (v view) block(key model.Key) string {
 		for _, id := range x.EvidenceRefs {
 			f := v.facts[id]
 			val, _ := f.Text()
+			if items, ok := f.List(); ok {
+				val = cmp.Or(strings.Join(items, ", "), "unresolved")
+			}
 			if b, ok := f.Bool(); ok {
 				val = fmt.Sprint(b)
 			}

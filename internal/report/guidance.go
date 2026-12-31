@@ -196,4 +196,40 @@ var guidance = map[model.ReasonCode]advice{
 		"The replacement needs a ReadWriteOncePod claim still held by the original Pod.",
 		"Serialize replacement and assess downtime before using Recreate.",
 	},
+	model.ReasonRollbackClaimPruned: {
+		"The upgrade removes an original claim. Rollback can recreate its name with empty storage.",
+		"Preserve the original PVC and verify a backup or a tested migration before upgrading.",
+	},
+	model.ReasonRollbackClaimNew: {
+		"Helm can delete a newly introduced claim during rollback.",
+		"Verify retention and recovery of any new writes before rolling back.",
+	},
+	model.ReasonRollbackClaimUnresolved: {
+		"Claim identity through rollback depends on admission.",
+		"Confirm which PVC the workload mounts and how Helm manages it.",
+	},
+	model.ReasonRollbackHookBlocked: {
+		"A pre-rollback Job needs an input before Helm can restore it.",
+		"Keep the required key available through the upgrade or stage it before the rollback Job.",
+	},
+	model.ReasonRollbackHookUnresolved: {
+		"A pre-rollback Job may lack a required input.",
+		"Check the upgraded resources and the rollback target’s hook order and keys.",
+	},
+	model.ReasonRollbackConfigFrozen: {
+		"The upgraded resource is immutable and rejects restoration of the previous configuration.",
+		"Use versioned resource names and keep the old configuration available for rollback.",
+	},
+	model.ReasonRollbackConfigUnresolved: {
+		"Restoring the earlier configuration may require replacing an immutable resource.",
+		"Verify immutable field ownership and the old keys without exporting Secret values.",
+	},
+	model.ReasonRollbackFormatIncompatible: {
+		"The previous image cannot read the format written by the upgrade.",
+		"Test restoration from a pre-upgrade backup or verify a backward-compatible migration.",
+	},
+	model.ReasonRollbackFormatUnresolved: {
+		"Compatibility with the previous reader is unverified.",
+		"Check the shared mount, the two image snapshots and their declared data formats.",
+	},
 }

@@ -12,13 +12,16 @@ else := ["fail", "SERVICE_BACKEND_LOST"] if f.newServiceNewPods != "matched"
 else := ["unknown", "SERVICE_TRANSITION_GAP"] if mixed_gap
 else := ["pass", "SERVICE_COMPATIBLE"]
 
+pre_hook if f.phase == "pre-upgrade"
+pre_hook if f.phase == "pre-rollback"
+
 earlier if {
-	f.phase == "pre-upgrade"
+	pre_hook
 	f.resourceWeight < f.jobWeight
 }
 
 earlier if {
-	f.phase == "pre-upgrade"
+	pre_hook
 	f.resourceWeight == f.jobWeight
 	f.nameOrder < 0
 }
@@ -28,7 +31,7 @@ dependency := ["pass", "HOOK_READY"] if {
 	f.hasKey
 }
 else := ["unknown", "HOOK_UNRESOLVED"] if {
-	f.phase == "pre-upgrade"
+	pre_hook
 	f.resourceWeight == f.jobWeight
 	f.nameOrder == 0
 }
@@ -135,7 +138,47 @@ else := ["fail", "WRITER_OVERLAP"] if {
 }
 else := ["unknown", "WRITER_UNRESOLVED"]
 
-outcome := stateful if input.assertion == "statefulset.update"
+claim_rollback := ["unknown", "ROLLBACK_CLAIM_UNRESOLVED"] if f.admitted == false
+else := ["pass", "ROLLBACK_CLAIM_KEPT"] if f.keep
+else := ["fail", "ROLLBACK_CLAIM_PRUNED"] if {
+	f.baseline
+	f.candidate == false
+}
+else := ["unknown", "ROLLBACK_CLAIM_NEW"] if f.candidate
+
+rollback_hook := ["pass", "ROLLBACK_HOOK_READY"] if {
+	earlier
+	f.hasKey
+}
+else := ["fail", "ROLLBACK_HOOK_BLOCKED"] if earlier
+else := ["unknown", "ROLLBACK_HOOK_UNRESOLVED"] if {
+	pre_hook
+	f.resourceWeight == f.jobWeight
+	f.nameOrder == 0
+}
+else := ["pass", "ROLLBACK_HOOK_READY"] if f.baseline == "available"
+else := ["unknown", "ROLLBACK_HOOK_UNRESOLVED"] if f.baseline == "unresolved"
+else := ["fail", "ROLLBACK_HOOK_BLOCKED"] if f.phase == "ordinary"
+else := ["fail", "ROLLBACK_HOOK_BLOCKED"] if pre_hook
+else := ["unknown", "ROLLBACK_HOOK_UNRESOLVED"]
+
+config_rollback := ["unknown", "ROLLBACK_CONFIG_UNRESOLVED"] if f.candidateImmutable == "unresolved"
+else := ["pass", "ROLLBACK_CONFIG_MUTABLE"] if f.candidateImmutable != "true"
+else := ["fail", "ROLLBACK_CONFIG_FROZEN"] if f.changed
+else := ["fail", "ROLLBACK_CONFIG_FROZEN"] if f.baselineImmutable == "false"
+else := ["unknown", "ROLLBACK_CONFIG_UNRESOLVED"]
+
+format_rollback := ["unknown", "ROLLBACK_FORMAT_UNRESOLVED"] if f.available == false
+else := ["unknown", "ROLLBACK_FORMAT_UNRESOLVED"] if f.sameFolder == false
+else := ["unknown", "ROLLBACK_FORMAT_UNRESOLVED"] if f.writable == false
+else := ["pass", "ROLLBACK_FORMAT_READABLE"] if f.candidateWrites in f.baselineReads
+else := ["fail", "ROLLBACK_FORMAT_INCOMPATIBLE"]
+
+outcome := claim_rollback if input.assertion == "storage.rollback"
+else := rollback_hook if input.assertion == "helm.rollback"
+else := config_rollback if input.assertion == "config.rollback"
+else := format_rollback if input.assertion == "data.rollback"
+else := stateful if input.assertion == "statefulset.update"
 else := retention if input.assertion == "storage.retention"
 else := pvc if input.assertion == "storage.pvc-update"
 else := writer if input.assertion == "storage.writer-overlap"

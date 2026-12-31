@@ -48,6 +48,9 @@ func (t *transition) manifests(in input.Inputs) error {
 	if err := t.dataPaths(slices.Contains(in.Profile.AdmissionUnchanged, "volumes")); err != nil {
 		return err
 	}
+	if err := t.recovery(in); err != nil {
+		return err
+	}
 	if err := t.stateful(in.Profile); err != nil {
 		return err
 	}
@@ -58,7 +61,7 @@ func (t *transition) manifests(in input.Inputs) error {
 		template := t.next.Inventory.Templates[w.ID()]
 		if w.Hook != "" {
 			if w.Kind == "Job" && template.Hook.Has("pre-upgrade") {
-				if err := t.dependencies(template); err != nil {
+				if err := t.dependencies(template, HookAssertion); err != nil {
 					return err
 				}
 			}
@@ -103,6 +106,10 @@ func (t *transition) add(subject model.Subject, assertion, requirement string, f
 	t.seen[c.Key] = true
 	origin := t.old.Manifests + " -> " + t.next.Manifests
 	switch assertion {
+	case FormatRollbackAssertion:
+		origin += " + " + t.profileFile + "#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+	case ClaimRollbackAssertion:
+		origin += " + " + t.profileFile + "#admissionUnchanged"
 	case PVCAssertion:
 		origin += " + " + t.profileFile + "#storageClassExpansion,admissionUnchanged"
 	case WriterAssertion:
@@ -116,6 +123,8 @@ func (t *transition) add(subject model.Subject, assertion, requirement string, f
 		var f model.Fact
 		var err error
 		switch v := value.(type) {
+		case []string:
+			f, err = model.NewStringList(prefix+name, v, origin)
 		case string:
 			f, err = model.NewString(prefix+name, v, origin)
 		case bool:
@@ -138,11 +147,15 @@ func (t *transition) add(subject model.Subject, assertion, requirement string, f
 	return nil
 }
 
-func (t *transition) dependencies(template *input.Template) error {
+func (t *transition) dependencies(template *input.Template, assertion string) error {
+	current, target, event := t.old.Inventory, t.next.Inventory, "pre-upgrade"
+	if assertion == HookRollbackAssertion {
+		current, target, event = t.next.Inventory, t.old.Inventory, "pre-rollback"
+	}
 	for subject, refs := range template.References {
 		for _, ref := range refs {
-			old, existed := t.old.Inventory.Objects[ref.Resource]
-			new, declared := t.next.Inventory.Objects[ref.Resource]
+			old, existed := current.Objects[ref.Resource]
+			new, declared := target.Objects[ref.Resource]
 			before := "external"
 			if existed && old.Hook.Events == "" {
 				before = "available"
@@ -150,16 +163,19 @@ func (t *transition) dependencies(template *input.Template) error {
 					before = "missing-key"
 				}
 			}
+			if assertion == HookRollbackAssertion && before == "external" && (existed || new.Keep) {
+				before = "unresolved"
+			}
 			phase := "absent"
 			if declared {
 				phase = "ordinary"
-				if new.Hook.Has("pre-upgrade") {
-					phase = "pre-upgrade"
+				if new.Hook.Has(event) {
+					phase = event
 				} else if new.Hook.Events != "" {
 					phase = "other-hook"
 				}
 			}
-			if err := t.add(subject, HookAssertion, ref.String(), map[string]any{
+			if err := t.add(subject, assertion, ref.String(), map[string]any{
 				"baseline": before, "phase": phase, "jobWeight": template.Hook.Weight, "resourceWeight": new.Hook.Weight,
 				"nameOrder": strings.Compare(ref.Resource[strings.LastIndexByte(ref.Resource, '/')+1:], subject.Name), "hasKey": ref.Key == "" || new.Keys[ref.Key],
 			}); err != nil {
