@@ -112,7 +112,9 @@ result=0
 printf 'KubePact exit code %s\n' "$result"
 ```
 
-Omit `--images images` when step 5 was skipped. This interactive example captures the exit code so the shell can continue to cleanup under `set -e`. In automation, preserve the result for the calling job. Start with advisory review. Include `--strict` only when an unknown result should stop the job.
+Omit `--images images` when step 5 was skipped. This interactive example captures the exit code so the shell can continue to cleanup under `set -e`. In automation, preserve the result for the calling job. Start with advisory review. Include `--strict` to give unknowns a distinct exit code when no check fails.
+
+The terminal gives the impact and a suggested action for each warning and failure. For a compact review, add `--format markdown`. The [CI examples](ci.md) use strict mode to distinguish coverage gaps and handle checker exits 1 and 2 as advisory.
 
 ### Review the transition
 

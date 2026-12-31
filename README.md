@@ -44,6 +44,12 @@ Both releases work with their own Service. During the upgrade, the old Pods lack
 
 This example exits **0** with warnings. Both examples omit image metadata, so platform coverage remains unknown. The [operator guide](docs/guide.md) covers preparing your own inputs, interpreting findings and collecting optional image evidence.
 
+## Review a pull request
+
+Add `--format markdown` to either example for a compact summary with failures first, affected workloads, impact and suggested actions. Use `--format json` for complete machine-readable evidence.
+
+The [advisory CI guide](docs/ci.md) includes [GitHub Actions](examples/ci/github-actions.yml) and [GitLab CI](examples/ci/gitlab-ci.yml) examples. They show findings without blocking the job. An invalid input or failed checker stops the review. Both templates are opt-in.
+
 ## Operational use cases
 
 In a [survey of 100 major chart upgrades](docs/testing/use-cases.md#survey-results), 80 pairs produced verdicts. Four pairs had concrete failures and four more had routing warnings. The [lab observations](docs/testing/use-cases.md#lab-observations) show how an operator can use those findings.

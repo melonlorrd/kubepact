@@ -57,7 +57,7 @@ The baseline is chart `0.24.1` with `runAsNonRoot: true` in every case. Outcomes
 | One required Linux pool, amd64 or arm64 | Multiple pools and scheduling |
 | Image indexes, manifests and the user and volume declarations in image configs | Layers and passwd files |
 | Kubelet 1.37 with containerd for `kubelet.nonroot` | Other kubelet versions and runtimes |
-| Terminal, JSON and Markdown reports, planned advisory CI examples | Exceptions, contracts and external packs |
+| Terminal, JSON and Markdown reports, [advisory CI examples](ci.md) | Exceptions, contracts and external packs |
 | Claims mounted by regular containers, for `storage.continuity` | Other volume types and the content of volumes |
 | Embedded Rego v2 rules | Additional policy engines |
 
@@ -736,7 +736,7 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 
 54. Done. Explain impact and mitigation for failures and unknowns in terminal reports. Preserve reason codes, evidence, JSON, verdicts and enforcement.
 55. Done. Add a bounded Markdown review summary with failure priority, counts, example subjects and the same guidance. Keep untrusted fields out of active markup and workflow commands.
-56. Planned. Provide reusable advisory GitHub Actions and GitLab CI examples for pre-rendered upgrades. Keep the baseline and profile separate from candidate changes. Verify built examples, strict unknowns, tool errors and output safety. Do not grant write access, post comments or deploy workloads.
+56. Done. Provide reusable [GitHub Actions and GitLab CI examples](ci.md) for pre-rendered upgrades. Keep the baseline and profile separate from candidate changes. Verify built examples, strict unknowns, tool errors and output safety. Do not grant write access, post comments or deploy workloads.
 
 ### Upgrade lab acceptance
 
