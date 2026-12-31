@@ -14,6 +14,14 @@ retag-control image.rollback pass ROLLBACK_DIGEST_MATCH original
 republished image.rollback fail ROLLBACK_DIGEST_CHANGED replacement
 colocated placement.same-node pass SAME_NODE_COVERED reached
 separated placement.same-node fail SAME_NODE_GAP waiting
+set-control statefulset.update pass STATEFULSET_STABLE updated
+set-size statefulset.update fail STATEFULSET_IMMUTABLE immutable-template
+set-service statefulset.update fail STATEFULSET_IMMUTABLE immutable-service
+scale-retain storage.retention pass RETENTION_STABLE retained
+scale-delete storage.retention unknown RETENTION_DELETE deleted
+pvc-control storage.pvc-update pass PVC_UNCHANGED unchanged
+pvc-resize storage.pvc-update fail PVC_EXPANSION_DISABLED resize-blocked
+pvc-class storage.pvc-update fail PVC_CLASS_IMMUTABLE immutable-class
 recreate storage.writer-overlap pass WRITER_SERIALIZED acquired
 rolling storage.writer-overlap fail WRITER_OVERLAP contended
 unprobed storage.writer-overlap unknown WRITER_UNRESOLVED timing-dependent

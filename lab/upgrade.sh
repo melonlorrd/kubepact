@@ -58,7 +58,7 @@ done < "$suite/plan"
 
 hashes() {
   (cd "$root" && { printf '%s\n' lab/upgrade.sh lab/collect.lock lab/common.sh lab/vm.sh lab/vf.nix lab/isolate.sh \
-    testdata/storage/profiles/arm64.json
+    testdata/storage/profiles/arm64.json testdata/upgrade/stateful.yaml
     find lab/upgrade lab/observe lab/marker -type f; } | LC_ALL=C sort |
     while read -r f; do echo "$(sha "$f")  $f"; done)
   (cd "$out" && for f in predictions/*; do echo "$(sha "$f")  $f"; done)

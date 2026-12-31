@@ -38,6 +38,9 @@ func main() {
 		{"kept", dataPath}, {"moved", dataPath},
 		{"retag-control", rollback}, {"republished", rollback},
 		{"colocated", placement}, {"separated", placement},
+		{"set-control", stateful}, {"set-size", stateful}, {"set-service", stateful},
+		{"scale-retain", stateful}, {"scale-delete", stateful},
+		{"pvc-control", claimUpdate}, {"pvc-resize", claimUpdate}, {"pvc-class", claimUpdate},
 		{"recreate", writer}, {"rolling", writer}, {"unprobed", writer},
 	}
 	for _, t := range tests {

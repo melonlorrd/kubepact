@@ -10,7 +10,7 @@ score() {
   jq -n --arg commit test --argjson node '{}' --rawfile plan plan --slurpfile data "$tmp/observed" -f score.jq
 }
 
-score '.' | jq -e '.gate and (.rows | length)==19 and ([.rows[] | select(.result=="warning-observed")] | length)==3' >/dev/null
+score '.' | jq -e '.gate and (.rows | length)==27 and ([.rows[] | select(.result=="warning-observed")] | length)==4' >/dev/null
 score '.[-1].outcome="contended"' | jq -e '.gate and .rows[-1].result=="unresolved"' >/dev/null
 score '.[-1].outcome="unexpected"' | jq -e '(.gate|not) and .rows[-1].result=="mismatch"' >/dev/null
 score '.[-2].outcome="acquired"' | jq -e '(.gate|not) and .rows[-2].result=="mismatch"' >/dev/null
