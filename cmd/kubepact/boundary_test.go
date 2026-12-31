@@ -803,3 +803,26 @@ func TestIsolatedUpgradeEvidence(t *testing.T) {
 		}
 	}
 }
+
+func TestIsolatedRollbackEvidence(t *testing.T) {
+	s := newSentinels(t, writeSentinel)
+	isolationProbe(t, s)
+	isolated := spec{env: s.env(), dir: s.work, deny: s.dirs}
+	files := make([]string, 2)
+	for i, name := range []string{"old", "new"} {
+		content := readExample(t, "recovery/"+name)
+		content = strings.Replace(content, "kind: ConfigMap", "kind: Secret", 1)
+		content = strings.Replace(content, "configMapKeyRef", "secretKeyRef", 1)
+		content = strings.Replace(content, "data: {mode: "+[]string{"original", "updated"}[i]+"}", "stringData: {mode: "+marker+"}", 1)
+		files[i] = exampleFile(t, s.work, name+".yaml", content)
+	}
+	for _, format := range []string{"terminal", "json", "markdown"} {
+		args := []string{"check", files[1], "--baseline", files[0], "--profile", fixtures + "upgrade/profile.json", "--namespace", "apps", "--upgrade", "--format", format, "--as-of", fixedAt}
+		got := execute(t, binary, args, isolated)
+		assertNoMarker(t, got)
+		if got.code != 1 || got.stderr != "" || !strings.Contains(got.stdout, "ROLLBACK_CONFIG_FROZEN") {
+			t.Fatalf("%s: exit %d", format, got.code)
+		}
+		requireSame(t, execute(t, binary, args, isolated), got)
+	}
+}
