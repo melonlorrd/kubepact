@@ -1,6 +1,6 @@
 # KubePact
 
-KubePact is an **offline Kubernetes upgrade safety checker**. It compares the last healthy release with a proposed upgrade before rollout. It checks whether workloads will still mount the same data, whether Services can route to both generations of Pods and whether Kubernetes can accept changes to Deployment selectors.
+KubePact is an **offline Kubernetes upgrade safety checker**. It compares the last healthy release with a proposed upgrade before rollout. It checks whether workloads will still mount the same data, whether Services can route to both generations of Pods and whether Kubernetes can accept changes to Deployment selectors and StatefulSet fields.
 
 The checker reads rendered manifests, a target cluster profile and optional image evidence. It never connects to a cluster or registry. Each finding includes its evidence. Missing evidence stays `unknown`.
 
@@ -52,21 +52,22 @@ The [advisory CI guide](docs/ci.md) includes [GitHub Actions](examples/ci/github
 
 ## Operational use cases
 
-In a [survey of 100 major chart upgrades](docs/testing/use-cases.md#survey-results), 80 pairs produced verdicts. Four pairs had concrete failures and four more had routing warnings. The [lab observations](docs/testing/use-cases.md#lab-observations) show how an operator can use those findings.
+In a [survey of 100 major chart upgrades](docs/testing/use-cases.md#stateful-upgrade-repeat), 80 pairs produced verdicts. Five pairs had concrete failures and four more had routing warnings. The [lab observations](docs/testing/use-cases.md#lab-observations) show how an operator can use those findings.
 
 | Decision | Example |
 |---|---|
 | Check whether an in-place update is possible | Jiralert 0.2.0 → 1.0.0 changed an immutable selector for release `app`. The same chart versions kept it stable for release `jiralert`. |
+| Review a storage increase | Kafka 26.4.4 changes the StatefulSet claim template when the controller request increases. Check expansion on the existing PVCs separately. |
 | Plan a storage migration | Loki kept the mount path and changed the StatefulSet names. In the lab, replacement Pods used new claims while both original claims stayed bound. |
 | Choose a rollout order | A Tempo listener moved from 3100 to 3200. Updating Pods first broke the lab HTTP probe. Staging a named Service target kept the probe working. |
 
-`sh lab/use-cases.sh cases` builds KubePact and replays these examples and [four public reports](docs/testing/use-cases.md#operator-reports). It downloads pinned chart archives and uses local Helm rendering. No cluster is required.
+`sh lab/use-cases.sh cases` builds KubePact and replays these examples and [five public reports](docs/testing/use-cases.md#operator-reports). It downloads pinned chart archives and uses local Helm rendering. No cluster is required.
 
 ## Coverage and limits
 
 - [Upgrade checks](docs/mvp.md#upgrade-checks) also cover Helm hook dependencies, stale configuration, image data paths, rollback evidence, same-node dependencies and exclusive writers.
 - [Image checks](docs/mvp.md#reference-incident) cover platform availability and kubelet non-root enforcement. The non-root predictions matched a [real Dex upgrade](docs/testing/lab.md#recorded-run). Platform predictions remain unconfirmed on a cluster.
 - `kubepact-images` is a separate registry collector. Pass partial results to `kubepact check --images` to see which [image lookups failed](testdata/collection/report.json).
-- `sh lab/examples.sh` builds both commands and runs 16 offline cases with local evidence. It requires Go, a POSIX shell and jq.
+- `sh lab/examples.sh` builds both commands and runs 23 offline cases with local evidence. It requires Go, a POSIX shell and jq.
 
 Use the report for advisory review. A successful check cannot establish application readiness, data integrity or uninterrupted service. The [MVP](docs/mvp.md) defines supported inputs and acceptance criteria. The [documentation index](docs/README.md) covers the specification, testing and design decisions.

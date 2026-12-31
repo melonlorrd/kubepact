@@ -226,6 +226,18 @@ cases() {
   done
   tempo_ports
 
+  subject=apps/StatefulSet/app-logstash/app/logstash
+  case_member old app elastic/logstash 6.8.22 --show-only templates/statefulset.yaml
+  case_member new app elastic/logstash 7.5.0 --show-only templates/statefulset.yaml
+  expect_result "$subject" spec fail STATEFULSET_IMMUTABLE service-removed
+  jq -e 'any(.facts[]; (.id | endswith("#statefulset.update[spec].changedField")) and
+    .value=="spec.serviceName")' "$report" >/dev/null || die "unexpected Logstash field change"
+  awk '/^  selector:/ {print "  serviceName: app-logstash-headless"; count++}
+    {print} END {if (count!=1) exit 1}' "$tmp/new.yaml" > "$tmp/fixed" || die "unexpected Logstash layout"
+  mv "$tmp/fixed" "$tmp/new.yaml"
+  check_pair || die "checker error in Logstash control"
+  expect_result "$subject" spec pass STATEFULSET_STABLE service-restored
+
   subject=apps/StatefulSet/kafka-controller/app/kafka
   set -- --show-only templates/controller-eligible/statefulset.yaml \
     --set sasl.existingSecret=external-auth,kraft.existingClusterIdSecret=external-id

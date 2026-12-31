@@ -783,7 +783,7 @@ Evaluator 0.8.0 adds [stateful checks](spec/checks.md#statefulset-updates) for `
 
 ## Demonstrated usefulness
 
-The [operational study](testing/use-cases.md) covers four additional public reports and 100 pinned major upgrades. Of the 80 pairs with verdicts, four had concrete failures and four more had mixed-version routing warnings. The [ARM64 observations](testing/use-cases.md#lab-observations) confirm specific decisions about Deployment replacement, claim reuse, configuration refresh and Service rollout order. The evidence supports advisory review of these transitions. The separate coverage criterion below remains unmet.
+The [operational study](testing/use-cases.md) covers five additional public reports and 100 pinned major upgrades. Of the 80 pairs with verdicts, five had concrete failures and four more had mixed-version routing warnings. The [ARM64 observations](testing/use-cases.md#lab-observations) confirm specific decisions about Deployment replacement, claim reuse, configuration refresh and Service rollout order. The evidence supports advisory review of these transitions. The separate coverage criterion below remains unmet.
 
 ## Exit criteria
 

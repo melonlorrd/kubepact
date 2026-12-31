@@ -2,7 +2,7 @@
 
 KubePact helps review in-place upgrades that render successfully. The strongest evidence concerns deciding when to replace a Deployment, preserve a storage claim or change the order of a Service rollout.
 
-The [100-pair survey](#survey-results) found four pairs with concrete failures and four more with routing warnings. The [operator reports](#operator-reports) add examples of blocked migrations, stale configuration and a storage attachment risk. The [lab](#lab-observations) tests selected mechanisms on synthetic workloads. These sets overlap and cannot be added together.
+The [stateful upgrade repeat](#stateful-upgrade-repeat) of the 100-pair survey found five pairs with concrete failures and four more with routing warnings. The [operator reports](#operator-reports) add examples of blocked migrations, stale configuration and a storage attachment risk. The [lab](#lab-observations) tests selected mechanisms on synthetic workloads. These sets overlap and cannot be added together.
 
 The [ten-report gate](../background/incidents.md#usefulness-gate) measures coverage beyond a manifest diff, Kyverno and Conftest. Its score remains 1 of 10. This study does not compare custom policies or estimate production incident rates.
 
@@ -17,7 +17,7 @@ sh lab/use-cases.sh survey > survey.tsv
 diff -u docs/testing/major-upgrades.tsv survey.tsv
 ```
 
-- `cases` checks the named results and controls. Its [23 rows](../../lab/results/20261231T112334Z-cases/predictions.tsv) include multiple results per transition. The Tempo rows show the querier. The script checks all six affected ports.
+- `cases` checks the named results and controls. The [27 rows](upgrade-cases-0.8.tsv) include the [original 23](../../lab/results/20261231T112334Z-cases/predictions.tsv) plus two StatefulSet changes and their controls. The Tempo rows show the querier. The script checks all six affected ports.
 - `survey` records the first failed stage for each pair and continues. Inspect the status column even when the process exits successfully.
 - The harness downloads public archives over HTTPS and verifies each digest before rendering. With `KUBEPACT_ARCHIVES` set, it reads `<chart>-<version>.tgz` from that directory instead. Missing files are fetch errors. The build needs available Go modules.
 - Neither command contacts a cluster, runs a chart workload or collects image metadata. Helm renders stay in a private temporary directory. The checker runs offline.
@@ -60,11 +60,22 @@ All 80 pairs with verdicts lacked image index evidence. None establishes a fully
 
 Grafana Sampling, LGTM Distributed, Elasticsearch and Consul account for the four additional pairs with mixed-version gaps. A missing numeric port declaration cannot prove that a process will refuse a connection. Inspect the two rollout orders and actual listeners.
 
+### Stateful upgrade repeat
+
+Evaluator 0.8.0 replayed the same 100 pinned pairs twice with identical [results](major-upgrades-0.8.tsv). All pair statuses were unchanged. The same 80 pairs produced verdicts. Five had concrete failures and four more had mixed-version routing warnings. Two pairs had new failures or warnings.
+
+| Chart | Evidence | Decision |
+|---|---|---|
+| Elastic Logstash 6.8.22 → 7.5.0 | The StatefulSet `app-logstash` loses `spec.serviceName: app-logstash-headless`. The new check reports `STATEFULSET_IMMUTABLE`. | Preserve the governing Service. Restoring just that field in the candidate StatefulSet gives `STATEFULSET_STABLE`. Verify the Service also exists. |
+| Elastic Elasticsearch 6.8.22 → 7.1.0 | The candidate renders a StatefulSet as `apps/v1beta1`. Its update and retention checks remain unknown. | Review the API version and render a supported manifest before relying on this comparison. |
+
+The Logstash control patches the isolated rendered StatefulSet for comparison. It does not establish an application migration or verify the chart's other objects.
+
 ## Operator reports
 
-These four public reports were selected by symptom and availability of chart inputs. Two produced concrete failures, one a specific warning and one an unresolved result. They are outside the original sample. Each row refers to the affected object. Other checks can still be unknown.
+These five public reports were selected by symptom and availability of chart inputs. Three produced concrete failures, one a specific warning and one an unresolved result. They are outside the original sample. Each row refers to the affected object. Other checks can still be unknown.
 
-The [operator archives](../../lab/operator-cases.lock) cover four reports.
+The [operator archives](../../lab/operator-cases.lock) cover all five reports.
 
 | Report | Replay and finding | Control and operator action |
 |---|---|---|
@@ -72,8 +83,9 @@ The [operator archives](../../lab/operator-cases.lock) cover four reports.
 | [Authup #17](https://github.com/authup/helm/issues/17) | Enabling provisioning and migration together on 0.2.2 makes a pre-upgrade Job require the new provisioning ConfigMap. `HOOK_TOO_LATE` | Provisioning in the baseline changes the same dependency to `HOOK_READY`. On 0.3.0 the Job remains and drops that mount. Stage provisioning or review the newer Job. |
 | [Tractus-X #378](https://github.com/eclipse-tractusx/tractusx-identityhub/issues/378) | Changing the issuer service Vault timeout from 30 to 31 on v0.5.0-rc1 changes the ConfigMap alone. `CONFIG_STALE` | Adding a Pod annotation gives `CONFIG_REFRESHED`. Arrange Pod replacement for startup-only settings. |
 | [Kubeshark #1953](https://github.com/kubeshark/kubeshark/issues/1953) | With local snapshots on a 100 GiB gp2 claim, 53.2.5 → 53.3.0 leaves the hub on a rolling update. `WRITER_UNRESOLVED` | Upgrading to 53.5.0 renders `Recreate` and gives `WRITER_SERIALIZED`. Review downtime. The original multi-node attachment error cannot be predicted from this single-pool profile. |
+| [Bitnami Kafka #21787](https://github.com/bitnami/charts/issues/21787) | In chart 26.4.4, increasing `controller.persistence.size` from `8Gi` to `16Gi` changes the controller claim template. `STATEFULSET_IMMUTABLE` | The equivalent `8192Mi` gives `STATEFULSET_STABLE`. Review expansion of the individual claims separately. |
 
-Authup was an upstream audit finding. The replay uses a synthetic provisioning file and versions chosen around the report. Kubeshark uses a reconstructed prior release and the published 53.3.0 archive. The report used a source checkout. No application-specific lock was asserted.
+The Kafka replay uses example sizes, references external Secrets by name and selects the controller StatefulSet only. Authup was an upstream audit finding. The replay uses a synthetic provisioning file and versions chosen around the report. Kubeshark uses a reconstructed prior release and the published 53.3.0 archive. The report used a source checkout. No application-specific lock was asserted.
 
 ### Candidate-only comparison
 

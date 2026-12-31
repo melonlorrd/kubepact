@@ -83,7 +83,8 @@ The result is written to `site.json`:
 ```
 
 - `admissionUnchanged` is a statement of the operator that no webhook changes these fields. Webhooks that only add a container, such as a service mesh sidecar, do not affect the existing containers. A field that a webhook changes is removed from the list, and the affected checks return unknown.
-- The storage checks need `volumes` in `admissionUnchanged`.
+- Claim continuity, PVC updates and writer checks need `volumes` in `admissionUnchanged`.
+- For a mounted PVC, add verified StorageClass settings under `storageClassExpansion`, for example `{"local-path":false}`. Leave unverified classes out. Enabling expansion alone cannot guarantee that the driver completes a resize.
 - For a same-node init wait, supply `nodeLabelSets` only with a complete inventory of relevant labels for the pool. A missing key means that label is absent.
 - For a Deployment writer, add a claim to `exclusiveClaims` only if both versions must acquire the same exclusive lock before readiness and hold it for their lifetime. Confirm that the replacement's readiness probe requires that lock. Without a probe, a rolling replacement can appear ready early. For example, `["apps/database"]` covers the claim `database` in namespace `apps`. The [example profile](../testdata/upgrade/profile.json) includes both options.
 - The non-root check supports kubelet `1.37` with containerd. For other versions it returns unknown for each container that requires a non-root user.
@@ -121,6 +122,11 @@ The terminal gives the impact and a suggested action for each warning and failur
 | Finding | Before rollout |
 |---|---|
 | `STORAGE_UNUSED` or `STORAGE_FOLDER_CHANGED` | Compare claim names and folders. Preserve the existing mount or verify a migration plan. Check the old claim's deletion policy separately. |
+| `STATEFULSET_IMMUTABLE` | Inspect `changedField`. Preserve the StatefulSet selector, governing Service, management policy and claim templates during an in-place update. |
+| `RETENTION_DELETE` | Check the ordinals being removed, claim ownership, backups and PV reclaim policy before scaling down or deleting the set. |
+| `PVC_CLASS_IMMUTABLE` | Verify migration to a new claim before changing the mount. |
+| `PVC_EXPANSION_DISABLED` or `PVC_EXPANSION_UNVERIFIED` | Verify the StorageClass, CSI driver, quota and filesystem expansion. Check the bound capacity before lowering any request. |
+| `WRITER_SINGLE_POD` | Account for downtime if the original Pod must release a ReadWriteOncePod claim before replacement. |
 | `SELECTOR_IMMUTABLE` | Preserve the Deployment selector or plan a replacement. Check the release name and any subcharts. |
 | `SERVICE_TRANSITION_GAP` | Inspect both mixed states. Keep a shared port name or selector through the rollout. Test client access if the Service port itself changes. |
 | `HOOK_TOO_LATE` | Make the required input available in an earlier release or remove the dependency from the pre-upgrade Job. |
