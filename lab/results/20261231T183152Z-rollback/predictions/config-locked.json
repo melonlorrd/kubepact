@@ -1,0 +1,218 @@
+{
+  "apiVersion": "kubepact.dev/v1alpha1",
+  "run": {
+    "evaluatorID": "kubepact/0.9.0 opa/1.23.3",
+    "releaseID": "new.yaml",
+    "baselineID": "old.yaml",
+    "profileID": "lab-arm64",
+    "profileRevision": "1",
+    "asOf": "2026-12-31T18:31:54Z",
+    "policyID": "builtin",
+    "assumptions": [
+      "admissionUnchanged:image",
+      "admissionUnchanged:securityContext",
+      "admissionUnchanged:volumes",
+      "tagsResolveToSuppliedDigests",
+      "renderedHelmUpgrade"
+    ]
+  },
+  "facts": [
+    {
+      "id": "baseline/config-locked/Deployment/records/app/db#image.platforms",
+      "type": "string list",
+      "state": "missing"
+    },
+    {
+      "id": "baseline/config-locked/Deployment/records/app/db#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "absent",
+      "origin": "old.yaml#config-locked/Deployment/records"
+    },
+    {
+      "id": "candidate/config-locked/Deployment/records/app/db#image.platforms",
+      "type": "string list",
+      "state": "missing"
+    },
+    {
+      "id": "candidate/config-locked/Deployment/records/app/db#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "absent",
+      "origin": "new.yaml#config-locked/Deployment/records"
+    },
+    {
+      "id": "pool/general#platform",
+      "type": "string",
+      "state": "known",
+      "value": "linux/arm64",
+      "origin": "arm64.json#pools[0].platform"
+    },
+    {
+      "id": "transition/config-locked/Deployment/records/app/db#config.refresh[config-locked/ConfigMap/settings[mode]].automatic",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/config-locked/Deployment/records/app/db#config.refresh[config-locked/ConfigMap/settings[mode]].available",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/config-locked/Deployment/records/app/db#config.refresh[config-locked/ConfigMap/settings[mode]].changed",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/config-locked/Deployment/records/app/db#config.refresh[config-locked/ConfigMap/settings[mode]].templateChanged",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/config-locked/Deployment/records/app/db#config.rollback[config-locked/ConfigMap/settings].baselineImmutable",
+      "type": "string",
+      "state": "known",
+      "value": "false",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/config-locked/Deployment/records/app/db#config.rollback[config-locked/ConfigMap/settings].candidateImmutable",
+      "type": "string",
+      "state": "known",
+      "value": "true",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/config-locked/Deployment/records/app/db#config.rollback[config-locked/ConfigMap/settings].changed",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/config-locked/Deployment/records/app/db#config.rollback[config-locked/ConfigMap/settings].keysOnly",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/config-locked/Deployment/records/app/db#deployment.selector[spec.selector].available",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/config-locked/Deployment/records/app/db#deployment.selector[spec.selector].equal",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml"
+    }
+  ],
+  "results": [
+    {
+      "key": {
+        "subject": "config-locked/Deployment/records/app/db",
+        "pool": "_",
+        "assertion": "config.refresh",
+        "requirement": "config-locked/ConfigMap/settings[mode]"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "CONFIG_REFRESHED",
+      "evidenceRefs": [
+        "transition/config-locked/Deployment/records/app/db#config.refresh[config-locked/ConfigMap/settings[mode]].automatic",
+        "transition/config-locked/Deployment/records/app/db#config.refresh[config-locked/ConfigMap/settings[mode]].available",
+        "transition/config-locked/Deployment/records/app/db#config.refresh[config-locked/ConfigMap/settings[mode]].changed",
+        "transition/config-locked/Deployment/records/app/db#config.refresh[config-locked/ConfigMap/settings[mode]].templateChanged"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "config-locked/Deployment/records/app/db",
+        "pool": "_",
+        "assertion": "config.rollback",
+        "requirement": "config-locked/ConfigMap/settings"
+      },
+      "disposition": "evaluated",
+      "verdict": "fail",
+      "reasonCode": "ROLLBACK_CONFIG_FROZEN",
+      "evidenceRefs": [
+        "transition/config-locked/Deployment/records/app/db#config.rollback[config-locked/ConfigMap/settings].baselineImmutable",
+        "transition/config-locked/Deployment/records/app/db#config.rollback[config-locked/ConfigMap/settings].candidateImmutable",
+        "transition/config-locked/Deployment/records/app/db#config.rollback[config-locked/ConfigMap/settings].changed",
+        "transition/config-locked/Deployment/records/app/db#config.rollback[config-locked/ConfigMap/settings].keysOnly"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "config-locked/Deployment/records/app/db",
+        "pool": "_",
+        "assertion": "deployment.selector",
+        "requirement": "spec.selector"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "SELECTOR_STABLE",
+      "evidenceRefs": [
+        "transition/config-locked/Deployment/records/app/db#deployment.selector[spec.selector].available",
+        "transition/config-locked/Deployment/records/app/db#deployment.selector[spec.selector].equal"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "config-locked/Deployment/records/app/db",
+        "pool": "general",
+        "assertion": "kubelet.nonroot",
+        "requirement": "_"
+      },
+      "disposition": "inapplicable",
+      "reasonCode": "NONROOT_NOT_REQUIRED",
+      "evidenceRefs": [
+        "candidate/config-locked/Deployment/records/app/db#securityContext.runAsNonRoot"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "config-locked/Deployment/records/app/db",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "unknown",
+      "reasonCode": "INDEX_MISSING",
+      "evidenceRefs": [
+        "candidate/config-locked/Deployment/records/app/db#image.platforms",
+        "pool/general#platform"
+      ],
+      "blockingPrerequisites": []
+    }
+  ],
+  "changes": [],
+  "coverage": {
+    "pass": 2,
+    "fail": 1,
+    "unknown": 1,
+    "blocked": 0,
+    "inapplicable": 1,
+    "unassessed": []
+  },
+  "gate": {
+    "strict": false,
+    "exitCode": 1
+  },
+  "errors": []
+}

@@ -1,0 +1,554 @@
+{
+  "apiVersion": "kubepact.dev/v1alpha1",
+  "run": {
+    "evaluatorID": "kubepact/0.9.0 opa/1.23.3",
+    "releaseID": "new.yaml",
+    "baselineID": "old.yaml",
+    "profileID": "lab-arm64",
+    "profileRevision": "1",
+    "asOf": "2026-12-31T18:31:54Z",
+    "policyID": "builtin",
+    "assumptions": [
+      "admissionUnchanged:image",
+      "admissionUnchanged:securityContext",
+      "admissionUnchanged:volumes",
+      "tagsResolveToSuppliedDigests",
+      "independentBaselineImageEvidence",
+      "renderedHelmUpgrade"
+    ]
+  },
+  "facts": [
+    {
+      "id": "baseline/format-readable/Deployment/records/app/db#image.platforms",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "linux/arm64"
+      ],
+      "origin": "sha256:83a9261e20cffc5575db8dcc5af3b039cab237010c8003cdf28244ef0d2138f7"
+    },
+    {
+      "id": "baseline/format-readable/Deployment/records/app/db#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "absent",
+      "origin": "old.yaml#format-readable/Deployment/records"
+    },
+    {
+      "id": "baseline/format-readable/Deployment/records/app/db#storage[/data].claim",
+      "type": "string",
+      "state": "known",
+      "value": "database",
+      "origin": "old.yaml#format-readable/Deployment/records"
+    },
+    {
+      "id": "baseline/format-readable/Deployment/records/app/db#storage[/data].folder",
+      "type": "string",
+      "state": "known",
+      "value": "/",
+      "origin": "old.yaml#format-readable/Deployment/records"
+    },
+    {
+      "id": "candidate/format-readable/Deployment/records/app/db#image.platforms",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "linux/arm64"
+      ],
+      "origin": "sha256:2464d2da99a712c65f863bd53f8a709917f83ab85d30239b4d03a807406849e1"
+    },
+    {
+      "id": "candidate/format-readable/Deployment/records/app/db#present",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "new.yaml"
+    },
+    {
+      "id": "candidate/format-readable/Deployment/records/app/db#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "absent",
+      "origin": "new.yaml#format-readable/Deployment/records"
+    },
+    {
+      "id": "candidate/format-readable/database#found[/data]",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "format-readable/Deployment/records/app/db /data /"
+      ],
+      "origin": "new.yaml"
+    },
+    {
+      "id": "candidate/format-readable/database#mounts",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "format-readable/Deployment/records/app/db /data /"
+      ],
+      "origin": "new.yaml"
+    },
+    {
+      "id": "pool/general#platform",
+      "type": "string",
+      "state": "known",
+      "value": "linux/arm64",
+      "origin": "profile.json#pools[0].platform"
+    },
+    {
+      "id": "transition/format-readable/Deployment/records/app/db#data.rollback[/data].available",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + profile.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/format-readable/Deployment/records/app/db#data.rollback[/data].baselineIndex",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:83a9261e20cffc5575db8dcc5af3b039cab237010c8003cdf28244ef0d2138f7",
+      "origin": "old.yaml -> new.yaml + profile.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/format-readable/Deployment/records/app/db#data.rollback[/data].baselineReads",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "v1",
+        "v2"
+      ],
+      "origin": "old.yaml -> new.yaml + profile.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/format-readable/Deployment/records/app/db#data.rollback[/data].candidateIndex",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:2464d2da99a712c65f863bd53f8a709917f83ab85d30239b4d03a807406849e1",
+      "origin": "old.yaml -> new.yaml + profile.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/format-readable/Deployment/records/app/db#data.rollback[/data].candidateWrites",
+      "type": "string",
+      "state": "known",
+      "value": "v2",
+      "origin": "old.yaml -> new.yaml + profile.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/format-readable/Deployment/records/app/db#data.rollback[/data].claim",
+      "type": "string",
+      "state": "known",
+      "value": "database",
+      "origin": "old.yaml -> new.yaml + profile.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/format-readable/Deployment/records/app/db#data.rollback[/data].sameFolder",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + profile.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/format-readable/Deployment/records/app/db#data.rollback[/data].writable",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + profile.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/format-readable/Deployment/records/app/db#deployment.selector[spec.selector].available",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/format-readable/Deployment/records/app/db#deployment.selector[spec.selector].equal",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/format-readable/Deployment/records/app/db#image.rollback[127.0.0.1:5000/lab/marker:stable].current",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:83a9261e20cffc5575db8dcc5af3b039cab237010c8003cdf28244ef0d2138f7",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/format-readable/Deployment/records/app/db#image.rollback[127.0.0.1:5000/lab/marker:stable].historical",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:83a9261e20cffc5575db8dcc5af3b039cab237010c8003cdf28244ef0d2138f7",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/format-readable/Deployment/records/app/db#image.rollback[127.0.0.1:5000/lab/marker:stable].platform",
+      "type": "string",
+      "state": "known",
+      "value": "linux/arm64",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/format-readable/Deployment/records/app/db#image.rollback[127.0.0.1:5000/lab/marker:stable].platformConfig",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/format-readable/Deployment/records/app/db#storage.data-path[PGDATA].available",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/format-readable/Deployment/records/app/db#storage.data-path[PGDATA].changed",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/format-readable/Deployment/records/app/db#storage.data-path[PGDATA].claim",
+      "type": "string",
+      "state": "known",
+      "value": "database",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/format-readable/Deployment/records/app/db#storage.data-path[PGDATA].covered",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/format-readable/Deployment/records/app/db#storage.data-path[PGDATA].directory",
+      "type": "string",
+      "state": "known",
+      "value": "/data/db",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/format-readable/Deployment/records/app/db#storage.data-path[PGDATA].nestedVolume",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/format-readable/Deployment/records/app/db#storage.data-path[PGDATA].newIndex",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:2464d2da99a712c65f863bd53f8a709917f83ab85d30239b4d03a807406849e1",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/format-readable/Deployment/records/app/db#storage.data-path[PGDATA].oldIndex",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:83a9261e20cffc5575db8dcc5af3b039cab237010c8003cdf28244ef0d2138f7",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/format-readable/Deployment/records/app/db#storage.data-path[PGDATA].previous",
+      "type": "string",
+      "state": "known",
+      "value": "/data/db",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/format-readable/Deployment/records/app/db#storage.pvc-update[format-readable/PersistentVolumeClaim/database].admitted",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + profile.json#storageClassExpansion,admissionUnchanged"
+    },
+    {
+      "id": "transition/format-readable/Deployment/records/app/db#storage.pvc-update[format-readable/PersistentVolumeClaim/database].expansion",
+      "type": "string",
+      "state": "known",
+      "value": "unknown",
+      "origin": "old.yaml -> new.yaml + profile.json#storageClassExpansion,admissionUnchanged"
+    },
+    {
+      "id": "transition/format-readable/Deployment/records/app/db#storage.pvc-update[format-readable/PersistentVolumeClaim/database].newClass",
+      "type": "string",
+      "state": "known",
+      "value": "local-path",
+      "origin": "old.yaml -> new.yaml + profile.json#storageClassExpansion,admissionUnchanged"
+    },
+    {
+      "id": "transition/format-readable/Deployment/records/app/db#storage.pvc-update[format-readable/PersistentVolumeClaim/database].newRequest",
+      "type": "string",
+      "state": "known",
+      "value": "32Mi",
+      "origin": "old.yaml -> new.yaml + profile.json#storageClassExpansion,admissionUnchanged"
+    },
+    {
+      "id": "transition/format-readable/Deployment/records/app/db#storage.pvc-update[format-readable/PersistentVolumeClaim/database].oldClass",
+      "type": "string",
+      "state": "known",
+      "value": "local-path",
+      "origin": "old.yaml -> new.yaml + profile.json#storageClassExpansion,admissionUnchanged"
+    },
+    {
+      "id": "transition/format-readable/Deployment/records/app/db#storage.pvc-update[format-readable/PersistentVolumeClaim/database].oldRequest",
+      "type": "string",
+      "state": "known",
+      "value": "32Mi",
+      "origin": "old.yaml -> new.yaml + profile.json#storageClassExpansion,admissionUnchanged"
+    },
+    {
+      "id": "transition/format-readable/Deployment/records/app/db#storage.pvc-update[format-readable/PersistentVolumeClaim/database].sizeChange",
+      "type": "string",
+      "state": "known",
+      "value": "equal",
+      "origin": "old.yaml -> new.yaml + profile.json#storageClassExpansion,admissionUnchanged"
+    },
+    {
+      "id": "transition/format-readable/Deployment/records/app/db#storage.writer-overlap[format-readable/database].available",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + profile.json#exclusiveClaims,admissionUnchanged"
+    },
+    {
+      "id": "transition/format-readable/Deployment/records/app/db#storage.writer-overlap[format-readable/database].exclusive",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml + profile.json#exclusiveClaims,admissionUnchanged"
+    },
+    {
+      "id": "transition/format-readable/Deployment/records/app/db#storage.writer-overlap[format-readable/database].readinessProbe",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml + profile.json#exclusiveClaims,admissionUnchanged"
+    },
+    {
+      "id": "transition/format-readable/Deployment/records/app/db#storage.writer-overlap[format-readable/database].singlePod",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml + profile.json#exclusiveClaims,admissionUnchanged"
+    },
+    {
+      "id": "transition/format-readable/Deployment/records/app/db#storage.writer-overlap[format-readable/database].strategy",
+      "type": "string",
+      "state": "known",
+      "value": "Recreate",
+      "origin": "old.yaml -> new.yaml + profile.json#exclusiveClaims,admissionUnchanged"
+    },
+    {
+      "id": "transition/format-readable/Deployment/records/app/db#storage.writer-overlap[format-readable/database].surge",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml + profile.json#exclusiveClaims,admissionUnchanged"
+    },
+    {
+      "id": "transition/format-readable/Deployment/records/app/db#storage.writer-overlap[format-readable/database].templateChanged",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + profile.json#exclusiveClaims,admissionUnchanged"
+    },
+    {
+      "id": "transition/format-readable/Deployment/records/app/db#storage.writer-overlap[format-readable/database].unavailable",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml + profile.json#exclusiveClaims,admissionUnchanged"
+    }
+  ],
+  "results": [
+    {
+      "key": {
+        "subject": "format-readable/Deployment/records/app/db",
+        "pool": "_",
+        "assertion": "data.rollback",
+        "requirement": "/data"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "ROLLBACK_FORMAT_READABLE",
+      "evidenceRefs": [
+        "transition/format-readable/Deployment/records/app/db#data.rollback[/data].available",
+        "transition/format-readable/Deployment/records/app/db#data.rollback[/data].baselineIndex",
+        "transition/format-readable/Deployment/records/app/db#data.rollback[/data].baselineReads",
+        "transition/format-readable/Deployment/records/app/db#data.rollback[/data].candidateIndex",
+        "transition/format-readable/Deployment/records/app/db#data.rollback[/data].candidateWrites",
+        "transition/format-readable/Deployment/records/app/db#data.rollback[/data].claim",
+        "transition/format-readable/Deployment/records/app/db#data.rollback[/data].sameFolder",
+        "transition/format-readable/Deployment/records/app/db#data.rollback[/data].writable"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "format-readable/Deployment/records/app/db",
+        "pool": "_",
+        "assertion": "deployment.selector",
+        "requirement": "spec.selector"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "SELECTOR_STABLE",
+      "evidenceRefs": [
+        "transition/format-readable/Deployment/records/app/db#deployment.selector[spec.selector].available",
+        "transition/format-readable/Deployment/records/app/db#deployment.selector[spec.selector].equal"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "format-readable/Deployment/records/app/db",
+        "pool": "_",
+        "assertion": "image.rollback",
+        "requirement": "127.0.0.1:5000/lab/marker:stable"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "ROLLBACK_DIGEST_MATCH",
+      "evidenceRefs": [
+        "transition/format-readable/Deployment/records/app/db#image.rollback[127.0.0.1:5000/lab/marker:stable].current",
+        "transition/format-readable/Deployment/records/app/db#image.rollback[127.0.0.1:5000/lab/marker:stable].historical",
+        "transition/format-readable/Deployment/records/app/db#image.rollback[127.0.0.1:5000/lab/marker:stable].platform",
+        "transition/format-readable/Deployment/records/app/db#image.rollback[127.0.0.1:5000/lab/marker:stable].platformConfig"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "format-readable/Deployment/records/app/db",
+        "pool": "_",
+        "assertion": "storage.continuity",
+        "requirement": "/data"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "STORAGE_KEPT",
+      "evidenceRefs": [
+        "baseline/format-readable/Deployment/records/app/db#storage[/data].claim",
+        "baseline/format-readable/Deployment/records/app/db#storage[/data].folder",
+        "candidate/format-readable/Deployment/records/app/db#present",
+        "candidate/format-readable/database#found[/data]",
+        "candidate/format-readable/database#mounts"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "format-readable/Deployment/records/app/db",
+        "pool": "_",
+        "assertion": "storage.data-path",
+        "requirement": "PGDATA"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "DATA_PATH_COVERED",
+      "evidenceRefs": [
+        "transition/format-readable/Deployment/records/app/db#storage.data-path[PGDATA].available",
+        "transition/format-readable/Deployment/records/app/db#storage.data-path[PGDATA].changed",
+        "transition/format-readable/Deployment/records/app/db#storage.data-path[PGDATA].claim",
+        "transition/format-readable/Deployment/records/app/db#storage.data-path[PGDATA].covered",
+        "transition/format-readable/Deployment/records/app/db#storage.data-path[PGDATA].directory",
+        "transition/format-readable/Deployment/records/app/db#storage.data-path[PGDATA].nestedVolume",
+        "transition/format-readable/Deployment/records/app/db#storage.data-path[PGDATA].newIndex",
+        "transition/format-readable/Deployment/records/app/db#storage.data-path[PGDATA].oldIndex",
+        "transition/format-readable/Deployment/records/app/db#storage.data-path[PGDATA].previous"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "format-readable/Deployment/records/app/db",
+        "pool": "_",
+        "assertion": "storage.pvc-update",
+        "requirement": "format-readable/PersistentVolumeClaim/database"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "PVC_UNCHANGED",
+      "evidenceRefs": [
+        "transition/format-readable/Deployment/records/app/db#storage.pvc-update[format-readable/PersistentVolumeClaim/database].admitted",
+        "transition/format-readable/Deployment/records/app/db#storage.pvc-update[format-readable/PersistentVolumeClaim/database].expansion",
+        "transition/format-readable/Deployment/records/app/db#storage.pvc-update[format-readable/PersistentVolumeClaim/database].newClass",
+        "transition/format-readable/Deployment/records/app/db#storage.pvc-update[format-readable/PersistentVolumeClaim/database].newRequest",
+        "transition/format-readable/Deployment/records/app/db#storage.pvc-update[format-readable/PersistentVolumeClaim/database].oldClass",
+        "transition/format-readable/Deployment/records/app/db#storage.pvc-update[format-readable/PersistentVolumeClaim/database].oldRequest",
+        "transition/format-readable/Deployment/records/app/db#storage.pvc-update[format-readable/PersistentVolumeClaim/database].sizeChange"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "format-readable/Deployment/records/app/db",
+        "pool": "_",
+        "assertion": "storage.writer-overlap",
+        "requirement": "format-readable/database"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "WRITER_SERIALIZED",
+      "evidenceRefs": [
+        "transition/format-readable/Deployment/records/app/db#storage.writer-overlap[format-readable/database].available",
+        "transition/format-readable/Deployment/records/app/db#storage.writer-overlap[format-readable/database].exclusive",
+        "transition/format-readable/Deployment/records/app/db#storage.writer-overlap[format-readable/database].readinessProbe",
+        "transition/format-readable/Deployment/records/app/db#storage.writer-overlap[format-readable/database].singlePod",
+        "transition/format-readable/Deployment/records/app/db#storage.writer-overlap[format-readable/database].strategy",
+        "transition/format-readable/Deployment/records/app/db#storage.writer-overlap[format-readable/database].surge",
+        "transition/format-readable/Deployment/records/app/db#storage.writer-overlap[format-readable/database].templateChanged",
+        "transition/format-readable/Deployment/records/app/db#storage.writer-overlap[format-readable/database].unavailable"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "format-readable/Deployment/records/app/db",
+        "pool": "general",
+        "assertion": "kubelet.nonroot",
+        "requirement": "_"
+      },
+      "disposition": "inapplicable",
+      "reasonCode": "NONROOT_NOT_REQUIRED",
+      "evidenceRefs": [
+        "candidate/format-readable/Deployment/records/app/db#securityContext.runAsNonRoot"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "format-readable/Deployment/records/app/db",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "PLATFORM_MATCH",
+      "evidenceRefs": [
+        "candidate/format-readable/Deployment/records/app/db#image.platforms",
+        "pool/general#platform"
+      ],
+      "blockingPrerequisites": []
+    }
+  ],
+  "changes": [],
+  "coverage": {
+    "pass": 8,
+    "fail": 0,
+    "unknown": 0,
+    "blocked": 0,
+    "inapplicable": 1,
+    "unassessed": []
+  },
+  "gate": {
+    "strict": false,
+    "exitCode": 0
+  },
+  "errors": []
+}

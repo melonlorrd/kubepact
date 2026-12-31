@@ -1,0 +1,80 @@
+{
+  "toolCommit": "d9bae288d96eeeaa7e0eac8441cbc551b79c28a4",
+  "tested": {
+    "kubeletVersion": "v1.37.0+k3s1",
+    "containerRuntimeVersion": "containerd://2.3.4-k3s1",
+    "kernelVersion": "6.12.95+deb13-cloud-arm64",
+    "osImage": "Debian GNU/Linux 13 (trixie)",
+    "architecture": "arm64"
+  },
+  "skipped": [
+    "linux/amd64"
+  ],
+  "rows": [
+    {
+      "case": "claim-keep",
+      "assertion": "storage.rollback",
+      "predicted": "pass",
+      "reason": "ROLLBACK_CLAIM_KEPT",
+      "observed": "recovered",
+      "result": "match"
+    },
+    {
+      "case": "claim-prune",
+      "assertion": "storage.rollback",
+      "predicted": "fail",
+      "reason": "ROLLBACK_CLAIM_PRUNED",
+      "observed": "empty",
+      "result": "match"
+    },
+    {
+      "case": "hook-ready",
+      "assertion": "helm.rollback",
+      "predicted": "pass",
+      "reason": "ROLLBACK_HOOK_READY",
+      "observed": "completed",
+      "result": "match"
+    },
+    {
+      "case": "hook-missing",
+      "assertion": "helm.rollback",
+      "predicted": "fail",
+      "reason": "ROLLBACK_HOOK_BLOCKED",
+      "observed": "blocked",
+      "result": "match"
+    },
+    {
+      "case": "config-open",
+      "assertion": "config.rollback",
+      "predicted": "pass",
+      "reason": "ROLLBACK_CONFIG_MUTABLE",
+      "observed": "restored",
+      "result": "match"
+    },
+    {
+      "case": "config-locked",
+      "assertion": "config.rollback",
+      "predicted": "fail",
+      "reason": "ROLLBACK_CONFIG_FROZEN",
+      "observed": "immutable",
+      "result": "match"
+    },
+    {
+      "case": "format-readable",
+      "assertion": "data.rollback",
+      "predicted": "pass",
+      "reason": "ROLLBACK_FORMAT_READABLE",
+      "observed": "readable",
+      "result": "match"
+    },
+    {
+      "case": "format-blocked",
+      "assertion": "data.rollback",
+      "predicted": "fail",
+      "reason": "ROLLBACK_FORMAT_INCOMPATIBLE",
+      "observed": "incompatible",
+      "result": "match"
+    }
+  ],
+  "gate": true
+}

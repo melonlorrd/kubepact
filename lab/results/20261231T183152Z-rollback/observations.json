@@ -1,0 +1,60 @@
+[
+  {
+    "case": "claim-keep",
+    "outcome": "recovered",
+    "evidence": "Helm succeeded, original claim and marker retained"
+  },
+  {
+    "case": "claim-prune",
+    "outcome": "empty",
+    "evidence": "Helm succeeded, previously absent claim recreated with new UID and no marker"
+  },
+  {
+    "case": "hook-ready",
+    "outcome": "completed",
+    "evidence": "Helm succeeded and one pre-rollback Job completed"
+  },
+  {
+    "case": "hook-missing",
+    "outcome": "blocked",
+    "evidence": "Helm failed, pre-rollback Job missing settings key mode"
+  },
+  {
+    "case": "config-open",
+    "outcome": "restored",
+    "evidence": "Helm succeeded and replacement read the original configuration"
+  },
+  {
+    "case": "config-locked",
+    "outcome": "immutable",
+    "evidence": "Helm failed on immutable settings and updated value remained"
+  },
+  {
+    "case": "format-readable",
+    "outcome": "readable",
+    "evidence": {
+      "claim": "same UID",
+      "helm": "rollback succeeded",
+      "install": "v1 readable",
+      "installDigest": "sha256:83a9261e20cffc5575db8dcc5af3b039cab237010c8003cdf28244ef0d2138f7",
+      "rollback": "v2 readable",
+      "rollbackDigest": "sha256:83a9261e20cffc5575db8dcc5af3b039cab237010c8003cdf28244ef0d2138f7",
+      "upgrade": "v2 readable",
+      "upgradeDigest": "sha256:2464d2da99a712c65f863bd53f8a709917f83ab85d30239b4d03a807406849e1"
+    }
+  },
+  {
+    "case": "format-blocked",
+    "outcome": "incompatible",
+    "evidence": {
+      "claim": "same UID",
+      "helm": "rollback succeeded",
+      "install": "v1 readable",
+      "installDigest": "sha256:83a9261e20cffc5575db8dcc5af3b039cab237010c8003cdf28244ef0d2138f7",
+      "rollback": "v2 incompatible",
+      "rollbackDigest": "sha256:83a9261e20cffc5575db8dcc5af3b039cab237010c8003cdf28244ef0d2138f7",
+      "upgrade": "v2 readable",
+      "upgradeDigest": "sha256:2464d2da99a712c65f863bd53f8a709917f83ab85d30239b4d03a807406849e1"
+    }
+  }
+]

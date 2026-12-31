@@ -1,0 +1,310 @@
+{
+  "apiVersion": "kubepact.dev/v1alpha1",
+  "run": {
+    "evaluatorID": "kubepact/0.9.0 opa/1.23.3",
+    "releaseID": "new.yaml",
+    "baselineID": "old.yaml",
+    "profileID": "lab-arm64",
+    "profileRevision": "1",
+    "asOf": "2026-12-31T18:31:54Z",
+    "policyID": "builtin",
+    "assumptions": [
+      "admissionUnchanged:image",
+      "admissionUnchanged:securityContext",
+      "admissionUnchanged:volumes",
+      "tagsResolveToSuppliedDigests",
+      "renderedHelmUpgrade"
+    ]
+  },
+  "facts": [
+    {
+      "id": "baseline/claim-prune/Deployment/records/app/db#image.platforms",
+      "type": "string list",
+      "state": "missing"
+    },
+    {
+      "id": "baseline/claim-prune/Deployment/records/app/db#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "absent",
+      "origin": "old.yaml#claim-prune/Deployment/records"
+    },
+    {
+      "id": "baseline/claim-prune/Deployment/records/app/db#storage[/data].claim",
+      "type": "string",
+      "state": "known",
+      "value": "database",
+      "origin": "old.yaml#claim-prune/Deployment/records"
+    },
+    {
+      "id": "baseline/claim-prune/Deployment/records/app/db#storage[/data].folder",
+      "type": "string",
+      "state": "known",
+      "value": "/",
+      "origin": "old.yaml#claim-prune/Deployment/records"
+    },
+    {
+      "id": "candidate/claim-prune/Deployment/records/app/db#image.platforms",
+      "type": "string list",
+      "state": "missing"
+    },
+    {
+      "id": "candidate/claim-prune/Deployment/records/app/db#present",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "new.yaml"
+    },
+    {
+      "id": "candidate/claim-prune/Deployment/records/app/db#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "absent",
+      "origin": "new.yaml#claim-prune/Deployment/records"
+    },
+    {
+      "id": "candidate/claim-prune/database#found[/data]",
+      "type": "string list",
+      "state": "absent",
+      "origin": "new.yaml"
+    },
+    {
+      "id": "candidate/claim-prune/database#mounts",
+      "type": "string list",
+      "state": "absent",
+      "origin": "new.yaml"
+    },
+    {
+      "id": "pool/general#platform",
+      "type": "string",
+      "state": "known",
+      "value": "linux/arm64",
+      "origin": "arm64.json#pools[0].platform"
+    },
+    {
+      "id": "transition/claim-prune/Deployment/records/app/db#deployment.selector[spec.selector].available",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/claim-prune/Deployment/records/app/db#deployment.selector[spec.selector].equal",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/claim-prune/Deployment/records/app/db#storage.data-path[image metadata].available",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/claim-prune/Deployment/records/app/db#storage.data-path[image metadata].changed",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/claim-prune/Deployment/records/app/db#storage.data-path[image metadata].claim",
+      "type": "string",
+      "state": "known",
+      "value": "none",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/claim-prune/Deployment/records/app/db#storage.data-path[image metadata].covered",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/claim-prune/Deployment/records/app/db#storage.data-path[image metadata].directory",
+      "type": "string",
+      "state": "known",
+      "value": "unresolved",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/claim-prune/Deployment/records/app/db#storage.data-path[image metadata].nestedVolume",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/claim-prune/Deployment/records/app/db#storage.data-path[image metadata].newIndex",
+      "type": "string",
+      "state": "known",
+      "value": "missing",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/claim-prune/Deployment/records/app/db#storage.data-path[image metadata].oldIndex",
+      "type": "string",
+      "state": "known",
+      "value": "missing",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/claim-prune/Deployment/records/app/db#storage.data-path[image metadata].previous",
+      "type": "string",
+      "state": "known",
+      "value": "absent",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/claim-prune/Deployment/records/app/db#storage.rollback[claim-prune/PersistentVolumeClaim/database].admitted",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + arm64.json#admissionUnchanged"
+    },
+    {
+      "id": "transition/claim-prune/Deployment/records/app/db#storage.rollback[claim-prune/PersistentVolumeClaim/database].baseline",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + arm64.json#admissionUnchanged"
+    },
+    {
+      "id": "transition/claim-prune/Deployment/records/app/db#storage.rollback[claim-prune/PersistentVolumeClaim/database].candidate",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml + arm64.json#admissionUnchanged"
+    },
+    {
+      "id": "transition/claim-prune/Deployment/records/app/db#storage.rollback[claim-prune/PersistentVolumeClaim/database].keep",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml + arm64.json#admissionUnchanged"
+    }
+  ],
+  "results": [
+    {
+      "key": {
+        "subject": "claim-prune/Deployment/records/app/db",
+        "pool": "_",
+        "assertion": "deployment.selector",
+        "requirement": "spec.selector"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "SELECTOR_STABLE",
+      "evidenceRefs": [
+        "transition/claim-prune/Deployment/records/app/db#deployment.selector[spec.selector].available",
+        "transition/claim-prune/Deployment/records/app/db#deployment.selector[spec.selector].equal"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "claim-prune/Deployment/records/app/db",
+        "pool": "_",
+        "assertion": "storage.continuity",
+        "requirement": "/data"
+      },
+      "disposition": "evaluated",
+      "verdict": "fail",
+      "reasonCode": "STORAGE_UNUSED",
+      "evidenceRefs": [
+        "baseline/claim-prune/Deployment/records/app/db#storage[/data].claim",
+        "baseline/claim-prune/Deployment/records/app/db#storage[/data].folder",
+        "candidate/claim-prune/Deployment/records/app/db#present",
+        "candidate/claim-prune/database#found[/data]",
+        "candidate/claim-prune/database#mounts"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "claim-prune/Deployment/records/app/db",
+        "pool": "_",
+        "assertion": "storage.data-path",
+        "requirement": "image metadata"
+      },
+      "disposition": "evaluated",
+      "verdict": "unknown",
+      "reasonCode": "DATA_PATH_UNRESOLVED",
+      "evidenceRefs": [
+        "transition/claim-prune/Deployment/records/app/db#storage.data-path[image metadata].available",
+        "transition/claim-prune/Deployment/records/app/db#storage.data-path[image metadata].changed",
+        "transition/claim-prune/Deployment/records/app/db#storage.data-path[image metadata].claim",
+        "transition/claim-prune/Deployment/records/app/db#storage.data-path[image metadata].covered",
+        "transition/claim-prune/Deployment/records/app/db#storage.data-path[image metadata].directory",
+        "transition/claim-prune/Deployment/records/app/db#storage.data-path[image metadata].nestedVolume",
+        "transition/claim-prune/Deployment/records/app/db#storage.data-path[image metadata].newIndex",
+        "transition/claim-prune/Deployment/records/app/db#storage.data-path[image metadata].oldIndex",
+        "transition/claim-prune/Deployment/records/app/db#storage.data-path[image metadata].previous"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "claim-prune/Deployment/records/app/db",
+        "pool": "_",
+        "assertion": "storage.rollback",
+        "requirement": "claim-prune/PersistentVolumeClaim/database"
+      },
+      "disposition": "evaluated",
+      "verdict": "fail",
+      "reasonCode": "ROLLBACK_CLAIM_PRUNED",
+      "evidenceRefs": [
+        "transition/claim-prune/Deployment/records/app/db#storage.rollback[claim-prune/PersistentVolumeClaim/database].admitted",
+        "transition/claim-prune/Deployment/records/app/db#storage.rollback[claim-prune/PersistentVolumeClaim/database].baseline",
+        "transition/claim-prune/Deployment/records/app/db#storage.rollback[claim-prune/PersistentVolumeClaim/database].candidate",
+        "transition/claim-prune/Deployment/records/app/db#storage.rollback[claim-prune/PersistentVolumeClaim/database].keep"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "claim-prune/Deployment/records/app/db",
+        "pool": "general",
+        "assertion": "kubelet.nonroot",
+        "requirement": "_"
+      },
+      "disposition": "inapplicable",
+      "reasonCode": "NONROOT_NOT_REQUIRED",
+      "evidenceRefs": [
+        "candidate/claim-prune/Deployment/records/app/db#securityContext.runAsNonRoot"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "claim-prune/Deployment/records/app/db",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "unknown",
+      "reasonCode": "INDEX_MISSING",
+      "evidenceRefs": [
+        "candidate/claim-prune/Deployment/records/app/db#image.platforms",
+        "pool/general#platform"
+      ],
+      "blockingPrerequisites": []
+    }
+  ],
+  "changes": [],
+  "coverage": {
+    "pass": 1,
+    "fail": 2,
+    "unknown": 2,
+    "blocked": 0,
+    "inapplicable": 1,
+    "unassessed": []
+  },
+  "gate": {
+    "strict": false,
+    "exitCode": 1
+  },
+  "errors": []
+}
