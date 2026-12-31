@@ -1,0 +1,365 @@
+{
+  "apiVersion": "kubepact.dev/v1alpha1",
+  "run": {
+    "evaluatorID": "kubepact/0.8.0 opa/1.23.3",
+    "releaseID": "new.yaml",
+    "baselineID": "old.yaml",
+    "profileID": "lab-arm64",
+    "profileRevision": "1",
+    "asOf": "2026-12-31T17:47:58Z",
+    "policyID": "builtin",
+    "assumptions": [
+      "admissionUnchanged:image",
+      "admissionUnchanged:securityContext",
+      "admissionUnchanged:volumes",
+      "tagsResolveToSuppliedDigests",
+      "independentBaselineImageEvidence",
+      "renderedHelmUpgrade"
+    ]
+  },
+  "facts": [
+    {
+      "id": "baseline/kept/Pod/db/app/marker#image.platforms",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "linux/arm64"
+      ],
+      "origin": "sha256:8bc69d0ec6b832e88ba10c785214478841c3531bf0c5c3f0de73bcf661e1cee4"
+    },
+    {
+      "id": "baseline/kept/Pod/db/app/marker#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "absent",
+      "origin": "old.yaml#kept/Pod/db"
+    },
+    {
+      "id": "baseline/kept/Pod/db/app/marker#storage[/data].claim",
+      "type": "string",
+      "state": "known",
+      "value": "database",
+      "origin": "old.yaml#kept/Pod/db"
+    },
+    {
+      "id": "baseline/kept/Pod/db/app/marker#storage[/data].folder",
+      "type": "string",
+      "state": "known",
+      "value": "/",
+      "origin": "old.yaml#kept/Pod/db"
+    },
+    {
+      "id": "candidate/kept/Pod/db/app/marker#image.platforms",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "linux/arm64"
+      ],
+      "origin": "sha256:8bc69d0ec6b832e88ba10c785214478841c3531bf0c5c3f0de73bcf661e1cee4"
+    },
+    {
+      "id": "candidate/kept/Pod/db/app/marker#present",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "new.yaml"
+    },
+    {
+      "id": "candidate/kept/Pod/db/app/marker#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "absent",
+      "origin": "new.yaml#kept/Pod/db"
+    },
+    {
+      "id": "candidate/kept/database#found[/data]",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "kept/Pod/db/app/marker /data /"
+      ],
+      "origin": "new.yaml"
+    },
+    {
+      "id": "candidate/kept/database#mounts",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "kept/Pod/db/app/marker /data /"
+      ],
+      "origin": "new.yaml"
+    },
+    {
+      "id": "pool/general#platform",
+      "type": "string",
+      "state": "known",
+      "value": "linux/arm64",
+      "origin": "arm64.json#pools[0].platform"
+    },
+    {
+      "id": "transition/kept/Pod/db/app/marker#image.rollback[127.0.0.1:5000/lab/marker:stable].current",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:8bc69d0ec6b832e88ba10c785214478841c3531bf0c5c3f0de73bcf661e1cee4",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/kept/Pod/db/app/marker#image.rollback[127.0.0.1:5000/lab/marker:stable].historical",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:8bc69d0ec6b832e88ba10c785214478841c3531bf0c5c3f0de73bcf661e1cee4",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/kept/Pod/db/app/marker#image.rollback[127.0.0.1:5000/lab/marker:stable].platform",
+      "type": "string",
+      "state": "known",
+      "value": "linux/arm64",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/kept/Pod/db/app/marker#image.rollback[127.0.0.1:5000/lab/marker:stable].platformConfig",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/kept/Pod/db/app/marker#storage.data-path[PGDATA].available",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/kept/Pod/db/app/marker#storage.data-path[PGDATA].changed",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/kept/Pod/db/app/marker#storage.data-path[PGDATA].claim",
+      "type": "string",
+      "state": "known",
+      "value": "database",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/kept/Pod/db/app/marker#storage.data-path[PGDATA].covered",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/kept/Pod/db/app/marker#storage.data-path[PGDATA].directory",
+      "type": "string",
+      "state": "known",
+      "value": "/data/db",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/kept/Pod/db/app/marker#storage.data-path[PGDATA].nestedVolume",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/kept/Pod/db/app/marker#storage.data-path[PGDATA].newIndex",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:8bc69d0ec6b832e88ba10c785214478841c3531bf0c5c3f0de73bcf661e1cee4",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/kept/Pod/db/app/marker#storage.data-path[PGDATA].oldIndex",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:8bc69d0ec6b832e88ba10c785214478841c3531bf0c5c3f0de73bcf661e1cee4",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/kept/Pod/db/app/marker#storage.data-path[PGDATA].previous",
+      "type": "string",
+      "state": "known",
+      "value": "/data/db",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/kept/Pod/db/app/marker#storage.pvc-update[kept/PersistentVolumeClaim/database].admitted",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + arm64.json#storageClassExpansion,admissionUnchanged"
+    },
+    {
+      "id": "transition/kept/Pod/db/app/marker#storage.pvc-update[kept/PersistentVolumeClaim/database].expansion",
+      "type": "string",
+      "state": "known",
+      "value": "unknown",
+      "origin": "old.yaml -> new.yaml + arm64.json#storageClassExpansion,admissionUnchanged"
+    },
+    {
+      "id": "transition/kept/Pod/db/app/marker#storage.pvc-update[kept/PersistentVolumeClaim/database].newClass",
+      "type": "string",
+      "state": "known",
+      "value": "local-path",
+      "origin": "old.yaml -> new.yaml + arm64.json#storageClassExpansion,admissionUnchanged"
+    },
+    {
+      "id": "transition/kept/Pod/db/app/marker#storage.pvc-update[kept/PersistentVolumeClaim/database].newRequest",
+      "type": "string",
+      "state": "known",
+      "value": "32Mi",
+      "origin": "old.yaml -> new.yaml + arm64.json#storageClassExpansion,admissionUnchanged"
+    },
+    {
+      "id": "transition/kept/Pod/db/app/marker#storage.pvc-update[kept/PersistentVolumeClaim/database].oldClass",
+      "type": "string",
+      "state": "known",
+      "value": "local-path",
+      "origin": "old.yaml -> new.yaml + arm64.json#storageClassExpansion,admissionUnchanged"
+    },
+    {
+      "id": "transition/kept/Pod/db/app/marker#storage.pvc-update[kept/PersistentVolumeClaim/database].oldRequest",
+      "type": "string",
+      "state": "known",
+      "value": "32Mi",
+      "origin": "old.yaml -> new.yaml + arm64.json#storageClassExpansion,admissionUnchanged"
+    },
+    {
+      "id": "transition/kept/Pod/db/app/marker#storage.pvc-update[kept/PersistentVolumeClaim/database].sizeChange",
+      "type": "string",
+      "state": "known",
+      "value": "equal",
+      "origin": "old.yaml -> new.yaml + arm64.json#storageClassExpansion,admissionUnchanged"
+    }
+  ],
+  "results": [
+    {
+      "key": {
+        "subject": "kept/Pod/db/app/marker",
+        "pool": "_",
+        "assertion": "image.rollback",
+        "requirement": "127.0.0.1:5000/lab/marker:stable"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "ROLLBACK_DIGEST_MATCH",
+      "evidenceRefs": [
+        "transition/kept/Pod/db/app/marker#image.rollback[127.0.0.1:5000/lab/marker:stable].current",
+        "transition/kept/Pod/db/app/marker#image.rollback[127.0.0.1:5000/lab/marker:stable].historical",
+        "transition/kept/Pod/db/app/marker#image.rollback[127.0.0.1:5000/lab/marker:stable].platform",
+        "transition/kept/Pod/db/app/marker#image.rollback[127.0.0.1:5000/lab/marker:stable].platformConfig"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "kept/Pod/db/app/marker",
+        "pool": "_",
+        "assertion": "storage.continuity",
+        "requirement": "/data"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "STORAGE_KEPT",
+      "evidenceRefs": [
+        "baseline/kept/Pod/db/app/marker#storage[/data].claim",
+        "baseline/kept/Pod/db/app/marker#storage[/data].folder",
+        "candidate/kept/Pod/db/app/marker#present",
+        "candidate/kept/database#found[/data]",
+        "candidate/kept/database#mounts"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "kept/Pod/db/app/marker",
+        "pool": "_",
+        "assertion": "storage.data-path",
+        "requirement": "PGDATA"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "DATA_PATH_COVERED",
+      "evidenceRefs": [
+        "transition/kept/Pod/db/app/marker#storage.data-path[PGDATA].available",
+        "transition/kept/Pod/db/app/marker#storage.data-path[PGDATA].changed",
+        "transition/kept/Pod/db/app/marker#storage.data-path[PGDATA].claim",
+        "transition/kept/Pod/db/app/marker#storage.data-path[PGDATA].covered",
+        "transition/kept/Pod/db/app/marker#storage.data-path[PGDATA].directory",
+        "transition/kept/Pod/db/app/marker#storage.data-path[PGDATA].nestedVolume",
+        "transition/kept/Pod/db/app/marker#storage.data-path[PGDATA].newIndex",
+        "transition/kept/Pod/db/app/marker#storage.data-path[PGDATA].oldIndex",
+        "transition/kept/Pod/db/app/marker#storage.data-path[PGDATA].previous"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "kept/Pod/db/app/marker",
+        "pool": "_",
+        "assertion": "storage.pvc-update",
+        "requirement": "kept/PersistentVolumeClaim/database"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "PVC_UNCHANGED",
+      "evidenceRefs": [
+        "transition/kept/Pod/db/app/marker#storage.pvc-update[kept/PersistentVolumeClaim/database].admitted",
+        "transition/kept/Pod/db/app/marker#storage.pvc-update[kept/PersistentVolumeClaim/database].expansion",
+        "transition/kept/Pod/db/app/marker#storage.pvc-update[kept/PersistentVolumeClaim/database].newClass",
+        "transition/kept/Pod/db/app/marker#storage.pvc-update[kept/PersistentVolumeClaim/database].newRequest",
+        "transition/kept/Pod/db/app/marker#storage.pvc-update[kept/PersistentVolumeClaim/database].oldClass",
+        "transition/kept/Pod/db/app/marker#storage.pvc-update[kept/PersistentVolumeClaim/database].oldRequest",
+        "transition/kept/Pod/db/app/marker#storage.pvc-update[kept/PersistentVolumeClaim/database].sizeChange"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "kept/Pod/db/app/marker",
+        "pool": "general",
+        "assertion": "kubelet.nonroot",
+        "requirement": "_"
+      },
+      "disposition": "inapplicable",
+      "reasonCode": "NONROOT_NOT_REQUIRED",
+      "evidenceRefs": [
+        "candidate/kept/Pod/db/app/marker#securityContext.runAsNonRoot"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "kept/Pod/db/app/marker",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "PLATFORM_MATCH",
+      "evidenceRefs": [
+        "candidate/kept/Pod/db/app/marker#image.platforms",
+        "pool/general#platform"
+      ],
+      "blockingPrerequisites": []
+    }
+  ],
+  "changes": [],
+  "coverage": {
+    "pass": 5,
+    "fail": 0,
+    "unknown": 0,
+    "blocked": 0,
+    "inapplicable": 1,
+    "unassessed": []
+  },
+  "gate": {
+    "strict": false,
+    "exitCode": 0
+  },
+  "errors": []
+}

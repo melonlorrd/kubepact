@@ -203,6 +203,20 @@ The [eight cases](../../lab/upgrade/plan) use preloaded BusyBox and local-path s
 
 These cases test the Kubernetes behavior behind the chart examples with synthetic Pods. They do not run Kafka or Logstash, test a CSI driver, or inspect reclaimed disk contents.
 
+### Recorded stateful run
+
+The [27-case repeat](../../lab/results/20261231T174755Z-upgrade/summary.json) on 2026-12-31 used evaluator 0.8.0, k3s `v1.37.0+k3s1`, containerd `2.3.4-k3s1` and Debian 13 on ARM64. All 22 concrete predictions matched. Four warnings corresponded to observed risks. The unprobed writer acquired the lock. The original Pod was gone at observation time. The ordering remains unresolved. The host verified deletion of the guest and the [input and prediction hashes](../../lab/results/20261231T174755Z-upgrade/predictions.sha256) before scoring.
+
+| Case | [Observation](../../lab/results/20261231T174755Z-upgrade/observations.json) |
+|---|---|
+| StatefulSet control | The new command ran with the original claim after changing `32Mi` to `32768Ki`. |
+| Template resize | Doubling the request was rejected on `spec.volumeClaimTemplates`. |
+| Governing Service removal | The API server rejected the change on `spec.serviceName`. |
+| Scale to zero | The original PVC remained bound under default retention. With `whenScaled: Delete` it disappeared. The checker retains an unknown verdict for that risk. |
+| Standalone claims | The equivalent request was accepted. The non-expandable class blocked growth. Changing the class was rejected as an immutable spec change. |
+
+After the run started, the checker gained a regression fix for unsupported baseline StatefulSet API versions. Replaying the eight inputs with the updated binary produced identical JSON reports and exits. All eight guest cases used `apps/v1` for any StatefulSet and `v1` for standalone claims. The guest did not test the unsupported version, ReadWriteOncePod enforcement, successful online expansion, multi-node attachment or AMD64.
+
 ### Unprobed writer discrepancy
 
 The [first 18-case run](../../lab/results/20261230T162136Z-upgrade/summary.json) failed its gate. Evaluator 0.6.0 predicted a rolling lock conflict. The [observer](../../lab/results/20261230T162136Z-upgrade/observations.json) found that the replacement acquired the lock and the original Pod was gone. The observation did not establish the order of readiness and lock acquisition. The synthetic writer had no readiness probe. Kubernetes can [report a running container ready](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/prober/prober_manager.go) before the application acquires its lock.

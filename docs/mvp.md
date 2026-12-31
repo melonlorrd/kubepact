@@ -8,7 +8,7 @@ The MVP predicts published upgrade failures from release artifacts, before rollo
 | `storage.continuity` | Implemented. See [storage continuity](#storage-continuity). |
 | [Plain files](#plain-files) as input | Implemented. The [trial](background/plain-trial.md) passed. |
 | [Image data](#image-data) for plain files | Implemented. The [original trial](background/image-trial.md) had one wrong storage failure. The [33-pair repeat](testing/upgrade-trial.md#recorded-33-pair-repeat) passed its review. |
-| [Upgrade checks](#upgrade-checks) | Implemented. [Artifact trial](testing/upgrade-trial.md) and [19 synthetic ARM64 runtime cases](testing/lab.md#recorded-upgrade-run) completed. |
+| [Upgrade checks](#upgrade-checks) | Implemented. [Artifact trial](testing/upgrade-trial.md) and [27 synthetic ARM64 runtime cases](testing/lab.md#recorded-stateful-run) completed. |
 | Lab harness | Implemented. One [non-root run](testing/lab.md#recorded-run) and one [storage run](testing/lab.md#recorded-storage-run) recorded. |
 
 ## Reference incident
@@ -740,7 +740,7 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 
 57. Done. Resolve StatefulSet update fields, mounted PVC requests and optional site evidence for StorageClass expansion. Compare Kubernetes quantities by value and keep opaque template data out of reports.
 58. Done. Evaluate in-place StatefulSet changes, claim retention, PVC class and size changes, and single-Pod writer conflicts. Add healthy, broken and withheld-evidence cases, evidence validation and operator guidance. Bump the evaluator version.
-59. Planned. Run built examples and reproduce the StatefulSet resize pattern in [Bitnami Kafka #21787](https://github.com/bitnami/charts/issues/21787). Exercise controls, admission rejections and PVC retention in a disposable offline guest. Record predictions before boot, verify deletion and document untested boundaries.
+59. Done. Run built examples and reproduce the StatefulSet resize pattern in [Bitnami Kafka #21787](https://github.com/bitnami/charts/issues/21787). Exercise controls, admission rejections and PVC retention in a disposable offline guest. Record predictions before boot, verify deletion and document untested boundaries.
 
 ### Upgrade lab acceptance
 
@@ -758,7 +758,7 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 | Assertion | Contract |
 |---|---|
 | `placement.same-node` | Compare a DaemonSet init container's literal `DEPENDENCY_POD_JSON` entries requiring the same node against one matching DaemonSet. Any uncovered eligible label set fails. Unsupported placement, ambiguous providers and absent inventory stay unknown. |
-| `storage.writer-overlap` | A changed single-replica Deployment requiring simultaneous access to an explicitly exclusive PVC fails when the candidate writers have readiness probes that require the lock. A single-node access mode alone leaves lock behavior unknown. |
+| `storage.writer-overlap` | A required overlap of single-replica Deployment writers fails for ReadWriteOncePod or a declared exclusive lock required by every writer readiness probe. ReadWriteOnce alone leaves attachment and lock behavior unknown. |
 | `service.transition` | Resolve baseline Service ports against both generations of Pod templates. A working baseline with a lost rendered backend fails. A mixed-only gap or insufficient routing evidence is unknown. |
 | `helm.dependency` | A required pre-upgrade Job dependency supplied too late by this release fails. External or ambiguous producers are unknown. |
 | `deployment.selector` | A changed selector on the same apps/v1 Deployment fails. Missing selectors are unknown. |
@@ -766,7 +766,7 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 | `storage.data-path` | Inspect declared volumes and image PGDATA defaults for continuing PVC consumers. Moves, potential masking and missing coverage are unknown. |
 | `image.rollback` | With independent evidence, a baseline reference resolving to a different index fails. Missing current evidence is unknown. |
 
-The optional profile fields `nodeLabelSets` and `exclusiveClaims` supply placement and application evidence. The first lists complete sets of node labels in the one pool. The second lists `namespace/claim` identities whose writers must hold the same exclusive lock for their lifetime. Neither performs live discovery.
+The optional profile fields `nodeLabelSets` and `exclusiveClaims` supply placement and application evidence. The first lists complete sets of node labels in the one pool. The second lists `namespace/claim` identities whose writers must hold the same exclusive lock for their lifetime. The optional `storageClassExpansion` map supplies StorageClass settings. The checker performs no live discovery.
 
 [Check details](spec/checks.md#rendered-upgrades) define matching and scope. A plain baseline can use `--baseline-images` independently of `--upgrade`. With `--upgrade`, a bundled baseline also enables rollback checks. Shared plain-file evidence alone cannot establish tag history.
 
@@ -792,7 +792,7 @@ The [operational study](testing/use-cases.md) covers five additional public repo
 | Correctness | All four `kubelet.nonroot` predictions match the observed ARM64 clusters. The report names tested versions and skipped work. | [Passed](testing/lab.md#recorded-run) |
 | Usefulness | At least 3 of 10 [public failure reports](background/incidents.md#usefulness-gate) are detectable from release artifacts and are not identified by a manifest diff, Kyverno or Conftest. | Below threshold at [1 of 10 after reassessment](background/incidents.md#upgrade-check-reassessment) |
 | Storage correctness | Every [storage case](#storage-cases) matches, and the predictions for `nexus3` and `pgadmin4` match the observed upgrades. | [Passed](testing/lab.md#recorded-storage-run) |
-| Upgrade lab | Concrete predictions match, warnings are recorded separately and cleanup succeeds. | [Passed on ARM64](testing/lab.md#recorded-upgrade-run) |
+| Upgrade lab | Concrete predictions match, warnings are recorded separately and cleanup succeeds. | [Passed on ARM64](testing/lab.md#recorded-stateful-run) |
 | Plain files | The [trial](#trial) of 10 published charts passes. | [Passed](background/plain-trial.md) |
 | Image data | The [trial with image data](#trial-with-image-data) passes. | [Original trial](background/image-trial.md#mounted-parent-folder) failed. [Repeat](testing/upgrade-trial.md#recorded-33-pair-repeat) passed. |
 

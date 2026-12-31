@@ -1,0 +1,188 @@
+{
+  "apiVersion": "kubepact.dev/v1alpha1",
+  "run": {
+    "evaluatorID": "kubepact/0.8.0 opa/1.23.3",
+    "releaseID": "new.yaml",
+    "baselineID": "old.yaml",
+    "profileID": "lab-arm64",
+    "profileRevision": "1",
+    "asOf": "2026-12-31T17:47:58Z",
+    "policyID": "builtin",
+    "assumptions": [
+      "admissionUnchanged:image",
+      "admissionUnchanged:securityContext",
+      "admissionUnchanged:volumes",
+      "tagsResolveToSuppliedDigests",
+      "renderedHelmUpgrade"
+    ]
+  },
+  "facts": [
+    {
+      "id": "baseline/mixed/Deployment/gateway/app/web#image.platforms",
+      "type": "string list",
+      "state": "missing"
+    },
+    {
+      "id": "baseline/mixed/Deployment/gateway/app/web#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "absent",
+      "origin": "old.yaml#mixed/Deployment/gateway"
+    },
+    {
+      "id": "candidate/mixed/Deployment/gateway/app/web#image.platforms",
+      "type": "string list",
+      "state": "missing"
+    },
+    {
+      "id": "candidate/mixed/Deployment/gateway/app/web#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "absent",
+      "origin": "new.yaml#mixed/Deployment/gateway"
+    },
+    {
+      "id": "pool/general#platform",
+      "type": "string",
+      "state": "known",
+      "value": "linux/arm64",
+      "origin": "arm64.json#pools[0].platform"
+    },
+    {
+      "id": "transition/mixed/Deployment/gateway/app/web#deployment.selector[spec.selector].available",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/mixed/Deployment/gateway/app/web#deployment.selector[spec.selector].equal",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/mixed/Deployment/gateway/app/web#service.transition[mixed/Service/gateway/80/TCP].newServiceNewPods",
+      "type": "string",
+      "state": "known",
+      "value": "matched",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/mixed/Deployment/gateway/app/web#service.transition[mixed/Service/gateway/80/TCP].newServiceOldPods",
+      "type": "string",
+      "state": "known",
+      "value": "port-missing",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/mixed/Deployment/gateway/app/web#service.transition[mixed/Service/gateway/80/TCP].newTarget",
+      "type": "string",
+      "state": "known",
+      "value": "name/web/TCP",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/mixed/Deployment/gateway/app/web#service.transition[mixed/Service/gateway/80/TCP].oldServiceNewPods",
+      "type": "string",
+      "state": "known",
+      "value": "port-missing",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/mixed/Deployment/gateway/app/web#service.transition[mixed/Service/gateway/80/TCP].oldServiceOldPods",
+      "type": "string",
+      "state": "known",
+      "value": "matched",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/mixed/Deployment/gateway/app/web#service.transition[mixed/Service/gateway/80/TCP].oldTarget",
+      "type": "string",
+      "state": "known",
+      "value": "name/http/TCP",
+      "origin": "old.yaml -> new.yaml"
+    }
+  ],
+  "results": [
+    {
+      "key": {
+        "subject": "mixed/Deployment/gateway/app/web",
+        "pool": "_",
+        "assertion": "deployment.selector",
+        "requirement": "spec.selector"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "SELECTOR_STABLE",
+      "evidenceRefs": [
+        "transition/mixed/Deployment/gateway/app/web#deployment.selector[spec.selector].available",
+        "transition/mixed/Deployment/gateway/app/web#deployment.selector[spec.selector].equal"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "mixed/Deployment/gateway/app/web",
+        "pool": "_",
+        "assertion": "service.transition",
+        "requirement": "mixed/Service/gateway/80/TCP"
+      },
+      "disposition": "evaluated",
+      "verdict": "unknown",
+      "reasonCode": "SERVICE_TRANSITION_GAP",
+      "evidenceRefs": [
+        "transition/mixed/Deployment/gateway/app/web#service.transition[mixed/Service/gateway/80/TCP].newServiceNewPods",
+        "transition/mixed/Deployment/gateway/app/web#service.transition[mixed/Service/gateway/80/TCP].newServiceOldPods",
+        "transition/mixed/Deployment/gateway/app/web#service.transition[mixed/Service/gateway/80/TCP].newTarget",
+        "transition/mixed/Deployment/gateway/app/web#service.transition[mixed/Service/gateway/80/TCP].oldServiceNewPods",
+        "transition/mixed/Deployment/gateway/app/web#service.transition[mixed/Service/gateway/80/TCP].oldServiceOldPods",
+        "transition/mixed/Deployment/gateway/app/web#service.transition[mixed/Service/gateway/80/TCP].oldTarget"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "mixed/Deployment/gateway/app/web",
+        "pool": "general",
+        "assertion": "kubelet.nonroot",
+        "requirement": "_"
+      },
+      "disposition": "inapplicable",
+      "reasonCode": "NONROOT_NOT_REQUIRED",
+      "evidenceRefs": [
+        "candidate/mixed/Deployment/gateway/app/web#securityContext.runAsNonRoot"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "mixed/Deployment/gateway/app/web",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "unknown",
+      "reasonCode": "INDEX_MISSING",
+      "evidenceRefs": [
+        "candidate/mixed/Deployment/gateway/app/web#image.platforms",
+        "pool/general#platform"
+      ],
+      "blockingPrerequisites": []
+    }
+  ],
+  "changes": [],
+  "coverage": {
+    "pass": 1,
+    "fail": 0,
+    "unknown": 2,
+    "blocked": 0,
+    "inapplicable": 1,
+    "unassessed": []
+  },
+  "gate": {
+    "strict": false,
+    "exitCode": 0
+  },
+  "errors": []
+}

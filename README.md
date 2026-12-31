@@ -52,7 +52,7 @@ The [advisory CI guide](docs/ci.md) includes [GitHub Actions](examples/ci/github
 
 ## Operational use cases
 
-In a [survey of 100 major chart upgrades](docs/testing/use-cases.md#stateful-upgrade-repeat), 80 pairs produced verdicts. Five pairs had concrete failures and four more had routing warnings. The [lab observations](docs/testing/use-cases.md#lab-observations) show how an operator can use those findings.
+In a [survey of 100 major chart upgrades](docs/testing/use-cases.md#stateful-upgrade-repeat), 80 pairs produced verdicts. Five pairs had concrete failures and four more had routing warnings. The [chart observations](docs/testing/use-cases.md#lab-observations) and [stateful upgrade lab](docs/testing/lab.md#recorded-stateful-run) show how an operator can use those findings.
 
 | Decision | Example |
 |---|---|

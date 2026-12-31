@@ -69,7 +69,7 @@ Evaluator 0.8.0 replayed the same 100 pinned pairs twice with identical [results
 | Elastic Logstash 6.8.22 → 7.5.0 | The StatefulSet `app-logstash` loses `spec.serviceName: app-logstash-headless`. The new check reports `STATEFULSET_IMMUTABLE`. | Preserve the governing Service. Restoring just that field in the candidate StatefulSet gives `STATEFULSET_STABLE`. Verify the Service also exists. |
 | Elastic Elasticsearch 6.8.22 → 7.1.0 | The candidate renders a StatefulSet as `apps/v1beta1`. Its update and retention checks remain unknown. | Review the API version and render a supported manifest before relying on this comparison. |
 
-The Logstash control patches the isolated rendered StatefulSet for comparison. It does not establish an application migration or verify the chart's other objects.
+The [stateful lab](lab.md#recorded-stateful-run) confirmed API rejection for removal of the governing Service and for an increased claim template request. The Logstash control patches the isolated rendered StatefulSet for comparison. It does not establish an application migration or verify the chart's other objects.
 
 ## Operator reports
 

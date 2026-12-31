@@ -1,0 +1,232 @@
+{
+  "toolCommit": "d9bae288d96eeeaa7e0eac8441cbc551b79c28a4",
+  "tested": {
+    "kubeletVersion": "v1.37.0+k3s1",
+    "containerRuntimeVersion": "containerd://2.3.4-k3s1",
+    "kernelVersion": "6.12.95+deb13-cloud-arm64",
+    "osImage": "Debian GNU/Linux 13 (trixie)",
+    "architecture": "arm64"
+  },
+  "skipped": [
+    "linux/amd64"
+  ],
+  "rows": [
+    {
+      "case": "compatible",
+      "assertion": "service.transition",
+      "predicted": "pass",
+      "reason": "SERVICE_COMPATIBLE",
+      "observed": "available",
+      "result": "match"
+    },
+    {
+      "case": "defaulted",
+      "assertion": "service.transition",
+      "predicted": "pass",
+      "reason": "SERVICE_COMPATIBLE",
+      "observed": "available",
+      "result": "match"
+    },
+    {
+      "case": "mixed",
+      "assertion": "service.transition",
+      "predicted": "unknown",
+      "reason": "SERVICE_TRANSITION_GAP",
+      "observed": "mixed-gap",
+      "result": "warning-observed"
+    },
+    {
+      "case": "lost",
+      "assertion": "service.transition",
+      "predicted": "fail",
+      "reason": "SERVICE_BACKEND_LOST",
+      "observed": "lost",
+      "result": "match"
+    },
+    {
+      "case": "unchanged",
+      "assertion": "deployment.selector",
+      "predicted": "pass",
+      "reason": "SELECTOR_STABLE",
+      "observed": "accepted",
+      "result": "match"
+    },
+    {
+      "case": "openldap",
+      "assertion": "deployment.selector",
+      "predicted": "fail",
+      "reason": "SELECTOR_IMMUTABLE",
+      "observed": "immutable",
+      "result": "match"
+    },
+    {
+      "case": "early",
+      "assertion": "helm.dependency",
+      "predicted": "pass",
+      "reason": "HOOK_READY",
+      "observed": "completed",
+      "result": "match"
+    },
+    {
+      "case": "late",
+      "assertion": "helm.dependency",
+      "predicted": "fail",
+      "reason": "HOOK_TOO_LATE",
+      "observed": "blocked",
+      "result": "match"
+    },
+    {
+      "case": "stale",
+      "assertion": "config.refresh",
+      "predicted": "unknown",
+      "reason": "CONFIG_STALE",
+      "observed": "stale",
+      "result": "warning-observed"
+    },
+    {
+      "case": "refreshed",
+      "assertion": "config.refresh",
+      "predicted": "pass",
+      "reason": "CONFIG_REFRESHED",
+      "observed": "refreshed",
+      "result": "match"
+    },
+    {
+      "case": "kept",
+      "assertion": "storage.data-path",
+      "predicted": "pass",
+      "reason": "DATA_PATH_COVERED",
+      "observed": "persisted",
+      "result": "match"
+    },
+    {
+      "case": "moved",
+      "assertion": "storage.data-path",
+      "predicted": "unknown",
+      "reason": "DATA_PATH_UNCOVERED",
+      "observed": "outside",
+      "result": "warning-observed"
+    },
+    {
+      "case": "retag-control",
+      "assertion": "image.rollback",
+      "predicted": "pass",
+      "reason": "ROLLBACK_DIGEST_MATCH",
+      "observed": "original",
+      "result": "match"
+    },
+    {
+      "case": "republished",
+      "assertion": "image.rollback",
+      "predicted": "fail",
+      "reason": "ROLLBACK_DIGEST_CHANGED",
+      "observed": "replacement",
+      "result": "match"
+    },
+    {
+      "case": "colocated",
+      "assertion": "placement.same-node",
+      "predicted": "pass",
+      "reason": "SAME_NODE_COVERED",
+      "observed": "reached",
+      "result": "match"
+    },
+    {
+      "case": "separated",
+      "assertion": "placement.same-node",
+      "predicted": "fail",
+      "reason": "SAME_NODE_GAP",
+      "observed": "waiting",
+      "result": "match"
+    },
+    {
+      "case": "set-control",
+      "assertion": "statefulset.update",
+      "predicted": "pass",
+      "reason": "STATEFULSET_STABLE",
+      "observed": "updated",
+      "result": "match"
+    },
+    {
+      "case": "set-size",
+      "assertion": "statefulset.update",
+      "predicted": "fail",
+      "reason": "STATEFULSET_IMMUTABLE",
+      "observed": "immutable-template",
+      "result": "match"
+    },
+    {
+      "case": "set-service",
+      "assertion": "statefulset.update",
+      "predicted": "fail",
+      "reason": "STATEFULSET_IMMUTABLE",
+      "observed": "immutable-service",
+      "result": "match"
+    },
+    {
+      "case": "scale-retain",
+      "assertion": "storage.retention",
+      "predicted": "pass",
+      "reason": "RETENTION_STABLE",
+      "observed": "retained",
+      "result": "match"
+    },
+    {
+      "case": "scale-delete",
+      "assertion": "storage.retention",
+      "predicted": "unknown",
+      "reason": "RETENTION_DELETE",
+      "observed": "deleted",
+      "result": "warning-observed"
+    },
+    {
+      "case": "pvc-control",
+      "assertion": "storage.pvc-update",
+      "predicted": "pass",
+      "reason": "PVC_UNCHANGED",
+      "observed": "unchanged",
+      "result": "match"
+    },
+    {
+      "case": "pvc-resize",
+      "assertion": "storage.pvc-update",
+      "predicted": "fail",
+      "reason": "PVC_EXPANSION_DISABLED",
+      "observed": "resize-blocked",
+      "result": "match"
+    },
+    {
+      "case": "pvc-class",
+      "assertion": "storage.pvc-update",
+      "predicted": "fail",
+      "reason": "PVC_CLASS_IMMUTABLE",
+      "observed": "immutable-class",
+      "result": "match"
+    },
+    {
+      "case": "recreate",
+      "assertion": "storage.writer-overlap",
+      "predicted": "pass",
+      "reason": "WRITER_SERIALIZED",
+      "observed": "acquired",
+      "result": "match"
+    },
+    {
+      "case": "rolling",
+      "assertion": "storage.writer-overlap",
+      "predicted": "fail",
+      "reason": "WRITER_OVERLAP",
+      "observed": "contended",
+      "result": "match"
+    },
+    {
+      "case": "unprobed",
+      "assertion": "storage.writer-overlap",
+      "predicted": "unknown",
+      "reason": "WRITER_UNRESOLVED",
+      "observed": "acquired",
+      "result": "unresolved"
+    }
+  ],
+  "gate": true
+}

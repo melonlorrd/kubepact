@@ -1,0 +1,342 @@
+[
+  {
+    "case": "compatible",
+    "outcome": "available",
+    "evidence": [
+      {
+        "phase": "baseline",
+        "readyBackends": 1,
+        "response": "old",
+        "targetPort": "http"
+      },
+      {
+        "phase": "service-first",
+        "readyBackends": 1,
+        "response": "old",
+        "targetPort": "http"
+      },
+      {
+        "phase": "after-service-first",
+        "readyBackends": 1,
+        "response": "new",
+        "targetPort": "http"
+      },
+      {
+        "phase": "reset",
+        "readyBackends": 1,
+        "response": "old",
+        "targetPort": "http"
+      },
+      {
+        "phase": "pods-first",
+        "readyBackends": 1,
+        "response": "new",
+        "targetPort": "http"
+      },
+      {
+        "phase": "after-pods-first",
+        "readyBackends": 1,
+        "response": "new",
+        "targetPort": "http"
+      }
+    ]
+  },
+  {
+    "case": "defaulted",
+    "outcome": "available",
+    "evidence": [
+      {
+        "phase": "baseline",
+        "readyBackends": 1,
+        "response": "old",
+        "targetPort": "8080"
+      },
+      {
+        "phase": "service-first",
+        "readyBackends": 1,
+        "response": "old",
+        "targetPort": "8080"
+      },
+      {
+        "phase": "after-service-first",
+        "readyBackends": 1,
+        "response": "new",
+        "targetPort": "8080"
+      },
+      {
+        "phase": "reset",
+        "readyBackends": 1,
+        "response": "old",
+        "targetPort": "8080"
+      },
+      {
+        "phase": "pods-first",
+        "readyBackends": 1,
+        "response": "new",
+        "targetPort": "8080"
+      },
+      {
+        "phase": "after-pods-first",
+        "readyBackends": 1,
+        "response": "new",
+        "targetPort": "8080"
+      }
+    ]
+  },
+  {
+    "case": "mixed",
+    "outcome": "mixed-gap",
+    "evidence": [
+      {
+        "phase": "baseline",
+        "readyBackends": 1,
+        "response": "old",
+        "targetPort": "http"
+      },
+      {
+        "phase": "service-first",
+        "readyBackends": 0,
+        "response": "unreachable",
+        "targetPort": "web"
+      },
+      {
+        "phase": "after-service-first",
+        "readyBackends": 1,
+        "response": "new",
+        "targetPort": "web"
+      },
+      {
+        "phase": "reset",
+        "readyBackends": 1,
+        "response": "old",
+        "targetPort": "http"
+      },
+      {
+        "phase": "pods-first",
+        "readyBackends": 0,
+        "response": "unreachable",
+        "targetPort": "http"
+      },
+      {
+        "phase": "after-pods-first",
+        "readyBackends": 1,
+        "response": "new",
+        "targetPort": "web"
+      }
+    ]
+  },
+  {
+    "case": "lost",
+    "outcome": "lost",
+    "evidence": [
+      {
+        "phase": "baseline",
+        "readyBackends": 1,
+        "response": "old",
+        "targetPort": "http"
+      },
+      {
+        "phase": "service-first",
+        "readyBackends": 0,
+        "response": "unreachable",
+        "targetPort": "absent"
+      },
+      {
+        "phase": "after-service-first",
+        "readyBackends": 0,
+        "response": "unreachable",
+        "targetPort": "absent"
+      },
+      {
+        "phase": "reset",
+        "readyBackends": 1,
+        "response": "old",
+        "targetPort": "http"
+      },
+      {
+        "phase": "pods-first",
+        "readyBackends": 1,
+        "response": "new",
+        "targetPort": "http"
+      },
+      {
+        "phase": "after-pods-first",
+        "readyBackends": 0,
+        "response": "unreachable",
+        "targetPort": "absent"
+      }
+    ]
+  },
+  {
+    "case": "unchanged",
+    "outcome": "accepted",
+    "evidence": "deployment available"
+  },
+  {
+    "case": "openldap",
+    "outcome": "immutable",
+    "evidence": "spec.selector: field is immutable"
+  },
+  {
+    "case": "early",
+    "outcome": "completed",
+    "evidence": "one successful Job"
+  },
+  {
+    "case": "late",
+    "outcome": "blocked",
+    "evidence": "CreateContainerConfigError for missing settings ConfigMap"
+  },
+  {
+    "case": "stale",
+    "outcome": "stale",
+    "evidence": {
+      "before": "old",
+      "stored": "new",
+      "environment": "old",
+      "subPath": "old",
+      "podReplaced": false
+    }
+  },
+  {
+    "case": "refreshed",
+    "outcome": "refreshed",
+    "evidence": {
+      "before": "old",
+      "stored": "new",
+      "environment": "new",
+      "subPath": "new",
+      "podReplaced": true
+    }
+  },
+  {
+    "case": "kept",
+    "outcome": "persisted",
+    "evidence": {
+      "originalPathAfterUpgrade": "present",
+      "restart": "present",
+      "restartDigest": "sha256:8bc69d0ec6b832e88ba10c785214478841c3531bf0c5c3f0de73bcf661e1cee4",
+      "upgrade": "present",
+      "upgradeDigest": "sha256:8bc69d0ec6b832e88ba10c785214478841c3531bf0c5c3f0de73bcf661e1cee4",
+      "write": "present",
+      "writeDigest": "sha256:8bc69d0ec6b832e88ba10c785214478841c3531bf0c5c3f0de73bcf661e1cee4"
+    }
+  },
+  {
+    "case": "moved",
+    "outcome": "outside",
+    "evidence": {
+      "originalPathAfterUpgrade": "present",
+      "restart": "present",
+      "restartDigest": "sha256:8bc69d0ec6b832e88ba10c785214478841c3531bf0c5c3f0de73bcf661e1cee4",
+      "upgrade": "missing",
+      "upgradeDigest": "sha256:f2f289ef8654e4242371193733062a77f426f8111a38025aa61b37a0f265efcc",
+      "write": "present",
+      "writeDigest": "sha256:8bc69d0ec6b832e88ba10c785214478841c3531bf0c5c3f0de73bcf661e1cee4"
+    }
+  },
+  {
+    "case": "retag-control",
+    "outcome": "original",
+    "evidence": {
+      "install": "sha256:8bc69d0ec6b832e88ba10c785214478841c3531bf0c5c3f0de73bcf661e1cee4",
+      "rollback": "sha256:8bc69d0ec6b832e88ba10c785214478841c3531bf0c5c3f0de73bcf661e1cee4",
+      "upgrade": "sha256:f2f289ef8654e4242371193733062a77f426f8111a38025aa61b37a0f265efcc"
+    }
+  },
+  {
+    "case": "republished",
+    "outcome": "replacement",
+    "evidence": {
+      "install": "sha256:8bc69d0ec6b832e88ba10c785214478841c3531bf0c5c3f0de73bcf661e1cee4",
+      "rollback": "sha256:f2f289ef8654e4242371193733062a77f426f8111a38025aa61b37a0f265efcc",
+      "upgrade": "sha256:f2f289ef8654e4242371193733062a77f426f8111a38025aa61b37a0f265efcc"
+    }
+  },
+  {
+    "case": "colocated",
+    "outcome": "reached",
+    "evidence": {
+      "baseline": "reached",
+      "init": "completed",
+      "readyProviders": 1
+    }
+  },
+  {
+    "case": "separated",
+    "outcome": "waiting",
+    "evidence": {
+      "baseline": "reached",
+      "init": "running",
+      "readyProviders": 0
+    }
+  },
+  {
+    "case": "set-control",
+    "outcome": "updated",
+    "evidence": "new command running with original 32Mi claim"
+  },
+  {
+    "case": "set-size",
+    "outcome": "immutable-template",
+    "evidence": "spec.volumeClaimTemplates: field is immutable"
+  },
+  {
+    "case": "set-service",
+    "outcome": "immutable-service",
+    "evidence": "spec.serviceName: field is immutable"
+  },
+  {
+    "case": "scale-retain",
+    "outcome": "retained",
+    "evidence": "Pod gone and original PVC still bound after wait"
+  },
+  {
+    "case": "scale-delete",
+    "outcome": "deleted",
+    "evidence": "Pod gone and previously bound PVC absent"
+  },
+  {
+    "case": "pvc-control",
+    "outcome": "unchanged",
+    "evidence": "original PVC bound with equivalent request"
+  },
+  {
+    "case": "pvc-resize",
+    "outcome": "resize-blocked",
+    "evidence": "storage class must support resize"
+  },
+  {
+    "case": "pvc-class",
+    "outcome": "immutable-class",
+    "evidence": "immutable claim spec with StorageClassName change"
+  },
+  {
+    "case": "recreate",
+    "outcome": "acquired",
+    "evidence": {
+      "baseline": "held",
+      "original": "removed",
+      "replacement": "held"
+    }
+  },
+  {
+    "case": "rolling",
+    "outcome": "contended",
+    "evidence": {
+      "baseline": "held",
+      "original": "ready",
+      "replacement": "contended",
+      "replacementReady": "false"
+    }
+  },
+  {
+    "case": "unprobed",
+    "outcome": "acquired",
+    "evidence": {
+      "baseline": "held",
+      "original": "removed",
+      "replacement": "held"
+    }
+  }
+]

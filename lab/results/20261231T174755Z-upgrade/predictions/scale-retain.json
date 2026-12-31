@@ -1,0 +1,330 @@
+{
+  "apiVersion": "kubepact.dev/v1alpha1",
+  "run": {
+    "evaluatorID": "kubepact/0.8.0 opa/1.23.3",
+    "releaseID": "new.yaml",
+    "baselineID": "old.yaml",
+    "profileID": "lab-arm64",
+    "profileRevision": "1",
+    "asOf": "2026-12-31T17:47:58Z",
+    "policyID": "builtin",
+    "assumptions": [
+      "admissionUnchanged:image",
+      "admissionUnchanged:securityContext",
+      "admissionUnchanged:volumes",
+      "tagsResolveToSuppliedDigests",
+      "renderedHelmUpgrade"
+    ]
+  },
+  "facts": [
+    {
+      "id": "baseline/scale-retain/StatefulSet/records/app/db#image.platforms",
+      "type": "string list",
+      "state": "missing"
+    },
+    {
+      "id": "baseline/scale-retain/StatefulSet/records/app/db#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "absent",
+      "origin": "old.yaml#scale-retain/StatefulSet/records"
+    },
+    {
+      "id": "baseline/scale-retain/StatefulSet/records/app/db#storage[/data].claim",
+      "type": "string",
+      "state": "known",
+      "value": "data-records-0",
+      "origin": "old.yaml#scale-retain/StatefulSet/records"
+    },
+    {
+      "id": "baseline/scale-retain/StatefulSet/records/app/db#storage[/data].folder",
+      "type": "string",
+      "state": "known",
+      "value": "/",
+      "origin": "old.yaml#scale-retain/StatefulSet/records"
+    },
+    {
+      "id": "candidate/scale-retain/StatefulSet/records/app/db#image.platforms",
+      "type": "string list",
+      "state": "missing"
+    },
+    {
+      "id": "candidate/scale-retain/StatefulSet/records/app/db#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "absent",
+      "origin": "new.yaml#scale-retain/StatefulSet/records"
+    },
+    {
+      "id": "candidate/scale-retain/data-records-0#overlap",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "data-records-[0:0]"
+      ],
+      "origin": "new.yaml"
+    },
+    {
+      "id": "pool/general#platform",
+      "type": "string",
+      "state": "known",
+      "value": "linux/arm64",
+      "origin": "arm64.json#pools[0].platform"
+    },
+    {
+      "id": "transition/scale-retain/StatefulSet/records/app/db#statefulset.update[spec].changedField",
+      "type": "string",
+      "state": "known",
+      "value": "none",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/scale-retain/StatefulSet/records/app/db#statefulset.update[spec].complete",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/scale-retain/StatefulSet/records/app/db#storage.data-path[image metadata].available",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/scale-retain/StatefulSet/records/app/db#storage.data-path[image metadata].changed",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/scale-retain/StatefulSet/records/app/db#storage.data-path[image metadata].claim",
+      "type": "string",
+      "state": "known",
+      "value": "none",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/scale-retain/StatefulSet/records/app/db#storage.data-path[image metadata].covered",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/scale-retain/StatefulSet/records/app/db#storage.data-path[image metadata].directory",
+      "type": "string",
+      "state": "known",
+      "value": "unresolved",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/scale-retain/StatefulSet/records/app/db#storage.data-path[image metadata].nestedVolume",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/scale-retain/StatefulSet/records/app/db#storage.data-path[image metadata].newIndex",
+      "type": "string",
+      "state": "known",
+      "value": "missing",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/scale-retain/StatefulSet/records/app/db#storage.data-path[image metadata].oldIndex",
+      "type": "string",
+      "state": "known",
+      "value": "missing",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/scale-retain/StatefulSet/records/app/db#storage.data-path[image metadata].previous",
+      "type": "string",
+      "state": "known",
+      "value": "absent",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/scale-retain/StatefulSet/records/app/db#storage.retention[spec.persistentVolumeClaimRetentionPolicy].newReplicas",
+      "type": "integer",
+      "state": "known",
+      "value": 0,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/scale-retain/StatefulSet/records/app/db#storage.retention[spec.persistentVolumeClaimRetentionPolicy].newWhenDeleted",
+      "type": "string",
+      "state": "known",
+      "value": "Retain",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/scale-retain/StatefulSet/records/app/db#storage.retention[spec.persistentVolumeClaimRetentionPolicy].newWhenScaled",
+      "type": "string",
+      "state": "known",
+      "value": "Retain",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/scale-retain/StatefulSet/records/app/db#storage.retention[spec.persistentVolumeClaimRetentionPolicy].oldReplicas",
+      "type": "integer",
+      "state": "known",
+      "value": 1,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/scale-retain/StatefulSet/records/app/db#storage.retention[spec.persistentVolumeClaimRetentionPolicy].oldWhenDeleted",
+      "type": "string",
+      "state": "known",
+      "value": "Retain",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/scale-retain/StatefulSet/records/app/db#storage.retention[spec.persistentVolumeClaimRetentionPolicy].oldWhenScaled",
+      "type": "string",
+      "state": "known",
+      "value": "Retain",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/scale-retain/StatefulSet/records/app/db#storage.retention[spec.persistentVolumeClaimRetentionPolicy].ordinalsChanged",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/scale-retain/StatefulSet/records/app/db#storage.retention[spec.persistentVolumeClaimRetentionPolicy].removed",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    }
+  ],
+  "results": [
+    {
+      "key": {
+        "subject": "scale-retain/StatefulSet/records/app/db",
+        "pool": "_",
+        "assertion": "statefulset.update",
+        "requirement": "spec"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "STATEFULSET_STABLE",
+      "evidenceRefs": [
+        "transition/scale-retain/StatefulSet/records/app/db#statefulset.update[spec].changedField",
+        "transition/scale-retain/StatefulSet/records/app/db#statefulset.update[spec].complete"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "scale-retain/StatefulSet/records/app/db",
+        "pool": "_",
+        "assertion": "storage.continuity",
+        "requirement": "/data"
+      },
+      "disposition": "evaluated",
+      "verdict": "unknown",
+      "reasonCode": "STORAGE_ORDINALS_UNRESOLVED",
+      "evidenceRefs": [
+        "baseline/scale-retain/StatefulSet/records/app/db#storage[/data].claim",
+        "baseline/scale-retain/StatefulSet/records/app/db#storage[/data].folder",
+        "candidate/scale-retain/data-records-0#overlap"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "scale-retain/StatefulSet/records/app/db",
+        "pool": "_",
+        "assertion": "storage.data-path",
+        "requirement": "image metadata"
+      },
+      "disposition": "evaluated",
+      "verdict": "unknown",
+      "reasonCode": "DATA_PATH_UNRESOLVED",
+      "evidenceRefs": [
+        "transition/scale-retain/StatefulSet/records/app/db#storage.data-path[image metadata].available",
+        "transition/scale-retain/StatefulSet/records/app/db#storage.data-path[image metadata].changed",
+        "transition/scale-retain/StatefulSet/records/app/db#storage.data-path[image metadata].claim",
+        "transition/scale-retain/StatefulSet/records/app/db#storage.data-path[image metadata].covered",
+        "transition/scale-retain/StatefulSet/records/app/db#storage.data-path[image metadata].directory",
+        "transition/scale-retain/StatefulSet/records/app/db#storage.data-path[image metadata].nestedVolume",
+        "transition/scale-retain/StatefulSet/records/app/db#storage.data-path[image metadata].newIndex",
+        "transition/scale-retain/StatefulSet/records/app/db#storage.data-path[image metadata].oldIndex",
+        "transition/scale-retain/StatefulSet/records/app/db#storage.data-path[image metadata].previous"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "scale-retain/StatefulSet/records/app/db",
+        "pool": "_",
+        "assertion": "storage.retention",
+        "requirement": "spec.persistentVolumeClaimRetentionPolicy"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "RETENTION_STABLE",
+      "evidenceRefs": [
+        "transition/scale-retain/StatefulSet/records/app/db#storage.retention[spec.persistentVolumeClaimRetentionPolicy].newReplicas",
+        "transition/scale-retain/StatefulSet/records/app/db#storage.retention[spec.persistentVolumeClaimRetentionPolicy].newWhenDeleted",
+        "transition/scale-retain/StatefulSet/records/app/db#storage.retention[spec.persistentVolumeClaimRetentionPolicy].newWhenScaled",
+        "transition/scale-retain/StatefulSet/records/app/db#storage.retention[spec.persistentVolumeClaimRetentionPolicy].oldReplicas",
+        "transition/scale-retain/StatefulSet/records/app/db#storage.retention[spec.persistentVolumeClaimRetentionPolicy].oldWhenDeleted",
+        "transition/scale-retain/StatefulSet/records/app/db#storage.retention[spec.persistentVolumeClaimRetentionPolicy].oldWhenScaled",
+        "transition/scale-retain/StatefulSet/records/app/db#storage.retention[spec.persistentVolumeClaimRetentionPolicy].ordinalsChanged",
+        "transition/scale-retain/StatefulSet/records/app/db#storage.retention[spec.persistentVolumeClaimRetentionPolicy].removed"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "scale-retain/StatefulSet/records/app/db",
+        "pool": "general",
+        "assertion": "kubelet.nonroot",
+        "requirement": "_"
+      },
+      "disposition": "inapplicable",
+      "reasonCode": "NONROOT_NOT_REQUIRED",
+      "evidenceRefs": [
+        "candidate/scale-retain/StatefulSet/records/app/db#securityContext.runAsNonRoot"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "scale-retain/StatefulSet/records/app/db",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "unknown",
+      "reasonCode": "INDEX_MISSING",
+      "evidenceRefs": [
+        "candidate/scale-retain/StatefulSet/records/app/db#image.platforms",
+        "pool/general#platform"
+      ],
+      "blockingPrerequisites": []
+    }
+  ],
+  "changes": [],
+  "coverage": {
+    "pass": 2,
+    "fail": 0,
+    "unknown": 3,
+    "blocked": 0,
+    "inapplicable": 1,
+    "unassessed": []
+  },
+  "gate": {
+    "strict": false,
+    "exitCode": 0
+  },
+  "errors": []
+}
