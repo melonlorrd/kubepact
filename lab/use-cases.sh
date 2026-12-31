@@ -102,9 +102,11 @@ case_member() (
 )
 
 expect_result() {
-  jq -e --arg subject "$1" --arg requirement "$2" --arg verdict "$3" --arg reason "$4" '
+  assertion=$1
+  shift
+  jq -e --arg assertion "$assertion" --arg subject "$1" --arg requirement "$2" --arg verdict "$3" --arg reason "$4" '
     .gate.exitCode == (if $verdict == "fail" then 1 else 0 end) and
-    ([.results[] | select(.key.subject == $subject and .key.requirement == $requirement)] |
+    ([.results[] | select(.key.assertion == $assertion and .key.subject == $subject and .key.requirement == $requirement)] |
       length == 1 and .[0].verdict == $verdict and .[0].reasonCode == $reason)
   ' "$report" >/dev/null || die "expected $4 for $1 $2"
   printf '%s\t%s\t%s\t%s\t%s\n' "$5" "$1" "$2" "$3" "$4"
@@ -117,7 +119,7 @@ tempo_ports() {
   jq -e '[.results[] | select(.reasonCode=="SERVICE_TRANSITION_GAP"
     and .verdict=="unknown" and (.key.requirement | startswith("apps/Service/app-tempo-"))) | .key]
     | if length==6 then . else error("expected six Tempo port gaps") end' "$report" > "$tmp/ports"
-  expect_result apps/Deployment/app-tempo-querier/app/querier \
+  expect_result service.transition apps/Deployment/app-tempo-querier/app/querier \
     apps/Service/app-tempo-querier/http-metrics/TCP unknown SERVICE_TRANSITION_GAP direct
   mv "$tmp/new.yaml" "$tmp/candidate"
   awk '
@@ -141,7 +143,7 @@ tempo_ports() {
       [.results[] | select(.reasonCode=="SERVICE_COMPATIBLE" and .verdict=="pass") | .key] as $ok |
       .gate.exitCode==0 and ($ports[0] - $ok | length)==0
     ' "$report" >/dev/null || die "incompatible port in Tempo $step"
-    expect_result apps/Deployment/app-tempo-querier/app/querier \
+    expect_result service.transition apps/Deployment/app-tempo-querier/app/querier \
       apps/Service/app-tempo-querier/http-metrics/TCP pass SERVICE_COMPATIBLE "$step"
   done
 }
@@ -152,60 +154,60 @@ cases() {
   subject=apps/Deployment/opensearch-dashboards/app/dashboards
   case_member old "$chart" "$chart" 2.27.0
   case_member new "$chart" "$chart" 2.27.1
-  expect_result "$subject" spec.selector fail SELECTOR_IMMUTABLE upgrade
+  expect_result deployment.selector "$subject" spec.selector fail SELECTOR_IMMUTABLE upgrade
   case_member new "$chart" "$chart" 2.27.0 --set replicaCount=2
-  expect_result "$subject" spec.selector pass SELECTOR_STABLE scale
+  expect_result deployment.selector "$subject" spec.selector pass SELECTOR_STABLE scale
 
   subject=apps/Job/app-authup-server-migration/app/migration
   requirement=apps/ConfigMap/app-authup-server-provisioning
   set -- --set server.provisioning.enabled=true --set-string 'server.provisioning.files.setup\.yaml=example: true'
   case_member old app authup 0.2.2
   case_member new app authup 0.2.2 "$@" --set server.migration.enabled=true
-  expect_result "$subject" "$requirement" fail HOOK_TOO_LATE together
+  expect_result helm.dependency "$subject" "$requirement" fail HOOK_TOO_LATE together
   case_member new app authup 0.3.0 "$@" --set server.migration.enabled=true
   jq -e --arg subject "$subject" --arg requirement "$requirement" '
     all(.results[]; .key.subject != $subject or .key.requirement != $requirement)
   ' "$report" >/dev/null || die "Authup migration still depends on provisioning"
-  expect_result "$subject" 'apps/Secret/app-authup-postgresql[password]' pass HOOK_READY 0.3.0
+  expect_result helm.dependency "$subject" 'apps/Secret/app-authup-postgresql[password]' pass HOOK_READY 0.3.0
   case_member old app authup 0.2.2 "$@"
   case_member new app authup 0.2.2 "$@" --set server.migration.enabled=true
-  expect_result "$subject" "$requirement" pass HOOK_READY staged
+  expect_result helm.dependency "$subject" "$requirement" pass HOOK_READY staged
 
   chart=tractusx-issuerservice
   subject=apps/Deployment/is-tractusx-issuerservice/app/tractusx-issuerservice
   requirement=apps/ConfigMap/is-tractusx-issuerservice-config
   case_member old is "$chart" v0.5.0-rc1
   case_member new is "$chart" v0.5.0-rc1 --set vault.hashicorp.timeout=31
-  expect_result "$subject" "$requirement" unknown CONFIG_STALE timeout
+  expect_result config.refresh "$subject" "$requirement" unknown CONFIG_STALE timeout
   case_member new is "$chart" v0.5.0-rc1 --set vault.hashicorp.timeout=31 \
     --set-string issuerservice.podAnnotations.revision=two
-  expect_result "$subject" "$requirement" pass CONFIG_REFRESHED restart
+  expect_result config.refresh "$subject" "$requirement" pass CONFIG_REFRESHED restart
 
   subject=apps/Deployment/kubeshark-hub/app/hub
   requirement=apps/kubeshark-snapshots-pvc
   set -- --set tap.snapshots.local.storageClass=gp2,tap.snapshots.local.storageSize=100Gi
   case_member old kubeshark kubeshark 53.2.5 "$@"
   case_member new kubeshark kubeshark 53.3.0 "$@"
-  expect_result "$subject" "$requirement" unknown WRITER_UNRESOLVED 53.3.0
+  expect_result storage.writer-overlap "$subject" "$requirement" unknown WRITER_UNRESOLVED 53.3.0
   case_member new kubeshark kubeshark 53.5.0 "$@"
-  expect_result "$subject" "$requirement" pass WRITER_SERIALIZED 53.5.0
+  expect_result storage.writer-overlap "$subject" "$requirement" pass WRITER_SERIALIZED 53.5.0
 
   case_member old app argo/argo-rollouts 1.0.4
   case_member new app argo/argo-rollouts 2.0.0
-  expect_result apps/Deployment/app-argo-rollouts/app/argo-rollouts spec.selector fail SELECTOR_IMMUTABLE upgrade
+  expect_result deployment.selector apps/Deployment/app-argo-rollouts/app/argo-rollouts spec.selector fail SELECTOR_IMMUTABLE upgrade
   case_member old app elastic/metricbeat 6.8.22
   case_member new app elastic/metricbeat 7.3.0
-  expect_result apps/Deployment/app-metricbeat-metrics/app/metricbeat spec.selector fail SELECTOR_IMMUTABLE upgrade
-  expect_result apps/Deployment/app-kube-state-metrics/app/kube-state-metrics spec.selector fail SELECTOR_IMMUTABLE dependency
+  expect_result deployment.selector apps/Deployment/app-metricbeat-metrics/app/metricbeat spec.selector fail SELECTOR_IMMUTABLE upgrade
+  expect_result deployment.selector apps/Deployment/app-kube-state-metrics/app/kube-state-metrics spec.selector fail SELECTOR_IMMUTABLE dependency
 
   chart=prometheus/jiralert
   for release in app jiralert; do
     case_member old "$release" "$chart" 0.2.0
     case_member new "$release" "$chart" 1.0.0
     if [ "$release" = app ]; then
-      expect_result apps/Deployment/app-jiralert/app/jiralert spec.selector fail SELECTOR_IMMUTABLE app
+      expect_result deployment.selector apps/Deployment/app-jiralert/app/jiralert spec.selector fail SELECTOR_IMMUTABLE app
     else
-      expect_result apps/Deployment/jiralert/app/jiralert spec.selector pass SELECTOR_STABLE jiralert
+      expect_result deployment.selector apps/Deployment/jiralert/app/jiralert spec.selector pass SELECTOR_STABLE jiralert
     fi
   done
 
@@ -221,7 +223,7 @@ cases() {
     esac
     case_member new app "$chart" 1.0.0 "$@"
     for component in read write; do
-      expect_result "apps/StatefulSet/app-loki-simple-scalable-$component/app/loki" /var/loki "$verdict" "$reason" "$step"
+      expect_result storage.continuity "apps/StatefulSet/app-loki-simple-scalable-$component/app/loki" /var/loki "$verdict" "$reason" "$step"
     done
   done
   tempo_ports
@@ -229,26 +231,26 @@ cases() {
   subject=apps/StatefulSet/app-logstash/app/logstash
   case_member old app elastic/logstash 6.8.22 --show-only templates/statefulset.yaml
   case_member new app elastic/logstash 7.5.0 --show-only templates/statefulset.yaml
-  expect_result "$subject" spec fail STATEFULSET_IMMUTABLE service-removed
+  expect_result statefulset.update "$subject" spec fail STATEFULSET_IMMUTABLE service-removed
   jq -e 'any(.facts[]; (.id | endswith("#statefulset.update[spec].changedField")) and
     .value=="spec.serviceName")' "$report" >/dev/null || die "unexpected Logstash field change"
   awk '/^  selector:/ {print "  serviceName: app-logstash-headless"; count++}
     {print} END {if (count!=1) exit 1}' "$tmp/new.yaml" > "$tmp/fixed" || die "unexpected Logstash layout"
   mv "$tmp/fixed" "$tmp/new.yaml"
   check_pair || die "checker error in Logstash control"
-  expect_result "$subject" spec pass STATEFULSET_STABLE service-restored
+  expect_result statefulset.update "$subject" spec pass STATEFULSET_STABLE service-restored
 
   subject=apps/StatefulSet/kafka-controller/app/kafka
   set -- --show-only templates/controller-eligible/statefulset.yaml \
     --set sasl.existingSecret=external-auth,kraft.existingClusterIdSecret=external-id
   case_member old kafka kafka 26.4.4 "$@" --set controller.persistence.size=8Gi
   case_member new kafka kafka 26.4.4 "$@" --set controller.persistence.size=16Gi
-  expect_result "$subject" spec fail STATEFULSET_IMMUTABLE resize
+  expect_result statefulset.update "$subject" spec fail STATEFULSET_IMMUTABLE resize
   jq -e 'any(.facts[]; (.id | endswith("#statefulset.update[spec].changedField")) and
     .value=="spec.volumeClaimTemplates[0].spec.resources.requests.storage")' "$report" >/dev/null ||
     die "unexpected Kafka template change"
   case_member new kafka kafka 26.4.4 "$@" --set controller.persistence.size=8192Mi
-  expect_result "$subject" spec pass STATEFULSET_STABLE equivalent
+  expect_result statefulset.update "$subject" spec pass STATEFULSET_STABLE equivalent
 }
 
 case "$1" in
