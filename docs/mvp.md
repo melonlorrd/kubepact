@@ -738,6 +738,10 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 55. Done. Add a bounded Markdown review summary with failure priority, counts, example subjects and the same guidance. Keep untrusted fields out of active markup and workflow commands.
 56. Done. Provide reusable [GitHub Actions and GitLab CI examples](ci.md) for pre-rendered upgrades. Keep the baseline and profile separate from candidate changes. Verify built examples, strict unknowns, tool errors and output safety. Do not grant write access, post comments or deploy workloads.
 
+57. Planned. Resolve StatefulSet update fields, mounted PVC requests and optional site evidence for StorageClass expansion. Compare Kubernetes quantities by value and keep opaque template data out of reports.
+58. Planned. Evaluate in-place StatefulSet changes, claim retention, PVC class and size changes, and single-Pod writer conflicts. Add healthy, broken and withheld-evidence cases, evidence validation and operator guidance. Bump the evaluator version.
+59. Planned. Run built examples and reproduce the StatefulSet resize pattern in [Bitnami Kafka #21787](https://github.com/bitnami/charts/issues/21787). Exercise controls, admission rejections and PVC retention in a disposable offline guest. Record predictions before boot, verify deletion and document untested boundaries.
+
 ### Upgrade lab acceptance
 
 - Use a fresh, egress-blocked single-node guest for the synthetic upgrade suite. Record the predictions, inputs, checker and harness hashes before boot. Verify those hashes after confirmed deletion.
@@ -767,6 +771,15 @@ The optional profile fields `nodeLabelSets` and `exclusiveClaims` supply placeme
 [Check details](spec/checks.md#rendered-upgrades) define matching and scope. A plain baseline can use `--baseline-images` independently of `--upgrade`. With `--upgrade`, a bundled baseline also enables rollback checks. Shared plain-file evidence alone cannot establish tag history.
 
 The [repeat](testing/upgrade-trial.md) covers two adjacent stable pairs, podinfo and metrics-server, the OpenLDAP regression and the two published positive controls. A broader replay adds eight adjacent releases from the published chart lists. The 33-pair image gate and the original usefulness gate retain their historical results.
+
+### Stateful upgrades
+
+Planned for `--upgrade` on ordinary resources. Assume a healthy baseline and in-place updates. Replacement, admission rewriting, CSI driver behavior, actual capacity, backups and the fate of backing storage are outside the prediction.
+
+- `statefulset.update` compares the selector, governing Service, Pod management policy and volume claim templates of the same apps/v1 StatefulSet. Fail on known immutable changes, including a template request increase. Missing selectors and unsupported differences remain unknown.
+- `storage.retention` warns on a switch to automatic claim deletion, removal under a delete policy or scale-down with automatic deletion. This predicts exposure to PVC deletion. A warning does not establish data loss.
+- `storage.pvc-update` compares ordinary PVCs present in both releases with a rendered container mount. Explicit class changes and request growth on a class declared non-expandable fail. An optional profile map `storageClassExpansion` records named StorageClass settings. Reduced requests, defaulting ambiguity and unverified expansion remain unknown.
+- `storage.writer-overlap` additionally detects a required surge when both manifests specify ReadWriteOncePod. ReadWriteOnce alone cannot establish a multi-node attachment conflict.
 
 ## Demonstrated usefulness
 
