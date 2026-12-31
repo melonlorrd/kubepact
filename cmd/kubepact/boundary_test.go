@@ -234,7 +234,7 @@ func boundaryCases(t *testing.T) []testCase {
 func eachRun(t *testing.T, f func(t *testing.T, c testCase, format string, strict bool)) {
 	t.Helper()
 	for _, c := range boundaryCases(t) {
-		for _, format := range []string{"terminal", "json"} {
+		for _, format := range []string{"terminal", "json", "markdown"} {
 			for _, strict := range []bool{false, true} {
 				mode := "default"
 				if strict {
@@ -571,7 +571,7 @@ func TestMarkersInInputs(t *testing.T) {
 	for _, tt := range tests {
 		for _, form := range []string{"directories", "images"} {
 			for _, role := range []string{"candidate", "baseline"} {
-				for _, format := range []string{"terminal", "json"} {
+				for _, format := range []string{"terminal", "json", "markdown"} {
 					t.Run(tt.name+"/"+form+"/"+role+"/"+format, func(t *testing.T) {
 						release := cmp.Or(tt.release, "0.25.2-repaired")
 						cand, base := copyRelease(t, nonrootFixtures, release), copyRelease(t, nonrootFixtures, release)
@@ -599,7 +599,11 @@ func TestMarkersInInputs(t *testing.T) {
 						if r.code != tt.wantCode || r.stderr != "" || r.stdout == "" {
 							t.Errorf("exit %d (want %d), stdout %d bytes, stderr %q", r.code, tt.wantCode, len(r.stdout), r.stderr)
 						}
-						if tt.wantOut != "" && (role == "candidate" || tt.release != "") && !strings.Contains(r.stdout, tt.wantOut) {
+						if format == "markdown" {
+							if tt.wantOut != "" && strings.Contains(r.stdout, strings.Split(tt.wantOut, ":")[0]) {
+								t.Error("summary exposed image user or unassessed image details")
+							}
+						} else if tt.wantOut != "" && (role == "candidate" || tt.release != "") && !strings.Contains(r.stdout, tt.wantOut) {
 							t.Errorf("output lacks %q", tt.wantOut)
 						}
 					})
@@ -786,7 +790,7 @@ func TestIsolatedUpgradeEvidence(t *testing.T) {
 		{strings.Replace(placement, `"app":"helper"`, `"app":"`+marker+`"`, 1), "SAME_NODE_UNRESOLVED"},
 	} {
 		candidate := exampleFile(t, s.work, "new.yaml", tc.input+"---\n"+next)
-		for _, format := range []string{"terminal", "json"} {
+		for _, format := range []string{"terminal", "json", "markdown"} {
 			args := []string{"check", candidate, "--baseline", old, "--profile", fixtures + "upgrade/profile.json", "--namespace", "apps", "--upgrade", "--format", format, "--as-of", fixedAt}
 			got := execute(t, binary, args, isolated)
 			assertNoMarker(t, got)

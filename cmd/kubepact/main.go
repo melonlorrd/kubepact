@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	usage   = "usage: kubepact check <candidate-dir|file> --profile <file> [--baseline <dir|file>] [--namespace <name>] [--images <dir>] [--baseline-images <dir>] [--upgrade] [--format terminal|json] [--as-of <UTC time>] [--strict]"
+	usage   = "usage: kubepact check <candidate-dir|file> --profile <file> [--baseline <dir|file>] [--namespace <name>] [--images <dir>] [--baseline-images <dir>] [--upgrade] [--format terminal|json|markdown] [--as-of <UTC time>] [--strict]"
 	timeout = 60 * time.Second
 )
 
@@ -139,13 +139,19 @@ func evaluate(ctx context.Context, opts options) (output, error) {
 		return output{}, err
 	}
 	var buf bytes.Buffer
-	if opts.format == "json" {
+	switch opts.format {
+	case "json":
 		data, err := model.Encode(r)
 		if err != nil {
 			return output{}, err
 		}
 		buf.Write(data)
-	} else if err := report.Terminal(&buf, r, res, baseline); err != nil {
+	case "markdown":
+		err = report.Markdown(&buf, r)
+	default:
+		err = report.Terminal(&buf, r, res, baseline)
+	}
+	if err != nil {
 		return output{}, err
 	}
 	return output{buf.Bytes(), r.Gate.ExitCode}, nil
@@ -203,8 +209,8 @@ func parse(args []string, now func() time.Time) (options, error) {
 		return options{}, errors.New("--baseline-images must not be empty")
 	case set["images"] && opts.images == "":
 		return options{}, errors.New("--images must not be empty")
-	case opts.format != "terminal" && opts.format != "json":
-		return options{}, fmt.Errorf("unknown format %q, want terminal or json", opts.format)
+	case opts.format != "terminal" && opts.format != "json" && opts.format != "markdown":
+		return options{}, fmt.Errorf("unknown format %q, want terminal, json or markdown", opts.format)
 	}
 	if !set["as-of"] {
 		opts.asOf = now().UTC().Truncate(time.Second)

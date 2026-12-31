@@ -114,7 +114,7 @@ func shuffledRelease(t *testing.T, rng *rand.Rand, base, name string) (string, m
 
 func TestShuffledInputGivesIdenticalOutput(t *testing.T) {
 	for _, c := range allCases(t) {
-		for _, format := range []string{"json", "terminal"} {
+		for _, format := range []string{"json", "terminal", "markdown"} {
 			for _, strict := range []bool{false, true} {
 				_, want, _ := invoke(t, fixedNow, checkArgs(c, format, strict)...)
 				for seed := uint64(1); seed <= 4; seed++ {

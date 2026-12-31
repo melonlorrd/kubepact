@@ -6,6 +6,14 @@ The evaluator answers a question about a workload. The gate decides whether CI m
 
 The [MVP](../mvp.md#terminal) defines the terminal format. A finding identifies the workload and container, phase, assertion and requirement, applicable placement, decisive facts, origins and a way to verify a correction. Distinguish a modeled explanation from a confirmed incident cause.
 
+## Review summary
+
+`--format markdown` uses the same validated report as the terminal. It shows failures first and warnings second. Within each section, results sharing an assertion and reason are grouped in first occurrence order. Each group includes the same impact and action as the terminal, the first three examples in result order and a count of remaining results. Storage examples show the baseline claim when known. Mixed-version Service warnings show both rollout orders.
+
+The heading distinguishes failures, incomplete coverage and a run with no failed checks. Empty evaluations, a baseline with no applicable workloads, unassessed images, blocked checks and unknowns keep coverage incomplete even with exit 0. Strict mode changes the gate only.
+
+Dynamic fields appear as inline code. The summary limits each to 128 input bytes, marks truncation with an ellipsis and escapes bytes outside ASCII letters, digits, dot, underscore, slash and hyphen as `\xNN`. This prevents input from introducing markup, new lines or runner commands. The summary still identifies workloads, paths, resources and the profile. Restrict its audience accordingly. Use JSON for exact identifiers, individual results and evidence.
+
 ## Coverage
 
 | Disposition | Meaning |

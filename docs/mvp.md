@@ -57,7 +57,7 @@ The baseline is chart `0.24.1` with `runAsNonRoot: true` in every case. Outcomes
 | One required Linux pool, amd64 or arm64 | Multiple pools and scheduling |
 | Image indexes, manifests and the user and volume declarations in image configs | Layers and passwd files |
 | Kubelet 1.37 with containerd for `kubelet.nonroot` | Other kubelet versions and runtimes |
-| Terminal and JSON reports, planned Markdown review summaries and advisory CI examples | Exceptions, contracts and external packs |
+| Terminal, JSON and Markdown reports, planned advisory CI examples | Exceptions, contracts and external packs |
 | Claims mounted by regular containers, for `storage.continuity` | Other volume types and the content of volumes |
 | Embedded Rego v2 rules | Additional policy engines |
 
@@ -69,14 +69,14 @@ A `kubelet.nonroot` pass means that the kubelet non-root check accepts the conta
 
 ```sh
 kubepact check <candidate-dir|file> --baseline <dir|file> --profile <file> \
-  [--namespace <name>] [--images <dir>] [--upgrade] [--baseline-images <dir>] [--format terminal|json] [--as-of <UTC time>] [--strict]
+  [--namespace <name>] [--images <dir>] [--upgrade] [--baseline-images <dir>] [--format terminal|json|markdown] [--as-of <UTC time>] [--strict]
 ```
 
 - `--profile` is required. `--baseline` is optional. Without it, the report contains no changes.
 - A supplied baseline with no rendered objects exits 3. A release with objects and no applicable baseline workloads records `baselineHasNoApplicableWorkloads` and prevents strict exit 0.
 - An unsupported option or value exits 3. An empty `--baseline` value is unsupported, so an unset CI variable cannot silently disable the comparison.
 - `--as-of` takes an RFC 3339 time ending in `Z`. The default is the start time in whole seconds.
-- Exit 3 leaves stdout empty in both formats and prints one error on stderr. A failed run may not know the release or profile identity that a report requires.
+- Exit 3 leaves stdout empty in all formats and prints one error on stderr. A failed run may not know the release or profile identity that a report requires.
 - The candidate and the baseline are each a release directory or a [plain file](#plain-files). `--namespace` and [`--images`](#images-in-the-checker) apply only to plain files.
 - A release directory contains `release.json`, `rendered.yaml`, the index files and optional image blobs. [Inputs](spec/inputs.md#release-manifest) defines the format.
 - Artifact collection happens before the check, outside the checker. The fixtures use a script. A separate program collects [image data](#image-data) for plain files.
@@ -444,6 +444,10 @@ Checks
 
 - The JSON report does not contain the section. Its results and coverage hold the same data.
 
+### Markdown
+
+`--format markdown` prints a [review summary](spec/reporting.md#review-summary) with counts, the exit code, grouped failures and warnings, impact and action. Each group shows up to three examples. Terminal and JSON remain the detailed formats. Output selection does not change enforcement.
+
 ### JSON
 
 The example shows the `kubelet.nonroot` result of the `broken` case for one container. Angle brackets mark values computed by the run.
@@ -731,7 +735,7 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 53. Done. Test the rendered selector changes, Loki claim identities, Tractus-X configuration and Tempo rollout orders in an [isolated upgrade guest](testing/lab.md#chart-cases). Use synthetic workloads and retain the predictions before boot. Limit conclusions to the fields exercised.
 
 54. Done. Explain impact and mitigation for failures and unknowns in terminal reports. Preserve reason codes, evidence, JSON, verdicts and enforcement.
-55. Planned. Add a bounded Markdown review summary with failure priority, counts, example subjects and the same guidance. Keep untrusted fields out of active markup and workflow commands.
+55. Done. Add a bounded Markdown review summary with failure priority, counts, example subjects and the same guidance. Keep untrusted fields out of active markup and workflow commands.
 56. Planned. Provide reusable advisory GitHub Actions and GitLab CI examples for pre-rendered upgrades. Keep the baseline and profile separate from candidate changes. Verify built examples, strict unknowns, tool errors and output safety. Do not grant write access, post comments or deploy workloads.
 
 ### Upgrade lab acceptance
