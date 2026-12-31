@@ -1,12 +1,12 @@
 #!/bin/sh
-# Usage: sh lab/use-cases.sh cases | survey
+# Usage: sh lab/use-cases.sh cases | survey | lab NEW_DIRECTORY
 set -eu
 umask 077
 root=$(cd "$(dirname "$0")/.." && pwd)
 die() { echo "use-cases: $*" >&2; exit 3; }
 case "$#:${1:-}" in
-  1:cases|1:survey) ;;
-  *) die "expected cases or survey" ;;
+  1:cases|1:survey|2:lab) ;;
+  *) die "expected cases, survey or lab NEW_DIRECTORY" ;;
 esac
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
@@ -93,7 +93,7 @@ case_member() (
   side=$1 release=$2 chart=$3 version=$4
   shift 4
   lock=$root/lab/operator-cases.lock
-  case "$chart" in grafana/*) lock=$root/lab/major-upgrades.lock ;; esac
+  case "$chart" in */*) lock=$root/lab/major-upgrades.lock ;; esac
   entry=$(awk -v c="$chart" -v v="$version" '$1==c && $2==v {print $3, $4; exit}' "$lock")
   [ -n "$entry" ] || die "missing lock entry for $chart $version"
   render_member "$side" "$release" "$chart" "$version" "${entry%% *}" "${entry#* }" "$@" \
@@ -107,7 +107,7 @@ expect_result() {
     ([.results[] | select(.key.subject == $subject and .key.requirement == $requirement)] |
       length == 1 and .[0].verdict == $verdict and .[0].reasonCode == $reason)
   ' "$report" >/dev/null || die "expected $4 for $1 $2"
-  printf '%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4"
+  printf '%s\t%s\t%s\t%s\t%s\n' "$5" "$1" "$2" "$3" "$4"
 }
 
 tempo_ports() {
@@ -118,7 +118,7 @@ tempo_ports() {
     and .verdict=="unknown" and (.key.requirement | startswith("apps/Service/app-tempo-"))) | .key]
     | if length==6 then . else error("expected six Tempo port gaps") end' "$report" > "$tmp/ports"
   expect_result apps/Deployment/app-tempo-querier/app/querier \
-    apps/Service/app-tempo-querier/http-metrics/TCP unknown SERVICE_TRANSITION_GAP
+    apps/Service/app-tempo-querier/http-metrics/TCP unknown SERVICE_TRANSITION_GAP direct
   mv "$tmp/new.yaml" "$tmp/candidate"
   awk '
     /^---/ {kind=name=""}
@@ -142,53 +142,72 @@ tempo_ports() {
       .gate.exitCode==0 and ($ports[0] - $ok | length)==0
     ' "$report" >/dev/null || die "incompatible port in Tempo $step"
     expect_result apps/Deployment/app-tempo-querier/app/querier \
-      apps/Service/app-tempo-querier/http-metrics/TCP pass SERVICE_COMPATIBLE
+      apps/Service/app-tempo-querier/http-metrics/TCP pass SERVICE_COMPATIBLE "$step"
   done
 }
 
 cases() {
-  printf 'subject\trequirement\tverdict\treason\n'
+  printf 'step\tsubject\trequirement\tverdict\treason\n'
   chart=opensearch-dashboards
   subject=apps/Deployment/opensearch-dashboards/app/dashboards
   case_member old "$chart" "$chart" 2.27.0
   case_member new "$chart" "$chart" 2.27.1
-  expect_result "$subject" spec.selector fail SELECTOR_IMMUTABLE
+  expect_result "$subject" spec.selector fail SELECTOR_IMMUTABLE upgrade
   case_member new "$chart" "$chart" 2.27.0 --set replicaCount=2
-  expect_result "$subject" spec.selector pass SELECTOR_STABLE
+  expect_result "$subject" spec.selector pass SELECTOR_STABLE scale
 
   subject=apps/Job/app-authup-server-migration/app/migration
   requirement=apps/ConfigMap/app-authup-server-provisioning
   set -- --set server.provisioning.enabled=true --set-string 'server.provisioning.files.setup\.yaml=example: true'
   case_member old app authup 0.2.2
   case_member new app authup 0.2.2 "$@" --set server.migration.enabled=true
-  expect_result "$subject" "$requirement" fail HOOK_TOO_LATE
+  expect_result "$subject" "$requirement" fail HOOK_TOO_LATE together
   case_member new app authup 0.3.0 "$@" --set server.migration.enabled=true
   jq -e --arg subject "$subject" --arg requirement "$requirement" '
     all(.results[]; .key.subject != $subject or .key.requirement != $requirement)
   ' "$report" >/dev/null || die "Authup migration still depends on provisioning"
-  expect_result "$subject" 'apps/Secret/app-authup-postgresql[password]' pass HOOK_READY
+  expect_result "$subject" 'apps/Secret/app-authup-postgresql[password]' pass HOOK_READY 0.3.0
   case_member old app authup 0.2.2 "$@"
   case_member new app authup 0.2.2 "$@" --set server.migration.enabled=true
-  expect_result "$subject" "$requirement" pass HOOK_READY
+  expect_result "$subject" "$requirement" pass HOOK_READY staged
 
   chart=tractusx-issuerservice
   subject=apps/Deployment/is-tractusx-issuerservice/app/tractusx-issuerservice
   requirement=apps/ConfigMap/is-tractusx-issuerservice-config
   case_member old is "$chart" v0.5.0-rc1
   case_member new is "$chart" v0.5.0-rc1 --set vault.hashicorp.timeout=31
-  expect_result "$subject" "$requirement" unknown CONFIG_STALE
+  expect_result "$subject" "$requirement" unknown CONFIG_STALE timeout
   case_member new is "$chart" v0.5.0-rc1 --set vault.hashicorp.timeout=31 \
     --set-string issuerservice.podAnnotations.revision=two
-  expect_result "$subject" "$requirement" pass CONFIG_REFRESHED
+  expect_result "$subject" "$requirement" pass CONFIG_REFRESHED restart
 
   subject=apps/Deployment/kubeshark-hub/app/hub
   requirement=apps/kubeshark-snapshots-pvc
   set -- --set tap.snapshots.local.storageClass=gp2,tap.snapshots.local.storageSize=100Gi
   case_member old kubeshark kubeshark 53.2.5 "$@"
   case_member new kubeshark kubeshark 53.3.0 "$@"
-  expect_result "$subject" "$requirement" unknown WRITER_UNRESOLVED
+  expect_result "$subject" "$requirement" unknown WRITER_UNRESOLVED 53.3.0
   case_member new kubeshark kubeshark 53.5.0 "$@"
-  expect_result "$subject" "$requirement" pass WRITER_SERIALIZED
+  expect_result "$subject" "$requirement" pass WRITER_SERIALIZED 53.5.0
+
+  case_member old app argo/argo-rollouts 1.0.4
+  case_member new app argo/argo-rollouts 2.0.0
+  expect_result apps/Deployment/app-argo-rollouts/app/argo-rollouts spec.selector fail SELECTOR_IMMUTABLE upgrade
+  case_member old app elastic/metricbeat 6.8.22
+  case_member new app elastic/metricbeat 7.3.0
+  expect_result apps/Deployment/app-metricbeat-metrics/app/metricbeat spec.selector fail SELECTOR_IMMUTABLE upgrade
+  expect_result apps/Deployment/app-kube-state-metrics/app/kube-state-metrics spec.selector fail SELECTOR_IMMUTABLE dependency
+
+  chart=prometheus/jiralert
+  for release in app jiralert; do
+    case_member old "$release" "$chart" 0.2.0
+    case_member new "$release" "$chart" 1.0.0
+    if [ "$release" = app ]; then
+      expect_result apps/Deployment/app-jiralert/app/jiralert spec.selector fail SELECTOR_IMMUTABLE app
+    else
+      expect_result apps/Deployment/jiralert/app/jiralert spec.selector pass SELECTOR_STABLE jiralert
+    fi
+  done
 
   chart=grafana/loki-simple-scalable
   case_member old app "$chart" 0.4.0
@@ -202,7 +221,7 @@ cases() {
     esac
     case_member new app "$chart" 1.0.0 "$@"
     for component in read write; do
-      expect_result "apps/StatefulSet/app-loki-simple-scalable-$component/app/loki" /var/loki "$verdict" "$reason"
+      expect_result "apps/StatefulSet/app-loki-simple-scalable-$component/app/loki" /var/loki "$verdict" "$reason" "$step"
     done
   done
   tempo_ports
@@ -211,4 +230,5 @@ cases() {
 case "$1" in
   survey) survey ;;
   cases) cases ;;
+  lab) . "$root/lab/cases/run.sh" ;;
 esac

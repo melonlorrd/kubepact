@@ -1,0 +1,31 @@
+argo changed immutable
+argo stable accepted
+jira changed immutable
+jira stable accepted
+ksm changed immutable
+ksm stable accepted
+metric changed immutable
+metric stable accepted
+os changed immutable
+os stable accepted
+tx 0 original config=30 env=30
+tx 1 original config=31 env=30
+tx 2 replaced config=31 env=31
+moved read restart visible
+moved write restart visible
+moved read claim=data-app-loki-read-0 original=Bound marker=absent
+moved write claim=data-app-loki-write-0 original=Bound marker=absent
+kept read restart visible
+kept write restart visible
+kept read claim=data-app-loki-simple-scalable-read-0 original=Bound marker=read
+kept write claim=data-app-loki-simple-scalable-write-0 original=Bound marker=write
+pods-first port=3100 endpoint=3100 listener=3100 direct=old via=old
+pods-first port=3100 endpoint=3100 listener=3200 direct=new via=unreachable
+pods-first port=3200 endpoint=3200 listener=3200 direct=new via=new
+service-first port=3100 endpoint=3100 listener=3100 direct=old via=old
+service-first port=3200 endpoint=3100 listener=3100 direct=old via=old
+service-first port=3200 endpoint=3200 listener=3200 direct=new via=new
+staged port=3100 endpoint=3100 listener=3100 direct=old via=old
+staged port=3100 endpoint=3100 listener=3100 direct=old via=old
+staged port=3100 endpoint=3200 listener=3200 direct=new via=new
+staged port=3200 endpoint=3200 listener=3200 direct=new via=new
