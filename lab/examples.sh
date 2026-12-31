@@ -52,7 +52,7 @@ YAML
 capture() {
   dir=$tmp/$1
   mkdir -p "$dir/blobs"
-  jq -nc --arg path "$2" '{config:{Env:["PGDATA="+$path]}}' > "$tmp/config"
+  jq -nc --arg path "$2" --arg version "${3:-v1}" '{config:{Env:["PGDATA="+$path,"BUILD="+$version]}}' > "$tmp/config"
   config=$(sha "$tmp/config")
   cp "$tmp/config" "$dir/blobs/$config"
   jq -nc --arg hash "sha256:$config" --argjson size "$(wc -c < "$tmp/config")" \
@@ -71,6 +71,41 @@ check_case rollback 0 ROLLBACK_DIGEST_MATCH "$tmp/db.yaml" "$tmp/db.yaml" --base
 check_case republished 1 ROLLBACK_DIGEST_CHANGED "$tmp/db.yaml" "$tmp/db.yaml" --baseline-images "$tmp/historical" --images "$tmp/republished"
 jq -e 'any(.results[]; .reasonCode=="DATA_PATH_UNCOVERED")' "$tmp/report.json" >/dev/null
 check_case no-current-evidence 2 ROLLBACK_UNRESOLVED "$tmp/db.yaml" "$tmp/db.yaml" --baseline-images "$tmp/historical"
+
+rollback=$root/testdata/upgrade/recovery
+check_case immutable-config 1 ROLLBACK_CONFIG_FROZEN "$rollback/old.yaml" "$rollback/new.yaml" --images "$tmp/images"
+sed 's/immutable: true/immutable: false/' "$rollback/new.yaml" >"$tmp/mutable.yaml"
+check_case mutable-config 0 ROLLBACK_CONFIG_MUTABLE "$rollback/old.yaml" "$tmp/mutable.yaml" --images "$tmp/images"
+
+sed 's/pre-upgrade/pre-rollback/' "$tmp/migration.yaml" >"$tmp/recover-job.yaml"
+check_case missing-rollback-input 1 ROLLBACK_HOOK_BLOCKED "$tmp/recover-job.yaml" "$old" --images "$tmp/images"
+check_case ready-rollback-input 0 ROLLBACK_HOOK_READY "$tmp/recover-job.yaml" "$tmp/recover-job.yaml" --images "$tmp/images"
+
+{ cat "$tmp/db.yaml"; echo '---'; sed '/^---/,$d' testdata/upgrade/writer.yaml; } >"$tmp/managed.yaml"
+sed 's/{name: database}/{name: database, annotations: {helm.sh\/resource-policy: keep}}/' "$tmp/managed.yaml" >"$tmp/retained.yaml"
+check_case pruned 1 ROLLBACK_CLAIM_PRUNED "$tmp/managed.yaml" "$tmp/db.yaml" --images "$tmp/stable"
+check_case retained 0 ROLLBACK_CLAIM_KEPT "$tmp/retained.yaml" "$tmp/db.yaml" --images "$tmp/stable"
+
+capture migrated /var/lib/db/data v2
+cp "$tmp/stable"/blobs/* "$tmp/migrated/blobs/"
+cp "$tmp/stable/index" "$tmp/migrated/old"
+jq -s '.[0] as $old | .[1] as $new | $old | .images[0].index="old" |
+  .images+=[($new.images[0] | .reference="example.invalid/db:next")]' \
+  "$tmp/stable/images.json" "$tmp/migrated/images.json" >"$tmp/both.json"
+mv "$tmp/both.json" "$tmp/migrated/images.json"
+sed 's/db:stable/db:next/' "$tmp/db.yaml" >"$tmp/candidate.yaml"
+jq --slurpfile snapshot "$tmp/migrated/images.json" '
+  .dataFormats=[{subject:"apps/Pod/db/app/db",mountPath:"/var/lib/db",images:[
+    {digest:$snapshot[0].images[0].digest,reads:["v1"],writes:"v1"},
+    {digest:$snapshot[0].images[1].digest,reads:["v1","v2"],writes:"v2"}]}]' "$profile" >"$tmp/format.json"
+profile=$tmp/format.json
+check_case migration 1 ROLLBACK_FORMAT_INCOMPATIBLE "$tmp/db.yaml" "$tmp/candidate.yaml" --baseline-images "$tmp/historical" --images "$tmp/migrated"
+jq -e 'any(.results[]; .reasonCode=="ROLLBACK_DIGEST_MATCH")' "$tmp/report.json" >/dev/null
+check_case no-history 2 ROLLBACK_FORMAT_UNRESOLVED "$tmp/db.yaml" "$tmp/candidate.yaml" --images "$tmp/migrated"
+jq '.dataFormats[0].images[0].reads+=["v2"]' "$profile" >"$tmp/compatible.json"
+profile=$tmp/compatible.json
+check_case compatible-format 0 ROLLBACK_FORMAT_READABLE "$tmp/db.yaml" "$tmp/candidate.yaml" --baseline-images "$tmp/historical" --images "$tmp/migrated"
+profile=$root/testdata/storage/profiles/arm64.json
 
 placement=$root/testdata/upgrade/same-node.yaml
 check_case missing-nodes 2 SAME_NODE_UNRESOLVED "$placement" "$placement" --images "$tmp/images"

@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: settings}
+immutable: true
+data: {mode: updated}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: records}
+spec:
+  selector: {matchLabels: {app: records}}
+  template:
+    metadata: {labels: {app: records, revision: new}}
+    spec:
+      containers:
+        - name: reader
+          image: ghcr.io/dexidp/dex:v2.44.0
+          env:
+            - name: MODE
+              valueFrom:
+                configMapKeyRef: {name: settings, key: mode}
