@@ -12,12 +12,12 @@ From the repository root with Go, Helm, curl, jq and a SHA-256 utility, run eith
 
 ```sh
 sh lab/use-cases.sh cases > cases.tsv
-diff -u docs/testing/operator-cases.tsv cases.tsv
+diff -u lab/results/20261231T112334Z-cases/predictions.tsv cases.tsv
 sh lab/use-cases.sh survey > survey.tsv
 diff -u docs/testing/major-upgrades.tsv survey.tsv
 ```
 
-- `cases` checks the named results and controls. Its [23 rows](operator-cases.tsv) include multiple results per transition. The Tempo rows show the querier. The script checks all six affected ports.
+- `cases` checks the named results and controls. Its [23 rows](../../lab/results/20261231T112334Z-cases/predictions.tsv) include multiple results per transition. The Tempo rows show the querier. The script checks all six affected ports.
 - `survey` records the first failed stage for each pair and continues. Inspect the status column even when the process exits successfully.
 - The harness downloads public archives over HTTPS and verifies each digest before rendering. With `KUBEPACT_ARCHIVES` set, it reads `<chart>-<version>.tgz` from that directory instead. Missing files are fetch errors. The build needs available Go modules.
 - Neither command contacts a cluster, runs a chart workload or collects image metadata. Helm renders stay in a private temporary directory. The checker runs offline.
@@ -93,7 +93,7 @@ Before the routing run, the LGTM Distributed 2.1.0 to 3.0.0 comparison reported 
 
 ## Lab observations
 
-The [lab protocol](lab.md#chart-cases) uses an egress-blocked single-node ARM64 guest with k3s v1.37.0+k3s1, containerd 2.3.4-k3s1 and preloaded BusyBox. The [observations](../../lab/cases/expected) cover only the selected Kubernetes behavior. The public applications never ran in the guest.
+The [lab protocol](lab.md#chart-cases) uses an egress-blocked single-node ARM64 guest with k3s v1.37.0+k3s1, containerd 2.3.4-k3s1 and preloaded BusyBox. The [observations](../../lab/results/20261231T112334Z-cases/observations) cover only the selected Kubernetes behavior. The public applications never ran in the guest.
 
 | Experiment | Observation | Consequence |
 |---|---|---|
@@ -118,6 +118,6 @@ All three orders returned the old response initially and the new response after 
 
 The first guest stopped during a restart control because the wait began before the replacement Pod existed. The repeat waited for creation, readiness and a different Pod UID. Both controls then completed. The routing test used a separate guest.
 
-On 2026-12-31 the packaged runner repeated the experiments together in a fresh guest. All 31 observation lines matched the separate runs. They include controls, repeated measurements and intermediate states. Predictions preceded boot, the isolation checks passed, the guest was deleted and the input hashes remained unchanged.
+On 2026-12-31 the [packaged run](../../lab/results/20261231T112334Z-cases) repeated the experiments together in a fresh guest. All 31 observation lines matched the separate runs. They include controls, repeated measurements and intermediate states. Predictions preceded boot, the isolation checks passed, the guest was deleted and the input hashes remained unchanged.
 
 Authup hook execution, Kubeshark multi-node volume attachment, production clients, application data migration, image compatibility and AMD64 runtime remain untested here. The original gates and advisory enforcement are unchanged.

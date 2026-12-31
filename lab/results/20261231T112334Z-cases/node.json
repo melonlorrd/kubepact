@@ -1,0 +1,1 @@
+{"kubeletVersion":"v1.37.0+k3s1","containerRuntimeVersion":"containerd://2.3.4-k3s1","kernelVersion":"6.12.95+deb13-cloud-arm64","osImage":"Debian GNU/Linux 13 (trixie)","architecture":"arm64"}
