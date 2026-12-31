@@ -12,9 +12,9 @@ From the repository root with Go, Helm, curl, jq and a SHA-256 utility, run eith
 
 ```sh
 sh lab/use-cases.sh cases > cases.tsv
-diff -u lab/results/20261231T112334Z-cases/predictions.tsv cases.tsv
+diff -u docs/testing/upgrade-cases-0.8.tsv cases.tsv
 sh lab/use-cases.sh survey > survey.tsv
-diff -u docs/testing/major-upgrades.tsv survey.tsv
+diff -u docs/testing/major-upgrades-0.9.tsv survey.tsv
 ```
 
 - `cases` checks the named results and controls. The [27 rows](upgrade-cases-0.8.tsv) include the [original 23](../../lab/results/20261231T112334Z-cases/predictions.tsv) plus two StatefulSet changes and their controls. The Tempo rows show the querier. The script checks all six affected ports.
@@ -70,6 +70,10 @@ Evaluator 0.8.0 replayed the same 100 pinned pairs twice with identical [results
 | Elastic Elasticsearch 6.8.22 → 7.1.0 | The candidate renders a StatefulSet as `apps/v1beta1`. Its update and retention checks remain unknown. | Review the API version and render a supported manifest before relying on this comparison. |
 
 The [stateful lab](lab.md#recorded-stateful-run) confirmed API rejection for removal of the governing Service and for an increased claim template request. The Logstash control patches the isolated rendered StatefulSet for comparison. It does not establish an application migration or verify the chart's other objects.
+
+### Rollback repeat
+
+Evaluator 0.9.0 replayed the same [100 pairs](major-upgrades-0.9.tsv). The stage, failure and unknown columns matched 0.8.0 for every pair. Additional checks on mutable configuration changed some pass counts. This survey supplies neither image history nor application format declarations. The [rollback recovery cases](lab.md#rollback-recovery) test risks absent from the survey.
 
 ## Operator reports
 

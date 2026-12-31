@@ -244,6 +244,23 @@ The selector case uses the two labels and Deployment name from OpenLDAP. The sto
 
 `sh lab/upgrade_test.sh` exercises scoring with successful, incomplete, duplicate, inconclusive and contradictory synthetic observations. It does not boot a VM.
 
+## Rollback recovery
+
+Run `sh lab/upgrade.sh --rollback [new-output-directory]` on the [lab host](#environment). It uses the same isolation and cleanup procedures as the upgrade suite. The [plan](../../lab/upgrade/recovery.plan) selects eight assertions. Before boot, the host builds the CLI and records its output for the two renders of each case. The guest receives the [synthetic chart](../../lab/upgrade/recovery/templates/app.yaml) and [observer](../../lab/observe/recovery.go) without the predictions. Each namespace starts with revision 1, upgrades to revision 2 and attempts a Helm rollback to revision 1.
+
+The [recorded run](../../lab/results/20261231T183152Z-rollback/summary.json) on 2026-12-31 UTC used evaluator 0.9.0, Helm 4.3.3, ARM64 Debian 13, k3s `v1.37.0+k3s1` and containerd `2.3.4-k3s1`. All eight selected predictions matched the [observations](../../lab/results/20261231T183152Z-rollback/observations.json). The host verified removal of the egress-blocked guest and checked the [saved hashes](../../lab/results/20261231T183152Z-rollback/predictions.sha256) before scoring. Each result concerns a single assertion. Other checks can also report findings on the same inputs.
+
+| Requirement | Control | Changed case |
+|---|---|---|
+| Claim identity | Helm retained the annotated PVC. After rollback its UID was unchanged and the marker was readable. | The claim disappeared during upgrade. Helm rollback succeeded with a new claim UID and no marker. |
+| Hook input | A required ConfigMap key was available and the pre-rollback Job completed. | The upgraded ConfigMap lacked the key. The Job reported a configuration error and Helm rollback failed. |
+| Configuration | The replacement Pod read the original value after rollback. | The upgraded ConfigMap was immutable. The API rejected restoration and the updated value remained. |
+| Data format | The old reader accepted the new format after rollback. | Helm succeeded and restored the original image digest on the original PVC. The old reader reported an incompatible format. |
+
+The marker binary embeds its Git revision. To reproduce the saved image digests, build the marker in a clean checkout of `22c4bb2` with Go 1.27.5. With those inputs and the recorded start time, a replay with the final CLI reproduced all eight JSON reports and exit codes byte for byte.
+
+The format test serves two synthetic images on guest loopback. The initial container creates a v1 marker. The upgrade rewrites it as v2. The control configures the old application to read both versions. The observer verifies the original and upgraded reads, image identities and PVC identity before scoring the final read. No real database, backup restore, production credentials, external registry or AMD64 node was exercised.
+
 ## Chart cases
 
 `sh lab/use-cases.sh lab NEW_DIRECTORY` runs the [chart cases](use-cases.md#lab-observations) in a fresh offline upgrade guest. The same [environment](#environment) and [guest safeguards](#guest-safeguards) apply. The directory must be new.

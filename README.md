@@ -44,9 +44,23 @@ Both releases work with their own Service. During the upgrade, the old Pods lack
 
 This example exits **0** with warnings. Both examples omit image metadata, so platform coverage remains unknown. The [operator guide](docs/guide.md) covers preparing your own inputs, interpreting findings and collecting optional image evidence.
 
+## Check rollback safety
+
+In the [rollback lab](docs/testing/lab.md#rollback-recovery), Helm restored the original image and the same PVC. The old reader could no longer read the upgraded data. KubePact predicted the incompatibility using [declared formats](docs/spec/inputs.md#target-profile) and independent image snapshots.
+
+The following example needs only the two renders and a profile. It changes a ConfigMap value and makes the object immutable.
+
+```sh
+./kubepact check testdata/upgrade/recovery/new.yaml \
+  --baseline testdata/upgrade/recovery/old.yaml --upgrade \
+  --namespace apps --profile testdata/storage/profiles/arm64.json
+```
+
+Expect exit **1** and `ROLLBACK_CONFIG_FROZEN`. The previous release would need to restore the old value. Use versioned configuration names and preserve the earlier configuration for rollback.
+
 ## Review a pull request
 
-Add `--format markdown` to either example for a compact summary with failures first, affected workloads, impact and suggested actions. Use `--format json` for complete machine-readable evidence.
+Add `--format markdown` to any example for a compact summary with failures first, affected workloads, impact and suggested actions. Use `--format json` for complete machine-readable evidence.
 
 The [advisory CI guide](docs/ci.md) includes [GitHub Actions](examples/ci/github-actions.yml) and [GitLab CI](examples/ci/gitlab-ci.yml) examples. They show findings without blocking the job. An invalid input or failed checker stops the review. Both templates are opt-in.
 
@@ -68,6 +82,6 @@ In a [survey of 100 major chart upgrades](docs/testing/use-cases.md#stateful-upg
 - [Upgrade checks](docs/mvp.md#upgrade-checks) also cover Helm hook dependencies, stale configuration, image data paths, rollback evidence, same-node dependencies and exclusive writers.
 - [Image checks](docs/mvp.md#reference-incident) cover platform availability and kubelet non-root enforcement. The non-root predictions matched a [real Dex upgrade](docs/testing/lab.md#recorded-run). Platform predictions remain unconfirmed on a cluster.
 - `kubepact-images` is a separate registry collector. Pass partial results to `kubepact check --images` to see which [image lookups failed](testdata/collection/report.json).
-- `sh lab/examples.sh` builds both commands and runs 23 offline cases with local evidence. It requires Go, a POSIX shell and jq.
+- `sh lab/examples.sh` builds both commands and runs 32 offline cases with local evidence. It requires Go, a POSIX shell and jq.
 
 Use the report for advisory review. A successful check cannot establish application readiness, data integrity or uninterrupted service. The [MVP](docs/mvp.md) defines supported inputs and acceptance criteria. The [documentation index](docs/README.md) covers the specification, testing and design decisions.

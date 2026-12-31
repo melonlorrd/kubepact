@@ -92,7 +92,7 @@ The result is written to `site.json`:
 
 ## 5. Collect image data
 
-The continuity check uses manifests alone. The data path and rollback checks use image evidence. Review the preview before running the collector on an isolated network.
+Claim continuity, retention, configuration and hook checks use manifests. The image history, data path and persistent format checks require image evidence. Review the preview before running the collector on an isolated network.
 
 ```sh
 ./kubepact-images --list old.yaml new.yaml
@@ -136,6 +136,18 @@ After changing the migration plan, render again and compare against the same hea
 
 For `SAME_NODE_GAP`, compare the node selectors of the waiting DaemonSet and its provider for each eligible label set. For `WRITER_OVERLAP`, review whether a `Recreate` update and its downtime are acceptable. Repeated unresolved ConfigMap references share a terminal block. Use `--format json` to inspect each consumer.
 
+### Review rollback safety
+
+Use the release that actually ran as the baseline, including its hooks. The checker assumes that Helm restores that revision after a completed upgrade. See the [recovery lab](testing/lab.md#rollback-recovery) for the differences between restoring a release, mounting the original volume and reading its contents.
+
+| Finding | Operator decision |
+|---|---|
+| `ROLLBACK_CLAIM_PRUNED` or `ROLLBACK_CLAIM_NEW` | Preserve the necessary claims in both directions and test recovery of new writes. A name alone does not identify a volume. |
+| `ROLLBACK_HOOK_BLOCKED` | Keep the old pre-rollback Job's required keys available in the upgraded release. |
+| `ROLLBACK_CONFIG_FROZEN` | Stage a versioned resource and verify that the old one is available before switching back. |
+| `ROLLBACK_DIGEST_CHANGED` or `ROLLBACK_UNRESOLVED` | Verify that the original digest remains available. Review the current lookup stage and reason when supplied. |
+| `ROLLBACK_FORMAT_INCOMPATIBLE` | Test restoration of a pre-upgrade backup or choose a migration that the older application can read. |
+
 For a historical comparison, keep the image directory from the last healthy release alongside its rendered file. Set `saved_snapshot` to that directory. Run step 5 on both old and new references today, then supply the original directory separately.
 
 ```sh
@@ -143,7 +155,9 @@ For a historical comparison, keep the image directory from the last healthy rele
   --profile site.json --images images --baseline-images "$saved_snapshot"
 ```
 
-The two directories must differ. A freshly collected copy cannot reconstruct the earlier digest. A rollback match covers the reference, index and selected configuration only. Registry retention, layers and database downgrade safety remain outside this check.
+The two directories must differ. A freshly collected copy cannot reconstruct the earlier digest. A rollback match covers the reference, index and selected configuration only. Registry retention, layers and database downgrade safety remain outside the digest check.
+
+For a known persistent format transition, record [dataFormats](spec/inputs.md#target-profile) in the trusted profile. Specify the exact subject, mount and image digests. The old image must be able to read the candidate's written format. A changed or unresolved mount, shared image snapshot or missing declaration for a selected digest leaves the comparison unknown. An undeclared application has no format result.
 
 | Label | Meaning |
 |---|---|

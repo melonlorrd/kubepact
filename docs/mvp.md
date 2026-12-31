@@ -9,6 +9,7 @@ The MVP predicts published upgrade failures from release artifacts, before rollo
 | [Plain files](#plain-files) as input | Implemented. The [trial](background/plain-trial.md) passed. |
 | [Image data](#image-data) for plain files | Implemented. The [original trial](background/image-trial.md) had one wrong storage failure. The [33-pair repeat](testing/upgrade-trial.md#recorded-33-pair-repeat) passed its review. |
 | [Upgrade checks](#upgrade-checks) | Implemented. [Artifact trial](testing/upgrade-trial.md) and [27 synthetic ARM64 runtime cases](testing/lab.md#recorded-stateful-run) completed. |
+| [Rollback safety](#rollback-safety) | Implemented. [Eight ARM64 recovery cases](testing/lab.md#rollback-recovery) recorded. |
 | Lab harness | Implemented. One [non-root run](testing/lab.md#recorded-run) and one [storage run](testing/lab.md#recorded-storage-run) recorded. |
 
 ## Reference incident
@@ -742,9 +743,9 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 58. Done. Evaluate in-place StatefulSet changes, claim retention, PVC class and size changes, and single-Pod writer conflicts. Add healthy, broken and withheld-evidence cases, evidence validation and operator guidance. Bump the evaluator version.
 59. Done. Run built examples and reproduce the StatefulSet resize pattern in [Bitnami Kafka #21787](https://github.com/bitnami/charts/issues/21787). Exercise controls, admission rejections and PVC retention in a disposable offline guest. Record predictions before boot, verify deletion and document untested boundaries.
 
-60. Planned. Resolve rollback evidence from both releases and optional digest-specific format declarations in the target profile. Preserve the existing image snapshot and collection contracts.
-61. Planned. Check Helm claim removal, pre-rollback Job dependencies, irreversible configuration and data format compatibility. Exercise controls, failures and missing evidence with the built CLI. Verify redaction, projection, isolation and enforcement.
-62. Planned. Record predictions before an isolated Helm install, upgrade and rollback. Compare exit status, PVC identity, data markers, hook outcomes and configuration. Distinguish successful rollback from application recovery. Preserve the observations and verify deletion.
+60. Done. Resolve rollback evidence from both releases and optional digest-specific format declarations in the target profile. Preserve the existing image snapshot and collection contracts.
+61. Done. Check Helm claim removal, pre-rollback Job dependencies, irreversible configuration and data format compatibility. Exercise controls, failures and missing evidence with the built CLI. Verify redaction, projection, isolation and enforcement.
+62. Done. Record predictions before an isolated Helm install, upgrade and rollback. Compare exit status, PVC identity, data markers, hook outcomes and configuration. Distinguish successful rollback from application recovery. Preserve the observations and verify deletion.
 
 ### Upgrade lab acceptance
 
@@ -757,7 +758,7 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 
 ## Upgrade checks
 
-`--upgrade` requires a baseline. It selects a Helm upgrade and evaluates the rendered transition. Only ordinary workloads and upgrade hooks run in this model. Hooks do not establish persistent storage continuity. Pair results are separate from the two release snapshots. Unknown results affect enforcement only under strict mode.
+`--upgrade` requires a baseline. It selects a Helm upgrade and evaluates the rendered transition. Startup checks cover ordinary workloads and upgrade hooks. The rollback model also considers the dependencies of target pre-rollback Jobs. Hooks do not establish persistent storage continuity. Pair results are separate from the two release snapshots. Unknown results affect enforcement only under strict mode.
 
 | Assertion | Contract |
 |---|---|
@@ -787,7 +788,7 @@ Evaluator 0.8.0 adds [stateful checks](spec/checks.md#statefulset-updates) for `
 
 ### Rollback safety
 
-Planned for `--upgrade`. The baseline is the rollback target. Assume ordinary in-place Helm updates and enabled hooks. The checks evaluate specific prerequisites. They cannot certify recovery.
+Evaluator 0.9.0 adds [rollback prerequisites](spec/checks.md#rollback-prerequisites) to `--upgrade`. The baseline is the rollback target. Assume ordinary in-place Helm updates and enabled hooks. The checks evaluate specific prerequisites. They cannot certify recovery.
 
 - `storage.rollback` identifies ordinary mounted PVCs Helm would prune on upgrade or rollback. A removed baseline claim fails the identity requirement. New claims exposed to deletion on rollback raise a warning. Respect the exact `helm.sh/resource-policy: keep` annotation. Missing volume admission evidence stays unknown.
 - `helm.rollback` checks required ConfigMap and Secret references of baseline pre-rollback Jobs against resources present after upgrade and the target's hook order. Target resources restored too late fail. External dependencies remain unknown.

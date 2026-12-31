@@ -7,6 +7,8 @@ No assertion predicts the success of an entire rollout.
 | `kubelet.nonroot`, `oci.platform` | Implemented |
 | `storage.continuity` | Implemented in the [MVP](../mvp.md#storage-continuity) |
 | `service.transition`, `helm.dependency`, `deployment.selector`, `config.refresh`, `storage.data-path`, `image.rollback`, `placement.same-node`, `storage.writer-overlap` | Implemented for [rendered upgrades](#rendered-upgrades) |
+| `statefulset.update`, `storage.retention`, `storage.pvc-update` | Implemented for [stateful upgrades](#statefulset-updates) |
+| `storage.rollback`, `helm.rollback`, `config.rollback`, `data.rollback` | Implemented for [rollback prerequisites](#rollback-prerequisites) |
 | `linux.dac.read` | Not scheduled |
 
 ```mermaid
@@ -122,7 +124,7 @@ A template revision can cause replacement without guaranteeing that every replic
 
 ## Rendered upgrades
 
-`--upgrade` compares two Helm renders. Install-only, test, delete and rollback hooks are omitted. Pre-upgrade and post-upgrade workloads retain startup checks. Temporary hooks never establish application storage continuity. The checks assume the submitted labels, ports, hooks and resource identities reach Kubernetes unchanged.
+`--upgrade` compares two Helm renders. Install-only, test, delete and rollback hooks are excluded from the startup checks. Target pre-rollback Jobs contribute dependency evidence for rollback. Pre-upgrade and post-upgrade workloads retain startup checks. Temporary hooks never establish application storage continuity. The checks assume the submitted labels, ports, hooks and resource identities reach Kubernetes unchanged.
 
 ### Same-node dependencies
 
@@ -201,3 +203,44 @@ An ordinary baseline object or earlier pre-upgrade hook can provide the dependen
 `storage.data-path` checks continuing application containers with a PVC on either side. It selects image configs for the pool, resolves the deepest covering mount and compares declared volume paths and the image's [PGDATA default](https://www.postgresql.org/docs/current/runtime-config-file-locations.html). PGDATA overrides and environment imports leave its effective location unresolved. The reader accepts up to 64 volume declarations and literal absolute paths up to 256 characters. Unchanged declarations away from claims on both sides are ignored. A nested declaration below a PVC can indicate masking. Such warnings require runtime confirmation.
 
 `image.rollback` looks up each ordinary baseline container's original reference in both snapshots. A different digest fails the exact-image requirement. A match also needs a current platform selection and readable config. A missing reference can mean incomplete collection or denied access. The check cannot establish image retention, layer availability, a safe data downgrade or that an earlier release actually ran the supplied digest.
+
+### Rollback prerequisites
+
+`--upgrade` treats the baseline as the Helm rollback target after a successful forward upgrade. The findings describe separate requirements for an in-place release with hooks enabled. They assume that release ownership, referenced resource identities and submitted policies match the stored objects. A pass on one requirement leaves all others independent.
+
+#### Claim identity
+
+`storage.rollback` checks an ordinary PVC rendered on only one side with an ordinary container mount on either side. One result per namespace and claim uses the first consumer in lexical order. [Helm 4.3.3](https://github.com/helm/helm/blob/v4.3.3/pkg/kube/client.go#L605-L640) attempts to delete resources absent from the target unless the live object has the exact annotation `helm.sh/resource-policy: keep`.
+
+| Reason | Interpretation |
+|---|---|
+| `ROLLBACK_CLAIM_PRUNED` | The forward operation prunes a baseline claim. A same-name object created on rollback cannot restore the original claim identity. |
+| `ROLLBACK_CLAIM_NEW` | A claim introduced by the upgrade is subject to pruning during rollback. New writes may need recovery. |
+| `ROLLBACK_CLAIM_KEPT` | The rendered annotation requests retention. Verify ongoing ownership and any manual adoption. |
+| `ROLLBACK_CLAIM_UNRESOLVED` | Volume admission is unverified. |
+
+Deletion finalizers, storage reclamation, backups and external reconciliation remain unverified. StatefulSet-generated claims have a [separate retention check](#statefulset-updates). `storage.continuity` still reports a removed mount even if Helm retains the claim.
+
+#### Hook inputs
+
+[Helm executes pre-rollback hooks from the target](https://github.com/helm/helm/blob/v4.3.3/pkg/action/rollback.go#L213-L228) before updating ordinary resources. `helm.rollback` resolves required Secret and ConfigMap references for each target pre-rollback Job. The upgraded revision supplies the starting state. Optional references are excluded.
+
+- `ROLLBACK_HOOK_READY` requires an available ordinary input and key or an earlier target hook that supplies them. The [pre-upgrade ordering rules](#hook-dependencies-and-selectors) also apply here.
+- `ROLLBACK_HOOK_BLOCKED` identifies an earlier provider missing the required key or a required input supplied too late by the target.
+- `ROLLBACK_HOOK_UNRESOLVED` covers external resources, ambiguous hook lifetimes, retained resources with uncertain state and unresolved order.
+
+The check does not run Job code, inspect Secret content or verify rollback hook images.
+
+#### Restoring configuration
+
+`config.rollback` checks ordinary ConfigMaps and Secrets present in both renders with a required reference from an ordinary workload. It compares immutability settings and information already available for each object. ConfigMap changes compare rendered entries. Secret changes compare key sets only. Unchanged settings with no observable entry changes emit no result.
+
+- `ROLLBACK_CONFIG_FROZEN` means the upgraded resource is [immutable](https://kubernetes.io/docs/concepts/configuration/configmap/#configmap-immutable) and restoration requires changing entries or explicitly clearing the flag. The same [restriction applies to Secrets](https://kubernetes.io/docs/concepts/configuration/secret/#immutable-secrets).
+- `ROLLBACK_CONFIG_MUTABLE` covers the absence of an immutability barrier. Consumers may still need restarting.
+- `ROLLBACK_CONFIG_UNRESOLVED` covers unsupported flags and an omitted target flag with no observable entry change. Changes to Secret values under unchanged keys are outside coverage.
+
+#### Persistent data formats
+
+`data.rollback` uses the profile's [dataFormats](inputs.md#target-profile) entries. A declaration applies when the subject is present in either ordinary release. The checker requires an independent baseline image snapshot, both exact image index digests with unambiguous platform selections, unchanged image and volume admission, the same PVC and resolved subpath at the declared mount, and a writable candidate mount. Missing evidence gives `ROLLBACK_FORMAT_UNRESOLVED`.
+
+`ROLLBACK_FORMAT_READABLE` means the declared old reader accepts the candidate's written format. An unsupported written format fails with `ROLLBACK_FORMAT_INCOMPATIBLE`. This is conditional on the supplied writer behavior. The checker cannot discover external databases, infer migrations, establish transaction consistency or verify a restore. See the [rollback lab](../testing/lab.md#rollback-recovery) for a synthetic example of a restored image with unreadable data.
