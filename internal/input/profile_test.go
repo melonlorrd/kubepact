@@ -15,6 +15,8 @@ func TestOptionalSiteEvidence(t *testing.T) {
 		return parseProfile([]byte(strings.Replace(string(data), "{", "{"+fields+",", 1)))
 	}
 	for _, fields := range []string{
+		`"storageClassExpansion":{}`, `"storageClassExpansion":{"fast":null}`, `"storageClassExpansion":{"a/b":false}`,
+		`"storageClassExpansion":{"fast":"false"}`, `"storageClassExpansion":{"fast":true,"fast":false}`,
 		`"exclusiveClaims":["db"]`, `"exclusiveClaims":["apps/a","apps/a"]`, `"exclusiveClaims":["apps/*"]`,
 		`"exclusiveClaims":[]`, `"exclusiveClaims":["apps/other/name"]`,
 		`"nodeLabelSets":[]`, `"nodeLabelSets":[{"k":null}]`, `"nodeLabelSets":[{"kubernetes.io/arch":"amd64"}]`, `"nodeLabelSets":[{"":""}]`,
@@ -23,8 +25,8 @@ func TestOptionalSiteEvidence(t *testing.T) {
 			t.Errorf("accepted %s", fields)
 		}
 	}
-	profile, err := parse(`"nodeLabelSets":[{}]`)
-	if err != nil || profile.NodeLabelSets[0]["kubernetes.io/arch"] != "arm64" {
+	profile, err := parse(`"nodeLabelSets":[{}],"storageClassExpansion":{"slow":false,"fast":true}`)
+	if err != nil || len(profile.StorageClassExpansion) != 2 || !profile.StorageClassExpansion["fast"] || profile.NodeLabelSets[0]["kubernetes.io/arch"] != "arm64" {
 		t.Fatal(err)
 	}
 }

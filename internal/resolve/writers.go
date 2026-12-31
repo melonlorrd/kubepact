@@ -17,7 +17,7 @@ func (t *transition) writerOverlap(old, next *input.Template, profile input.Prof
 			continue
 		}
 		exclusive := profile.ExclusiveClaims[claim]
-		if !exclusive && !t.old.Inventory.RestrictedClaims[claim] && !t.next.Inventory.RestrictedClaims[claim] {
+		if !exclusive && !t.old.Inventory.Claims[claim].Restricted() && !t.next.Inventory.Claims[claim].Restricted() {
 			continue
 		}
 		if err := t.add(writer.Subject, WriterAssertion, claim, map[string]any{

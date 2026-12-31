@@ -181,6 +181,8 @@ The target owner supplies `site.json`. Each pool records the relevant platform a
 
 For `--upgrade`, optional `nodeLabelSets` lists the complete label combinations represented in the pool for the selectors being checked. Supply 1 to 1024 objects with up to 128 string labels each. Omission of a label from an object means it is absent on those nodes. The pool supplies `kubernetes.io/os` and `kubernetes.io/arch`. Conflicting values are invalid. Omit the field when the inventory is incomplete. See the [two-set profile](../../testdata/upgrade/profile.json).
 
+Optional `storageClassExpansion` maps 1 to 1024 StorageClass names to their reviewed `allowVolumeExpansion` booleans, for example `{"local-path":false,"expandable":true}`. Omit unverified classes. The value describes the class setting only. Driver capabilities and actual bound capacity require separate verification.
+
 Optional `exclusiveClaims` lists 1 to 1024 unique `namespace/claim` names. Include a claim only when the application owner confirms that writers in both releases need the same exclusive lock before becoming ready and retain it for the lifetime of the process. The declaration also attests that the candidate writers’ readiness probes cannot succeed before acquiring the lock. A missing probe leaves a surging update unresolved. The list can include claims supplied outside the render. A storage class or access mode alone cannot establish this contract.
 
 The MVP requires `"inventory": "complete"`. Without it, pools missing from the profile would go unnoticed.

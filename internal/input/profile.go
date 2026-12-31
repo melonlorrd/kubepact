@@ -12,13 +12,14 @@ import (
 )
 
 type Profile struct {
-	ExclusiveClaims    map[string]bool
-	NodeLabelSets      []map[string]string
-	File               string
-	Site               string
-	Revision           string
-	AdmissionUnchanged []string
-	Pool               Pool
+	StorageClassExpansion map[string]bool
+	ExclusiveClaims       map[string]bool
+	NodeLabelSets         []map[string]string
+	File                  string
+	Site                  string
+	Revision              string
+	AdmissionUnchanged    []string
+	Pool                  Pool
 }
 
 type Pool struct {
@@ -29,14 +30,15 @@ type Pool struct {
 }
 
 type profileFile struct {
-	ExclusiveClaims    []string             `json:"exclusiveClaims,omitempty"`
-	NodeLabelSets      []map[string]*string `json:"nodeLabelSets,omitempty"`
-	APIVersion         string               `json:"apiVersion"`
-	Site               string               `json:"site"`
-	Revision           string               `json:"revision"`
-	Inventory          string               `json:"inventory"`
-	AdmissionUnchanged []string             `json:"admissionUnchanged,omitempty"`
-	Pools              []poolFile           `json:"pools"`
+	StorageClassExpansion map[string]*bool     `json:"storageClassExpansion,omitempty"`
+	ExclusiveClaims       []string             `json:"exclusiveClaims,omitempty"`
+	NodeLabelSets         []map[string]*string `json:"nodeLabelSets,omitempty"`
+	APIVersion            string               `json:"apiVersion"`
+	Site                  string               `json:"site"`
+	Revision              string               `json:"revision"`
+	Inventory             string               `json:"inventory"`
+	AdmissionUnchanged    []string             `json:"admissionUnchanged,omitempty"`
+	Pools                 []poolFile           `json:"pools"`
 }
 
 type poolFile struct {
@@ -122,12 +124,23 @@ func parseProfile(data []byte) (Profile, error) {
 		}
 		claims[name] = true
 	}
+	if f.StorageClassExpansion != nil && (len(f.StorageClassExpansion) == 0 || len(f.StorageClassExpansion) > 1024) {
+		return Profile{}, errors.New("storageClassExpansion: want 1 to 1024 entries")
+	}
+	expansion := map[string]bool{}
+	for name, allowed := range f.StorageClassExpansion {
+		if len(name) > 253 || !claimName.MatchString(name) || allowed == nil {
+			return Profile{}, errors.New("storageClassExpansion: invalid class or setting")
+		}
+		expansion[name] = *allowed
+	}
 	return Profile{
-		ExclusiveClaims:    claims,
-		NodeLabelSets:      nodes,
-		Site:               f.Site,
-		Revision:           f.Revision,
-		AdmissionUnchanged: f.AdmissionUnchanged,
-		Pool:               Pool{ID: pool.ID, Platform: pool.Platform, Kubelet: pool.Kubelet, Runtime: pool.Runtime},
+		StorageClassExpansion: expansion,
+		ExclusiveClaims:       claims,
+		NodeLabelSets:         nodes,
+		Site:                  f.Site,
+		Revision:              f.Revision,
+		AdmissionUnchanged:    f.AdmissionUnchanged,
+		Pool:                  Pool{ID: pool.ID, Platform: pool.Platform, Kubelet: pool.Kubelet, Runtime: pool.Runtime},
 	}, nil
 }

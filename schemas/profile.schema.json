@@ -13,6 +13,11 @@
       "type": "array",
       "items": {"type": "string", "minLength": 1}
     },
+    "storageClassExpansion": {
+      "type": "object", "minProperties": 1, "maxProperties": 1024,
+      "propertyNames": {"maxLength": 253, "pattern": "^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$"},
+      "additionalProperties": {"type": "boolean"}
+    },
     "exclusiveClaims": {
       "type": "array", "minItems": 1, "maxItems": 1024, "uniqueItems": true,
       "items": {"type": "string", "pattern": "^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?/[a-z0-9]([-a-z0-9.]{0,251}[a-z0-9])?$"}

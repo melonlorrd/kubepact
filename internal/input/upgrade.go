@@ -13,12 +13,12 @@ import (
 )
 
 type Inventory struct {
-	RestrictedClaims map[string]bool
-	Services         map[string]Service
-	Objects          map[string]Dependency
-	Templates        map[string]*Template
-	rawTemplates     map[string]any
-	rawMaps          map[string]map[string]any
+	Claims       map[string]Claim
+	Services     map[string]Service
+	Objects      map[string]Dependency
+	Templates    map[string]*Template
+	rawTemplates map[string]any
+	rawMaps      map[string]map[string]any
 }
 
 type Service struct {
@@ -27,6 +27,7 @@ type Service struct {
 }
 
 type Template struct {
+	Stateful         *StatefulSet
 	Rollout          Rollout
 	Writers          map[string]ClaimWriter
 	NodeSelector     map[string]string
@@ -63,8 +64,8 @@ func newInventory(enabled bool) *Inventory {
 		return nil
 	}
 	return &Inventory{
-		RestrictedClaims: map[string]bool{},
-		Services:         map[string]Service{}, Objects: map[string]Dependency{}, Templates: map[string]*Template{},
+		Claims:   map[string]Claim{},
+		Services: map[string]Service{}, Objects: map[string]Dependency{}, Templates: map[string]*Template{},
 		rawTemplates: map[string]any{}, rawMaps: map[string]map[string]any{},
 	}
 }
@@ -115,11 +116,10 @@ func (inv *Inventory) resource(v any, id identity, h Hook) error {
 	case "PersistentVolumeClaim":
 		if h.Events == "" {
 			key := id.namespace + "/" + id.name
-			if _, dup := inv.RestrictedClaims[key]; dup {
+			if _, dup := inv.Claims[key]; dup {
 				return errors.New("duplicate PVC after namespace defaulting")
 			}
-			modes := listAt(nested(v, "spec"), "accessModes")
-			inv.RestrictedClaims[key] = len(modes) == 1 && (modes[0] == "ReadWriteOnce" || modes[0] == "ReadWriteOncePod")
+			inv.Claims[key] = readClaim(v)
 		}
 	case "Service":
 		if h.Events != "" {
@@ -192,6 +192,9 @@ func (inv *Inventory) workload(v, spec any, w Workload, h Hook) {
 		template = nested(v, "spec", "jobTemplate", "spec", "template")
 	}
 	t := &Template{OverridesPGData: map[model.Subject]bool{}, Hook: h, Labels: labels(nested(template, "metadata", "labels")), Ports: map[string]bool{}, References: map[model.Subject][]Reference{}}
+	if w.Kind == "StatefulSet" {
+		t.Stateful = readSet(v)
+	}
 	if w.Kind == "Deployment" && textAt(v, "apiVersion") == "apps/v1" {
 		t.Rollout = deploymentRollout(nested(v, "spec"))
 		t.Writers = deploymentWriters(spec, w)
@@ -292,6 +295,9 @@ func references(raw any, ns string) []Reference {
 
 func compareInputs(old, next *Inventory) {
 	for k, t := range next.Templates {
+		if prev := old.Templates[k]; prev != nil {
+			compareSet(prev.Stateful, t.Stateful)
+		}
 		t.Changed = !reflect.DeepEqual(old.rawTemplates[k], next.rawTemplates[k])
 	}
 	for k, v := range next.rawMaps {
@@ -303,6 +309,11 @@ func compareInputs(old, next *Inventory) {
 		}
 	}
 	for _, inv := range []*Inventory{old, next} {
+		for _, t := range inv.Templates {
+			if t.Stateful != nil {
+				t.Stateful.spec = nil
+			}
+		}
 		inv.rawMaps = nil
 		inv.rawTemplates = nil
 	}
