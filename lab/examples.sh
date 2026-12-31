@@ -89,6 +89,30 @@ check_case recreate 0 WRITER_SERIALIZED "$writer" "$tmp/serialized.yaml" --image
 profile=$root/testdata/storage/profiles/arm64.json
 check_case access-mode-only 2 WRITER_UNRESOLVED "$writer" "$tmp/rolling.yaml" --images "$tmp/stable"
 
+sed 's/ReadWriteOnce/ReadWriteOncePod/' "$writer" > "$tmp/single.yaml"
+sed 's/ReadWriteOnce/ReadWriteOncePod/' "$tmp/rolling.yaml" > "$tmp/surge.yaml"
+check_case single-pod 1 WRITER_SINGLE_POD "$tmp/single.yaml" "$tmp/surge.yaml" --images "$tmp/stable"
+
+sed 's|docker.io/rancher/mirrored-library-busybox:1.37.0|example.invalid/db:stable|;s|mountPath: /data|mountPath: /var/lib/db|' \
+  testdata/upgrade/stateful.yaml > "$tmp/set.yaml"
+sed 's/32Mi/32768Ki/' "$tmp/set.yaml" > "$tmp/equal.yaml"
+sed 's/32Mi/64Mi/' "$tmp/set.yaml" > "$tmp/larger.yaml"
+awk '{print} /replicas: 1/ {print "  persistentVolumeClaimRetentionPolicy: {whenScaled: Delete}"}' \
+  "$tmp/set.yaml" > "$tmp/delete.yaml"
+check_case equivalent 0 STATEFULSET_STABLE "$tmp/set.yaml" "$tmp/equal.yaml" --images "$tmp/stable"
+check_case claim-template 1 STATEFULSET_IMMUTABLE "$tmp/set.yaml" "$tmp/larger.yaml" --images "$tmp/stable"
+check_case auto-deletion 2 RETENTION_DELETE "$tmp/set.yaml" "$tmp/delete.yaml" --images "$tmp/stable"
+
+awk '{print} /accessModes:/ {print "  storageClassName: local-path"}' "$writer" > "$tmp/claim.yaml"
+sed 's/16Mi/32Mi/' "$tmp/claim.yaml" > "$tmp/resize.yaml"
+sed 's/local-path/alternate/' "$tmp/claim.yaml" > "$tmp/class.yaml"
+check_case expansion-unknown 2 PVC_EXPANSION_UNVERIFIED "$tmp/claim.yaml" "$tmp/resize.yaml" --images "$tmp/stable"
+check_case class-change 1 PVC_CLASS_IMMUTABLE "$tmp/claim.yaml" "$tmp/class.yaml" --images "$tmp/stable"
+jq '.storageClassExpansion={"local-path":false}' "$profile" > "$tmp/site.json"
+profile=$tmp/site.json
+check_case expansion-disabled 1 PVC_EXPANSION_DISABLED "$tmp/claim.yaml" "$tmp/resize.yaml" --images "$tmp/stable"
+profile=$root/testdata/storage/profiles/arm64.json
+
 demo=$root/testdata/collection
 cp "$demo/partial.json" "$tmp/images/images.json"
 index=$(jq -r '.images[0].index' "$fixture/release.json")

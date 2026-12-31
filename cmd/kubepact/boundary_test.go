@@ -782,9 +782,11 @@ func TestIsolatedUpgradeEvidence(t *testing.T) {
 	isolated := spec{env: s.env(), dir: s.work, deny: s.dirs}
 	placement := readExample(t, "same-node")
 	writer := readExample(t, "writer")
-	old := exampleFile(t, s.work, "old.yaml", placement+"---\n"+writer)
+	stateful := readExample(t, "stateful")
+	old := exampleFile(t, s.work, "old.yaml", placement+"---\n"+writer+"---\n"+stateful)
 	next := strings.Replace(writer, "revision: first", "revision: second", 1)
 	next = strings.Replace(next, "[/db, ready]", "[/db, ready, "+marker+"]", 1)
+	next += "---\n" + strings.Replace(stateful, "metadata: {name: data}", "metadata: {name: data, annotations: {example: "+marker+"}}", 1)
 	for _, tc := range []struct{ input, reason string }{
 		{placement, "SAME_NODE_GAP"},
 		{strings.Replace(placement, `"app":"helper"`, `"app":"`+marker+`"`, 1), "SAME_NODE_UNRESOLVED"},
@@ -794,8 +796,8 @@ func TestIsolatedUpgradeEvidence(t *testing.T) {
 			args := []string{"check", candidate, "--baseline", old, "--profile", fixtures + "upgrade/profile.json", "--namespace", "apps", "--upgrade", "--format", format, "--as-of", fixedAt}
 			got := execute(t, binary, args, isolated)
 			assertNoMarker(t, got)
-			if got.code != 1 || got.stderr != "" || !strings.Contains(got.stdout, tc.reason) || !strings.Contains(got.stdout, "WRITER_OVERLAP") {
-				t.Fatalf("%s: exit %d, expected %s and WRITER_OVERLAP", format, got.code, tc.reason)
+			if got.code != 1 || got.stderr != "" || !strings.Contains(got.stdout, tc.reason) || !strings.Contains(got.stdout, "WRITER_OVERLAP") || !strings.Contains(got.stdout, "STATEFULSET_IMMUTABLE") {
+				t.Fatalf("%s: exit %d, expected %s, WRITER_OVERLAP and STATEFULSET_IMMUTABLE", format, got.code, tc.reason)
 			}
 			requireSame(t, execute(t, binary, args, isolated), got)
 		}
