@@ -1,36 +1,46 @@
 # KubePact
 
-KubePact is an offline checker for Kubernetes releases. It compares a candidate release with the last healthy one, for a specific target cluster, and reports requirements the candidate would break. Each finding includes its evidence. Missing evidence is reported as unknown.
+KubePact is an **offline Kubernetes upgrade safety checker**. It compares the last healthy release with a proposed upgrade before rollout. It checks whether workloads will still mount the same data, whether Services can route to both generations of Pods and whether Kubernetes can accept changes to Deployment selectors.
 
-The checker covers non-root enforcement, platforms and storage. The [upgrade checks](docs/mvp.md#upgrade-checks) also examine mixed-version routing, hooks, immutable selectors, configuration refresh, image data paths, rollback evidence, same-node dependencies and exclusive writers. The non-root predictions matched real upgrades on one [tested environment](docs/testing/lab.md#recorded-run). The storage predictions for two charts, `nexus3` and `pgadmin4`, matched [real upgrades](docs/testing/lab.md#recorded-storage-run) on the same platform. A [disposable ARM64 k3s lab](docs/testing/lab.md#recorded-upgrade-run) exercised all eight upgrade checks in 19 synthetic cases. All 15 concrete predictions matched, three warnings were observed and one case remained unresolved. The platform check is not confirmed on a cluster.
-
-## Example
-
-The Dex image changed its user from `1001:1001` to the name `dex:dex` in `v2.45.0`. With `runAsNonRoot: true` and no `runAsUser`, the kubelet cannot verify that a named user is not root and refuses to start the container. Upgrading the Dex chart from `0.24.1` to `0.25.2` therefore stalls the rollout.
-
-| Candidate `0.25.2` | Result |
-|---|---|
-| `runAsNonRoot: true` | pass → fail, the image user `dex:dex` is a name |
-| `runAsNonRoot: true` and `runAsUser: 1001` | pass |
-| `runAsNonRoot: true`, image details missing | pass → unknown |
-
-The `oci.platform` check compares the platforms in an image index with the target. An index that lists only `linux/amd64` fails an ARM64 target.
-
-The `storage.continuity` check follows each claim mounted by the baseline and reports when the candidate no longer mounts the same folder of it. With the `mail` chart, `3.6.1` to `5.2.1`, the queue folder moves from `/` to `/spool` on the same claim, so the check fails although `helm upgrade` succeeds and the Pod becomes ready. It needs `volumes` in `admissionUnchanged`. The [MVP](docs/mvp.md) documents the checks.
+The checker reads rendered manifests, a target cluster profile and optional image evidence. It never connects to a cluster or registry. Each finding includes its evidence. Missing evidence stays `unknown`.
 
 ## Try an upgrade
 
+In the [ARM64 storage lab](docs/testing/lab.md#recorded-storage-run), Helm reported success and Pods became ready for both Nexus and pgAdmin. Only pgAdmin retained access to the test data. KubePact predicted the difference from the manifests.
+
+Run the Nexus example from the repository root with Go. The manifests and profile are included. Once Go dependencies are available, the example runs offline.
+
 ```sh
 go build -o ./kubepact ./cmd/kubepact
+./kubepact check testdata/storage/releases/nexus3-5.28.0/rendered.yaml \
+  --baseline testdata/storage/releases/nexus3-4.45.1/rendered.yaml \
+  --upgrade --namespace apps --profile testdata/storage/profiles/arm64.json
+```
+
+Expect exit code **1**. The report includes this finding.
+
+```text
+FAIL   storage.continuity   apps/Deployment/app-nexus3/app/nexus3
+       fail            STORAGE_UNUSED
+
+       Path           /nexus-data
+       Baseline       claim app-nexus3-data
+                      folder /
+       Candidate      claim not mounted
+```
+
+The new Pod uses `data-app-nexus3-0`. Before rolling out, preserve the old claim or plan a data migration. The finding identifies a lost mount. Whether the old claim is deleted depends on the deployment. The [lab run](docs/testing/lab.md#storage-protocol) used a substitute ARM64 baseline image and local-path storage.
+
+## Check the rollout order
+
+```sh
 ./kubepact check testdata/upgrade/new.yaml --baseline testdata/upgrade/old.yaml \
   --upgrade --namespace apps --profile testdata/storage/profiles/arm64.json
 ```
 
-Both versions resolve their own Service target. The old Pods lack the new port name and the new Pods lack the old name. The report shows both directions under `SERVICE_TRANSITION_GAP`. Without image evidence it also reports the missing index.
+Both releases work with their own Service. During the upgrade, the old Pods lack the new port name and the new Pods lack the old one. `SERVICE_TRANSITION_GAP` shows both directions. Keep a shared target name through the transition.
 
-`sh lab/examples.sh` builds both commands and runs 16 offline cases with local evidence. It requires Go, a POSIX shell and jq. The [example profile](testdata/upgrade/profile.json) supplies two node label sets and a declared application lock. [Public chart results](docs/testing/upgrade-trial.md) cover both ARM64 and AMD64 metadata.
-
-If image collection is incomplete, pass the partial directory to `kubepact check --images`. The [offline report](testdata/collection/report.json) distinguishes a missing manifest response from an access denial and lists the affected containers. The checker makes no registry requests.
+This example exits **0** with warnings. Both examples omit image metadata, so platform coverage remains unknown. The [operator guide](docs/guide.md) covers preparing your own inputs, interpreting findings and collecting optional image evidence.
 
 ## Operational use cases
 
@@ -44,9 +54,11 @@ In a [survey of 100 major chart upgrades](docs/testing/use-cases.md#survey-resul
 
 `sh lab/use-cases.sh cases` builds KubePact and replays these examples and [four public reports](docs/testing/use-cases.md#operator-reports). It downloads pinned chart archives and uses local Helm rendering. No cluster is required.
 
-## Documentation
+## Coverage and limits
 
-- [Check a Helm upgrade](docs/guide.md): step by step
-- [MVP](docs/mvp.md): scope, contracts, tasks and exit criteria
-- [Documentation index](docs/README.md): specification, testing and background
-- [AGENTS.md](AGENTS.md): reference for coding agents
+- [Upgrade checks](docs/mvp.md#upgrade-checks) also cover Helm hook dependencies, stale configuration, image data paths, rollback evidence, same-node dependencies and exclusive writers.
+- [Image checks](docs/mvp.md#reference-incident) cover platform availability and kubelet non-root enforcement. The non-root predictions matched a [real Dex upgrade](docs/testing/lab.md#recorded-run). Platform predictions remain unconfirmed on a cluster.
+- `kubepact-images` is a separate registry collector. Pass partial results to `kubepact check --images` to see which [image lookups failed](testdata/collection/report.json).
+- `sh lab/examples.sh` builds both commands and runs 16 offline cases with local evidence. It requires Go, a POSIX shell and jq.
+
+Use the report for advisory review. A successful check cannot establish application readiness, data integrity or uninterrupted service. The [MVP](docs/mvp.md) defines supported inputs and acceptance criteria. The [documentation index](docs/README.md) covers the specification, testing and design decisions.

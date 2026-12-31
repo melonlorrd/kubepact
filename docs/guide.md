@@ -1,6 +1,8 @@
 # Check a Helm upgrade
 
-This page checks the upgrade of an installed Helm release before it runs. The examples use the release `myapp` in the namespace `apps`. The [MVP](mvp.md) defines the checks and their limits.
+KubePact checks a proposed Helm upgrade offline. The steps below prepare the inputs for the release `myapp` in the namespace `apps`. The [included examples](../README.md#try-an-upgrade) use local files and need no cluster access.
+
+Use the last healthy release as the baseline. If the currently installed revision is unhealthy, use the stored artifacts from the last healthy revision in place of the export in step 2. Keep the release name, namespace and target profile consistent across both renders.
 
 | Step | Access |
 |---|---|
@@ -104,11 +106,25 @@ The continuity check uses manifests alone. The data path and rollback checks use
 ## 6. Check
 
 ```sh
+result=0
 ./kubepact check new.yaml --baseline old.yaml --namespace apps \
-  --profile site.json --images images --upgrade
+  --profile site.json --images images --upgrade || result=$?
+printf 'KubePact exit code %s\n' "$result"
 ```
 
-Omit `--images images` when step 5 was skipped. Include `--strict` to stop CI on unresolved evidence. A mixed-version routing warning warrants checking both rollout orders. Retain a common named port or selector through the transition.
+Omit `--images images` when step 5 was skipped. This interactive example captures the exit code so the shell can continue to cleanup under `set -e`. In automation, preserve the result for the calling job. Start with advisory review. Include `--strict` only when an unknown result should stop the job.
+
+### Review the transition
+
+| Finding | Before rollout |
+|---|---|
+| `STORAGE_UNUSED` or `STORAGE_FOLDER_CHANGED` | Compare claim names and folders. Preserve the existing mount or verify a migration plan. Check the old claim's deletion policy separately. |
+| `SELECTOR_IMMUTABLE` | Preserve the Deployment selector or plan a replacement. Check the release name and any subcharts. |
+| `SERVICE_TRANSITION_GAP` | Inspect both mixed states. Keep a shared port name or selector through the rollout. Test client access if the Service port itself changes. |
+| `HOOK_TOO_LATE` | Make the required input available in an earlier release or remove the dependency from the pre-upgrade Job. |
+| `CONFIG_STALE` | Verify how the application reloads its settings. Arrange Pod replacement for startup-only inputs. |
+
+After changing the migration plan, render again and compare against the same healthy baseline. For a staged rollout, check each adjacent pair and verify the intermediate release is healthy before relying on it as the next baseline. The [public case replays](testing/use-cases.md#operator-reports) show examples with controls.
 
 For `SAME_NODE_GAP`, compare the node selectors of the waiting DaemonSet and its provider for each eligible label set. For `WRITER_OVERLAP`, review whether a `Recreate` update and its downtime are acceptable. Repeated unresolved ConfigMap references share a terminal block. Use `--format json` to inspect each consumer.
 
