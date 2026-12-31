@@ -27,6 +27,7 @@ type Service struct {
 }
 
 type Template struct {
+	PreRollbackJob   bool
 	Stateful         *StatefulSet
 	Rollout          Rollout
 	Writers          map[string]ClaimWriter
@@ -48,9 +49,11 @@ type Hook struct {
 }
 
 type Dependency struct {
-	Hook    Hook
-	Keys    map[string]bool
-	Changed map[string]bool
+	Immutable string
+	Keep      bool
+	Hook      Hook
+	Keys      map[string]bool
+	Changed   map[string]bool
 }
 
 type Reference struct {
@@ -105,6 +108,10 @@ func hookDetails(meta any, events string) Hook {
 	annotations := nested(meta, "annotations")
 	weight, _ := strconv.Atoi(textAt(annotations, "helm.sh/hook-weight"))
 	return Hook{events, weight}
+}
+
+func keptByHelm(v any) bool {
+	return textAt(v, "metadata", "annotations", "helm.sh/resource-policy") == "keep"
 }
 
 func (inv *Inventory) resource(v any, id identity, h Hook) error {
@@ -164,7 +171,17 @@ func (inv *Inventory) resource(v any, id identity, h Hook) error {
 		if _, dup := inv.Objects[name]; dup {
 			return errors.New("duplicate dependency after namespace defaulting")
 		}
-		d := Dependency{Hook: h, Keys: map[string]bool{}, Changed: map[string]bool{}}
+		immutable := "unset"
+		switch nested(v, "immutable") {
+		case nil:
+		case true:
+			immutable = "true"
+		case false:
+			immutable = "false"
+		default:
+			immutable = "unresolved"
+		}
+		d := Dependency{Immutable: immutable, Keep: keptByHelm(v), Hook: h, Keys: map[string]bool{}, Changed: map[string]bool{}}
 		fields := []string{"data", "stringData"}
 		if id.kind == "ConfigMap" {
 			fields[1] = "binaryData"
@@ -192,6 +209,7 @@ func (inv *Inventory) workload(v, spec any, w Workload, h Hook) {
 		template = nested(v, "spec", "jobTemplate", "spec", "template")
 	}
 	t := &Template{OverridesPGData: map[model.Subject]bool{}, Hook: h, Labels: labels(nested(template, "metadata", "labels")), Ports: map[string]bool{}, References: map[model.Subject][]Reference{}}
+	t.PreRollbackJob = w.Kind == "Job" && h.Has("pre-rollback")
 	if w.Kind == "StatefulSet" {
 		t.Stateful = readSet(v)
 	}

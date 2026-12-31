@@ -181,6 +181,21 @@ The target owner supplies `site.json`. Each pool records the relevant platform a
 
 For `--upgrade`, optional `nodeLabelSets` lists the complete label combinations represented in the pool for the selectors being checked. Supply 1 to 1024 objects with up to 128 string labels each. Omission of a label from an object means it is absent on those nodes. The pool supplies `kubernetes.io/os` and `kubernetes.io/arch`. Conflicting values are invalid. Omit the field when the inventory is incomplete. See the [two-set profile](../../testdata/upgrade/profile.json).
 
+Optional `dataFormats` lists 1 to 128 unique application container and absolute mount path pairs. Each entry identifies the format written on upgrade and the complete set of formats readable at each image digest. Supply 1 to 32 distinct image index or single-manifest SHA-256 digests per entry. Each image must read its own written format and can declare up to 32 distinct readable formats. Use short format IDs from reviewed migration documentation. Omit an image when evidence is incomplete.
+
+```json
+{
+  "subject": "apps/Deployment/records/app/db",
+  "mountPath": "/data",
+  "images": [
+    {"digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "reads": ["v1"], "writes": "v1"},
+    {"digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "reads": ["v1", "v2"], "writes": "v2"}
+  ]
+}
+```
+
+The digests are illustrative. Use the top-level digests from the two image snapshots. A declaration asserts that this release actually writes that format at the named mount. It must cover the deployment configuration, selected platform and migration mode. Do not supply credentials, queries, configuration values or database contents.
+
 Optional `storageClassExpansion` maps 1 to 1024 StorageClass names to their reviewed `allowVolumeExpansion` booleans, for example `{"local-path":false,"expandable":true}`. Omit unverified classes. The value describes the class setting only. Driver capabilities and actual bound capacity require separate verification.
 
 Optional `exclusiveClaims` lists 1 to 1024 unique `namespace/claim` names. Include a claim only when the application owner confirms that writers in both releases need the same exclusive lock before becoming ready and retain it for the lifetime of the process. The declaration also attests that the candidate writers’ readiness probes cannot succeed before acquiring the lock. A missing probe leaves a surging update unresolved. The list can include claims supplied outside the render. A storage class or access mode alone cannot establish this contract.

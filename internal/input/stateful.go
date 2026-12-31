@@ -13,6 +13,7 @@ import (
 )
 
 type Claim struct {
+	Keep              bool
 	Class, Size, Mode string
 }
 
@@ -28,7 +29,7 @@ func (c Claim) Restricted() bool {
 
 func readClaim(v any) Claim {
 	spec := nested(v, "spec")
-	c := Claim{Class: UnknownClass}
+	c := Claim{Class: UnknownClass, Keep: keptByHelm(v)}
 	switch name := nested(spec, "storageClassName").(type) {
 	case nil:
 		c.Class = DefaultClass

@@ -10,15 +10,20 @@ import (
 )
 
 type Mount struct {
-	Path   string
-	Claim  string  // empty for every other volume type
-	Folder *string // nil when set by subPathExpr
+	ReadOnly bool
+	Path     string
+	Claim    string  // empty for every other volume type
+	Folder   *string // nil when set by subPathExpr
 }
 
 var claimName = regexp.MustCompile(`^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$`)
 
-// volumes maps a volume name to its claim, empty when the volume has none.
-type volumes map[string]string
+type volume struct {
+	claim    string
+	readOnly bool
+}
+
+type volumes map[string]volume
 
 func (p *parser) volumes(spec any, spath string) (volumes, error) {
 	vols := volumes{}
@@ -38,7 +43,7 @@ func (p *parser) volumes(spec any, spath string) (volumes, error) {
 		if _, dup := vols[name]; dup {
 			return nil, p.fail(join(ipath, "name"), "duplicate volume name")
 		}
-		vols[name] = ""
+		vols[name] = volume{}
 		source, ok, err := p.object(item, ipath, "persistentVolumeClaim")
 		if err != nil {
 			return nil, err
@@ -59,7 +64,7 @@ func (p *parser) volumes(spec any, spath string) (volumes, error) {
 		if !claimName.MatchString(claim) {
 			return nil, p.fail(join(claimPath, "claimName"), "invalid name")
 		}
-		vols[name] = claim
+		vols[name] = volume{claim: claim, readOnly: nested(source, "readOnly") == true}
 	}
 	return vols, nil
 }
@@ -117,7 +122,7 @@ func (p *parser) claimTemplates(statefulSet any, spath, owner string, vols volum
 			return p.fail(join(mpath, "name"), "duplicate claim template name")
 		}
 		seen[name] = true
-		vols[name] = name + "-" + owner + "-" + suffix
+		vols[name] = volume{claim: name + "-" + owner + "-" + suffix}
 	}
 	return nil
 }
@@ -142,7 +147,7 @@ func (p *parser) mounts(container any, cpath string, vols volumes) ([]Mount, err
 		if err != nil {
 			return nil, err
 		}
-		claim, found := vols[name]
+		vol, found := vols[name]
 		if !found {
 			return nil, p.fail(join(ipath, "name"), "volume not found")
 		}
@@ -168,7 +173,7 @@ func (p *parser) mounts(container any, cpath string, vols volumes) ([]Mount, err
 		if subPath != "" && expr != "" {
 			return nil, p.fail(join(ipath, "subPathExpr"), "conflicts with subPath")
 		}
-		m := Mount{Path: path.Clean("/" + mountPath), Claim: claim}
+		m := Mount{Path: path.Clean("/" + mountPath), Claim: vol.claim, ReadOnly: vol.readOnly || nested(item, "readOnly") == true}
 		if paths[m.Path] {
 			return nil, p.fail(join(ipath, "mountPath"), "duplicate mount path")
 		}

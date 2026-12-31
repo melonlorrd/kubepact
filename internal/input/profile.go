@@ -12,6 +12,7 @@ import (
 )
 
 type Profile struct {
+	DataFormats           []DataFormat
 	StorageClassExpansion map[string]bool
 	ExclusiveClaims       map[string]bool
 	NodeLabelSets         []map[string]string
@@ -30,6 +31,7 @@ type Pool struct {
 }
 
 type profileFile struct {
+	DataFormats           []DataFormat         `json:"dataFormats,omitempty"`
 	StorageClassExpansion map[string]*bool     `json:"storageClassExpansion,omitempty"`
 	ExclusiveClaims       []string             `json:"exclusiveClaims,omitempty"`
 	NodeLabelSets         []map[string]*string `json:"nodeLabelSets,omitempty"`
@@ -134,7 +136,11 @@ func parseProfile(data []byte) (Profile, error) {
 		}
 		expansion[name] = *allowed
 	}
+	if err := validateFormats(f.DataFormats); err != nil {
+		return Profile{}, err
+	}
 	return Profile{
+		DataFormats:           f.DataFormats,
 		StorageClassExpansion: expansion,
 		ExclusiveClaims:       claims,
 		NodeLabelSets:         nodes,
