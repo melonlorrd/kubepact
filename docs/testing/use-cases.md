@@ -17,3 +17,20 @@ Major boundaries favor breaking changes. Multiple versions of one chart can shar
 ## Operator reports
 
 Select reports by symptom and availability of public inputs. Compare the affected transition with a control using the same baseline where possible. Record any reconstructed values or approximations. Count only the relevant assertion on the affected object. An unrelated failure or a missing image index gives no evidence for the reported symptom.
+
+The [operator archives](../../lab/operator-cases.lock) cover four reports.
+
+| Report | Transition | Control |
+|---|---|---|
+| [OpenSearch Dashboards #655](https://github.com/opensearch-project/helm-charts/issues/655) | Upgrade 2.27.0 to 2.27.1 | Change replicas on 2.27.0 |
+| [Authup #17](https://github.com/authup/helm/issues/17) | Enable provisioning and migration together on 0.2.2 | Enable both on 0.3.0 from the same baseline |
+| [Tractus-X #378](https://github.com/eclipse-tractusx/tractusx-identityhub/issues/378) | Change the issuer service Vault timeout from 30 to 31 on v0.5.0-rc1 | Also change a Pod annotation |
+| [Kubeshark #1953](https://github.com/kubeshark/kubeshark/issues/1953) | Enable local snapshot storage on both sides of 53.2.5 to 53.3.0 | Upgrade the same baseline to 53.5.0 |
+
+## Lab predictions
+
+Record the following before starting the disposable ARM64 guest. Use preloaded BusyBox in place of the public applications. A mismatch or unrelated error stays in the record.
+
+- The API rejects all five same-name Deployment selector changes. The objects are OpenSearch Dashboards, Argo Rollouts, Jiralert and the two Deployments in Metricbeat. A Pod template change preserving each old selector is accepted.
+- The Loki 0.4.0 to 1.0.0 transition leaves both original claims unused. With `nameOverride=loki-simple-scalable` and the read and write replica counts held at one, both original markers remain visible. A name override alone leaves ordinal coverage unknown.
+- The Tractus-X timeout change without Pod replacement raises a stale configuration warning. A replacement with a new template annotation should receive 31.
