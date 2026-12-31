@@ -24,20 +24,12 @@ func (t *transition) stateful(profile input.Profile) error {
 			continue
 		}
 		old := t.old.Inventory.Templates[w.ID()].Stateful
-		if old == nil {
-			continue
-		}
 		after := t.next.Inventory.Templates[w.ID()]
 		subject := w.Containers[0].Subject
 		removed := after == nil || after.Hook.Events != ""
 		next := &input.StatefulSet{WhenScaled: "absent", WhenDeleted: "absent"}
 		if !removed {
-			if after.Stateful == nil {
-				next.WhenDeleted = "unresolved"
-				next.WhenScaled = "unresolved"
-			} else {
-				next = after.Stateful
-			}
+			next = after.Stateful
 			if err := t.add(subject, StatefulAssertion, "spec", map[string]any{
 				"changedField": cmp.Or(next.ChangedField, "none"), "complete": next.Complete,
 			}); err != nil {

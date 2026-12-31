@@ -101,10 +101,18 @@ type StatefulSet struct {
 }
 
 func readSet(v any) *StatefulSet {
-	if textAt(v, "apiVersion") != "apps/v1" {
-		return nil
-	}
 	spec := nested(v, "spec")
+	set := &StatefulSet{Templates: len(listAt(spec, "volumeClaimTemplates")), Replicas: 1}
+	if n, ok := userID(nested(spec, "replicas")); ok {
+		set.Replicas = int(n)
+	}
+	start, _ := userID(nested(spec, "ordinals", "start"))
+	set.Start = int(start)
+	if textAt(v, "apiVersion") != "apps/v1" {
+		set.WhenDeleted, set.WhenScaled = "unresolved", "unresolved"
+		return set
+	}
+	set.spec = spec
 	retention := nested(spec, "persistentVolumeClaimRetentionPolicy")
 	policy := func(key string) string {
 		if retention != nil && !isMap(retention) {
@@ -119,19 +127,13 @@ func readSet(v any) *StatefulSet {
 			return "unresolved"
 		}
 	}
-	replicas := 1
-	if n, ok := userID(nested(spec, "replicas")); ok {
-		replicas = int(n)
-	}
-	start, _ := userID(nested(spec, "ordinals", "start"))
-	return &StatefulSet{
-		spec: spec, Templates: len(listAt(spec, "volumeClaimTemplates")), Replicas: replicas, Start: int(start),
-		WhenScaled: policy("whenScaled"), WhenDeleted: policy("whenDeleted"),
-	}
+	set.WhenScaled = policy("whenScaled")
+	set.WhenDeleted = policy("whenDeleted")
+	return set
 }
 
 func compareSet(old, next *StatefulSet) {
-	if old == nil || next == nil {
+	if old == nil || next == nil || old.spec == nil || next.spec == nil {
 		return
 	}
 	a, b := old.spec, next.spec

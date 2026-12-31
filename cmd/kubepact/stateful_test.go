@@ -29,6 +29,8 @@ func TestStatefulUpgrade(t *testing.T) {
 		{"service", base, replace("serviceName: records", "serviceName: headless"), "STATEFULSET_IMMUTABLE", "spec.serviceName", 1},
 		{"management", base, replace("replicas: 1", "podManagementPolicy: Parallel"), "STATEFULSET_IMMUTABLE", "spec.podManagementPolicy", 1},
 		{"selector", base, strings.ReplaceAll(base, "app: records", "app: changed"), "STATEFULSET_IMMUTABLE", "spec.selector", 1},
+		{"old API", replace("apps/v1", "apps/v1beta1"), base, "STATEFULSET_UNRESOLVED", "RETENTION_UNRESOLVED", 0},
+		{"new API", base, replace("apps/v1", "apps/v1beta1"), "STATEFULSET_UNRESOLVED", "RETENTION_UNRESOLVED", 0},
 		{"missing", base, replace("selector:", "unspecified:"), "STATEFULSET_UNRESOLVED", "RETENTION_STABLE", 0},
 		{"unsupported", base, replace("storageClassName: local-path", "storageClassName: local-path\n      dataSource: {name: PRIVATE_VALUE}"), "STATEFULSET_UNRESOLVED", "RETENTION_STABLE", 0},
 		{"withheld", base, replace("32Mi", "PRIVATE_VALUE"), "STATEFULSET_UNRESOLVED", "RETENTION_STABLE", 0},
