@@ -17,10 +17,12 @@ func (t *transition) writerOverlap(old, next *input.Template, profile input.Prof
 			continue
 		}
 		exclusive := profile.ExclusiveClaims[claim]
-		if !exclusive && !t.old.Inventory.Claims[claim].Restricted() && !t.next.Inventory.Claims[claim].Restricted() {
+		before, after := t.old.Inventory.Claims[claim], t.next.Inventory.Claims[claim]
+		if !exclusive && !before.Restricted() && !after.Restricted() {
 			continue
 		}
 		if err := t.add(writer.Subject, WriterAssertion, claim, map[string]any{
+			"singlePod": before.Mode == "ReadWriteOncePod" && after.Mode == "ReadWriteOncePod",
 			"available": available, "exclusive": exclusive, "readinessProbe": writer.Probed, "templateChanged": next.Changed,
 			"strategy": cmp.Or(r.Strategy, "unresolved"), "surge": r.Surge, "unavailable": r.Unavailable,
 		}); err != nil {

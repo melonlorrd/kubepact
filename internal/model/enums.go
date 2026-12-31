@@ -102,6 +102,19 @@ const (
 	ReasonWriterSerialized
 	ReasonWriterOverlap
 	ReasonWriterUnresolved
+	ReasonStatefulSetStable
+	ReasonStatefulSetImmutable
+	ReasonStatefulSetUnresolved
+	ReasonRetentionStable
+	ReasonRetentionDelete
+	ReasonRetentionUnresolved
+	ReasonPVCUnchanged
+	ReasonPVCClassImmutable
+	ReasonPVCExpansionDisabled
+	ReasonPVCExpansionUnverified
+	ReasonPVCRequestReduced
+	ReasonPVCUpdateUnresolved
+	ReasonWriterSinglePod
 )
 
 var reasonNames = []string{
@@ -138,6 +151,19 @@ var reasonNames = []string{
 	"WRITER_SERIALIZED",
 	"WRITER_OVERLAP",
 	"WRITER_UNRESOLVED",
+	"STATEFULSET_STABLE",
+	"STATEFULSET_IMMUTABLE",
+	"STATEFULSET_UNRESOLVED",
+	"RETENTION_STABLE",
+	"RETENTION_DELETE",
+	"RETENTION_UNRESOLVED",
+	"PVC_UNCHANGED",
+	"PVC_CLASS_IMMUTABLE",
+	"PVC_EXPANSION_DISABLED",
+	"PVC_EXPANSION_UNVERIFIED",
+	"PVC_REQUEST_REDUCED",
+	"PVC_UPDATE_UNRESOLVED",
+	"WRITER_SINGLE_POD",
 }
 
 func enumString(names []string, v int) string {

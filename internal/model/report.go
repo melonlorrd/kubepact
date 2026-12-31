@@ -294,6 +294,19 @@ var reasonOutcome = map[ReasonCode]Outcome{
 	ReasonWriterSerialized:          OutcomePass,
 	ReasonWriterOverlap:             OutcomeFail,
 	ReasonWriterUnresolved:          OutcomeUnknown,
+	ReasonStatefulSetStable:         OutcomePass,
+	ReasonStatefulSetImmutable:      OutcomeFail,
+	ReasonStatefulSetUnresolved:     OutcomeUnknown,
+	ReasonRetentionStable:           OutcomePass,
+	ReasonRetentionDelete:           OutcomeUnknown,
+	ReasonRetentionUnresolved:       OutcomeUnknown,
+	ReasonPVCUnchanged:              OutcomePass,
+	ReasonPVCClassImmutable:         OutcomeFail,
+	ReasonPVCExpansionDisabled:      OutcomeFail,
+	ReasonPVCExpansionUnverified:    OutcomeUnknown,
+	ReasonPVCRequestReduced:         OutcomeUnknown,
+	ReasonPVCUpdateUnresolved:       OutcomeUnknown,
+	ReasonWriterSinglePod:           OutcomeFail,
 }
 
 func (r Result) validate(ids map[string]bool) error {

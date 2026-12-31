@@ -156,4 +156,44 @@ var guidance = map[model.ReasonCode]advice{
 		"The replacement may compete with a writer still using the claim.",
 		"Verify attachment limits, lock lifetime, readiness and termination order.",
 	},
+	model.ReasonStatefulSetImmutable: {
+		"The API server rejects an in-place update to this StatefulSet field.",
+		"Preserve the field. For a larger volume, check expansion on the existing PVCs separately.",
+	},
+	model.ReasonStatefulSetUnresolved: {
+		"An immutable StatefulSet field could not be compared.",
+		"Check the selectors, claim templates and API versions of both renders.",
+	},
+	model.ReasonRetentionDelete: {
+		"Automatic deletion can remove claims on scale-down or StatefulSet deletion.",
+		"Verify the affected ordinals, backups and PV reclaim policy before enabling or triggering Delete.",
+	},
+	model.ReasonRetentionUnresolved: {
+		"Claim retention across this StatefulSet change is uncertain.",
+		"Check both retention policies and which Pod ordinals will remain.",
+	},
+	model.ReasonPVCClassImmutable: {
+		"The existing claim cannot switch storage classes in place.",
+		"Keep its class or migrate the data to a new claim and verify it before cutover.",
+	},
+	model.ReasonPVCExpansionDisabled: {
+		"The StorageClass disallows increasing this claim's request.",
+		"Confirm the class setting and driver support, or plan a migration to a larger claim.",
+	},
+	model.ReasonPVCExpansionUnverified: {
+		"The requested capacity increase may not complete.",
+		"Verify allowVolumeExpansion, CSI support, available capacity and filesystem resize status.",
+	},
+	model.ReasonPVCRequestReduced: {
+		"A smaller request cannot shrink a volume and may be rejected.",
+		"Check the bound capacity and any failed expansion before reducing the request.",
+	},
+	model.ReasonPVCUpdateUnresolved: {
+		"The existing claim's class or storage request could not be compared.",
+		"Verify volume admission, the effective class and both storage requests.",
+	},
+	model.ReasonWriterSinglePod: {
+		"The replacement needs a ReadWriteOncePod claim still held by the original Pod.",
+		"Serialize replacement and assess downtime before using Recreate.",
+	},
 }

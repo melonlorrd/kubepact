@@ -48,6 +48,9 @@ func (t *transition) manifests(in input.Inputs) error {
 	if err := t.dataPaths(slices.Contains(in.Profile.AdmissionUnchanged, "volumes")); err != nil {
 		return err
 	}
+	if err := t.stateful(in.Profile); err != nil {
+		return err
+	}
 	if err := t.services(); err != nil {
 		return err
 	}
@@ -100,6 +103,8 @@ func (t *transition) add(subject model.Subject, assertion, requirement string, f
 	t.seen[c.Key] = true
 	origin := t.old.Manifests + " -> " + t.next.Manifests
 	switch assertion {
+	case PVCAssertion:
+		origin += " + " + t.profileFile + "#storageClassExpansion,admissionUnchanged"
 	case WriterAssertion:
 		origin += " + " + t.profileFile + "#exclusiveClaims,admissionUnchanged"
 	case SameNodeAssertion:

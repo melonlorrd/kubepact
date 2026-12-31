@@ -13,7 +13,26 @@ import (
 var upgradeRego string
 
 var upgradeRules = map[string][]outcome{
+	resolve.StatefulAssertion: {
+		{model.VerdictPass, model.ReasonStatefulSetStable},
+		{model.VerdictFail, model.ReasonStatefulSetImmutable},
+		{model.VerdictUnknown, model.ReasonStatefulSetUnresolved},
+	},
+	resolve.RetentionAssertion: {
+		{model.VerdictPass, model.ReasonRetentionStable},
+		{model.VerdictUnknown, model.ReasonRetentionDelete},
+		{model.VerdictUnknown, model.ReasonRetentionUnresolved},
+	},
+	resolve.PVCAssertion: {
+		{model.VerdictPass, model.ReasonPVCUnchanged},
+		{model.VerdictFail, model.ReasonPVCClassImmutable},
+		{model.VerdictFail, model.ReasonPVCExpansionDisabled},
+		{model.VerdictUnknown, model.ReasonPVCExpansionUnverified},
+		{model.VerdictUnknown, model.ReasonPVCRequestReduced},
+		{model.VerdictUnknown, model.ReasonPVCUpdateUnresolved},
+	},
 	resolve.WriterAssertion: {
+		{model.VerdictFail, model.ReasonWriterSinglePod},
 		{model.VerdictPass, model.ReasonWriterSerialized},
 		{model.VerdictFail, model.ReasonWriterOverlap},
 		{model.VerdictUnknown, model.ReasonWriterUnresolved},
@@ -60,8 +79,17 @@ var upgradeRules = map[string][]outcome{
 var upgradeSpec = spec{assertion: "upgrade", file: "upgrade.rego", source: upgradeRego, query: "data.kubepact.upgrade.decision", builtins: []string{"eq", "equal", "neq", "lt"}, input: upgradeInput}
 
 var upgradeFields = map[string]map[string]string{
+	resolve.StatefulAssertion: {"changedField": model.TypeString, "complete": model.TypeBoolean},
+	resolve.RetentionAssertion: {
+		"oldWhenDeleted": model.TypeString, "newWhenDeleted": model.TypeString, "oldWhenScaled": model.TypeString, "newWhenScaled": model.TypeString,
+		"oldReplicas": model.TypeInteger, "newReplicas": model.TypeInteger, "removed": model.TypeBoolean, "ordinalsChanged": model.TypeBoolean,
+	},
+	resolve.PVCAssertion: {
+		"admitted": model.TypeBoolean, "oldClass": model.TypeString, "newClass": model.TypeString, "expansion": model.TypeString,
+		"oldRequest": model.TypeString, "newRequest": model.TypeString, "sizeChange": model.TypeString,
+	},
 	resolve.WriterAssertion: {
-		"available": model.TypeBoolean, "exclusive": model.TypeBoolean, "readinessProbe": model.TypeBoolean, "templateChanged": model.TypeBoolean,
+		"singlePod": model.TypeBoolean, "available": model.TypeBoolean, "exclusive": model.TypeBoolean, "readinessProbe": model.TypeBoolean, "templateChanged": model.TypeBoolean,
 		"strategy": model.TypeString, "surge": model.TypeBoolean, "unavailable": model.TypeBoolean,
 	},
 	resolve.SameNodeAssertion: {"available": model.TypeBoolean, "provider": model.TypeString, "eligibleSets": model.TypeInteger, "coveredSets": model.TypeInteger},

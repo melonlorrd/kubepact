@@ -1,7 +1,7 @@
 {
   "apiVersion": "kubepact.dev/v1alpha1",
   "run": {
-    "evaluatorID": "kubepact/0.7.0 opa/1.23.3",
+    "evaluatorID": "kubepact/0.8.0 opa/1.23.3",
     "releaseID": "nexus3-5.28.0",
     "baselineID": "nexus3-4.45.1",
     "profileID": "lab-arm64",

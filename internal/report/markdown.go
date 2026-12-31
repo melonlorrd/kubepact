@@ -115,6 +115,8 @@ func writeContext(out *strings.Builder, x model.Result, facts []model.Fact) {
 			continue
 		}
 		switch {
+		case x.ReasonCode == model.ReasonStatefulSetImmutable && strings.HasSuffix(ref, "].changedField"):
+			fmt.Fprintf(out, " · changed %s", inline(value))
 		case x.Key.Assertion == resolve.StorageAssertion && strings.HasSuffix(ref, "].claim"):
 			fmt.Fprintf(out, " · baseline claim %s", inline(value))
 		case x.ReasonCode == model.ReasonServiceTransitionGap && strings.HasSuffix(ref, "].newServiceOldPods"):

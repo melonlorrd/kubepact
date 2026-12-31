@@ -70,9 +70,63 @@ else := ["unknown", "SAME_NODE_UNRESOLVED"] if f.eligibleSets == 0
 else := ["fail", "SAME_NODE_GAP"] if f.coveredSets < f.eligibleSets
 else := ["pass", "SAME_NODE_COVERED"]
 
+stateful := ["fail", "STATEFULSET_IMMUTABLE"] if f.changedField != "none"
+else := ["unknown", "STATEFULSET_UNRESOLVED"] if f.complete == false
+else := ["pass", "STATEFULSET_STABLE"]
+
+retention := ["unknown", "RETENTION_DELETE"] if {
+	f.removed
+	f.oldWhenDeleted == "Delete"
+}
+else := ["unknown", "RETENTION_UNRESOLVED"] if f.oldWhenDeleted == "unresolved"
+else := ["pass", "RETENTION_STABLE"] if f.removed
+else := ["unknown", "RETENTION_DELETE"] if {
+	f.newWhenDeleted == "Delete"
+	f.oldWhenDeleted == "Retain"
+}
+else := ["unknown", "RETENTION_DELETE"] if {
+	f.newWhenScaled == "Delete"
+	f.oldWhenScaled == "Retain"
+}
+else := ["unknown", "RETENTION_DELETE"] if {
+	f.newWhenScaled == "Delete"
+	f.newReplicas < f.oldReplicas
+}
+else := ["unknown", "RETENTION_UNRESOLVED"] if f.newWhenDeleted == "unresolved"
+else := ["unknown", "RETENTION_UNRESOLVED"] if f.oldWhenScaled == "unresolved"
+else := ["unknown", "RETENTION_UNRESOLVED"] if f.newWhenScaled == "unresolved"
+else := ["unknown", "RETENTION_UNRESOLVED"] if f.ordinalsChanged
+else := ["pass", "RETENTION_STABLE"]
+
+pvc := ["unknown", "PVC_UPDATE_UNRESOLVED"] if f.admitted == false
+else := ["unknown", "PVC_UPDATE_UNRESOLVED"] if f.oldClass == "<unknown>"
+else := ["unknown", "PVC_UPDATE_UNRESOLVED"] if f.newClass == "<unknown>"
+else := ["unknown", "PVC_UPDATE_UNRESOLVED"] if {
+	f.oldClass == "<default>"
+	f.newClass != f.oldClass
+}
+else := ["unknown", "PVC_UPDATE_UNRESOLVED"] if {
+	f.newClass == "<default>"
+	f.oldClass != f.newClass
+}
+else := ["fail", "PVC_CLASS_IMMUTABLE"] if f.oldClass != f.newClass
+else := ["unknown", "PVC_REQUEST_REDUCED"] if f.sizeChange == "decrease"
+else := ["fail", "PVC_EXPANSION_DISABLED"] if {
+	f.sizeChange == "increase"
+	f.expansion == "disabled"
+}
+else := ["unknown", "PVC_EXPANSION_UNVERIFIED"] if f.sizeChange == "increase"
+else := ["pass", "PVC_UNCHANGED"] if f.sizeChange == "equal"
+else := ["unknown", "PVC_UPDATE_UNRESOLVED"]
+
 writer := ["unknown", "WRITER_UNRESOLVED"] if f.available == false
 else := ["pass", "WRITER_SERIALIZED"] if f.templateChanged == false
 else := ["pass", "WRITER_SERIALIZED"] if f.strategy == "Recreate"
+else := ["fail", "WRITER_SINGLE_POD"] if {
+	f.singlePod
+	f.surge
+	f.unavailable == false
+}
 else := ["fail", "WRITER_OVERLAP"] if {
 	f.exclusive
 	f.readinessProbe
@@ -81,7 +135,10 @@ else := ["fail", "WRITER_OVERLAP"] if {
 }
 else := ["unknown", "WRITER_UNRESOLVED"]
 
-outcome := writer if input.assertion == "storage.writer-overlap"
+outcome := stateful if input.assertion == "statefulset.update"
+else := retention if input.assertion == "storage.retention"
+else := pvc if input.assertion == "storage.pvc-update"
+else := writer if input.assertion == "storage.writer-overlap"
 else := same_node if input.assertion == "placement.same-node"
 else := service if input.assertion == "service.transition"
 else := dependency if input.assertion == "helm.dependency"

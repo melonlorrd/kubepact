@@ -548,6 +548,19 @@ func TestReasonCodeBelongsToOneOutcome(t *testing.T) {
 		ReasonWriterSerialized:          OutcomePass,
 		ReasonWriterOverlap:             OutcomeFail,
 		ReasonWriterUnresolved:          OutcomeUnknown,
+		ReasonStatefulSetStable:         OutcomePass,
+		ReasonStatefulSetImmutable:      OutcomeFail,
+		ReasonStatefulSetUnresolved:     OutcomeUnknown,
+		ReasonRetentionStable:           OutcomePass,
+		ReasonRetentionDelete:           OutcomeUnknown,
+		ReasonRetentionUnresolved:       OutcomeUnknown,
+		ReasonPVCUnchanged:              OutcomePass,
+		ReasonPVCClassImmutable:         OutcomeFail,
+		ReasonPVCExpansionDisabled:      OutcomeFail,
+		ReasonPVCExpansionUnverified:    OutcomeUnknown,
+		ReasonPVCRequestReduced:         OutcomeUnknown,
+		ReasonPVCUpdateUnresolved:       OutcomeUnknown,
+		ReasonWriterSinglePod:           OutcomeFail,
 	}
 	if len(want) != len(reasonNames) {
 		t.Fatalf("table lists %d codes, want %d", len(want), len(reasonNames))

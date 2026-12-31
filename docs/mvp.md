@@ -738,8 +738,8 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 55. Done. Add a bounded Markdown review summary with failure priority, counts, example subjects and the same guidance. Keep untrusted fields out of active markup and workflow commands.
 56. Done. Provide reusable [GitHub Actions and GitLab CI examples](ci.md) for pre-rendered upgrades. Keep the baseline and profile separate from candidate changes. Verify built examples, strict unknowns, tool errors and output safety. Do not grant write access, post comments or deploy workloads.
 
-57. Planned. Resolve StatefulSet update fields, mounted PVC requests and optional site evidence for StorageClass expansion. Compare Kubernetes quantities by value and keep opaque template data out of reports.
-58. Planned. Evaluate in-place StatefulSet changes, claim retention, PVC class and size changes, and single-Pod writer conflicts. Add healthy, broken and withheld-evidence cases, evidence validation and operator guidance. Bump the evaluator version.
+57. Done. Resolve StatefulSet update fields, mounted PVC requests and optional site evidence for StorageClass expansion. Compare Kubernetes quantities by value and keep opaque template data out of reports.
+58. Done. Evaluate in-place StatefulSet changes, claim retention, PVC class and size changes, and single-Pod writer conflicts. Add healthy, broken and withheld-evidence cases, evidence validation and operator guidance. Bump the evaluator version.
 59. Planned. Run built examples and reproduce the StatefulSet resize pattern in [Bitnami Kafka #21787](https://github.com/bitnami/charts/issues/21787). Exercise controls, admission rejections and PVC retention in a disposable offline guest. Record predictions before boot, verify deletion and document untested boundaries.
 
 ### Upgrade lab acceptance
@@ -774,7 +774,7 @@ The [repeat](testing/upgrade-trial.md) covers two adjacent stable pairs, podinfo
 
 ### Stateful upgrades
 
-Planned for `--upgrade` on ordinary resources. Assume a healthy baseline and in-place updates. Replacement, admission rewriting, CSI driver behavior, actual capacity, backups and the fate of backing storage are outside the prediction.
+Evaluator 0.8.0 adds [stateful checks](spec/checks.md#statefulset-updates) for `--upgrade` on ordinary resources. Assume a healthy baseline and in-place updates. Replacement, admission rewriting, CSI driver behavior, actual capacity, backups and the fate of backing storage are outside the prediction.
 
 - `statefulset.update` compares the selector, governing Service, Pod management policy and volume claim templates of the same apps/v1 StatefulSet. Fail on known immutable changes, including a template request increase. Missing selectors and unsupported differences remain unknown.
 - `storage.retention` warns on a switch to automatic claim deletion, removal under a delete policy or scale-down with automatic deletion. This predicts exposure to PVC deletion. A warning does not establish data loss.

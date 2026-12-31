@@ -134,10 +134,39 @@ A template revision can cause replacement without guaranteeing that every replic
 
 Only `nodeSelector` and `spec.os.name` are compared. Node pinning, affinity, topology spread constraints and custom schedulers leave coverage unknown. The check assumes the supplied labels and dependency declarations take effect unchanged. Taints, capacity, readiness and the behavior of the init binary are outside this check.
 
+### StatefulSet updates
+
+`statefulset.update` compares ordinary apps/v1 sets with the same namespace and name, anchored to the first baseline application container. The [update validator](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/apps/validation/validation.go) protects four fields.
+
+| Field | Compared evidence |
+|---|---|
+| `serviceName` | Governing Service name |
+| `podManagementPolicy` | Omission defaults to `OrderedReady` |
+| `selector` | Label map and ordered expressions |
+| `volumeClaimTemplates` | Number, order, names, labels, annotations, storage class, access modes, volume mode and storage requests |
+
+`STATEFULSET_IMMUTABLE` identifies the first known changed field. Changing a template request is forbidden even if the existing PVC can expand. `STATEFULSET_UNRESOLVED` covers missing selectors, unavailable requests and differences outside the supported template fields. Otherwise `STATEFULSET_STABLE` covers this comparison only. Values in annotations and labels stay out of the evidence.
+
+`storage.retention` checks a baseline set with claim templates. The [two retention policies](https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/#persistentvolumeclaim-retention) default to `Retain`. `RETENTION_DELETE` warns when a policy changes to `Delete`, when replicas fall under `whenScaled: Delete`, or when a set with `whenDeleted: Delete` disappears. `RETENTION_UNRESOLVED` covers unsupported policies and changed starting ordinals. `RETENTION_STABLE` means no new exposure was identified. A pre-existing delete policy can remain active. Controller reconciliation, owner references, actual deletion and PV reclamation are unverified.
+
+### PVC updates
+
+`storage.pvc-update` compares ordinary core PVCs rendered in both revisions and mounted by an ordinary container on either side. The first consumer in lexical order anchors one result per namespace and claim. The profile must include `volumes` in `admissionUnchanged`. The check assumes the healthy claim is bound and compares positive [Kubernetes quantities](https://kubernetes.io/docs/reference/kubernetes-api/common-definitions/quantity/) by value. Input is limited to 64 characters and two exponent digits.
+
+| Result | Meaning |
+|---|---|
+| `PVC_CLASS_IMMUTABLE` | Two explicit classes differ, including an explicit empty class. |
+| `PVC_EXPANSION_DISABLED` | The request increases and the [profile](inputs.md#target-profile) records disabled expansion for this class. |
+| `PVC_EXPANSION_UNVERIFIED` | A larger request still needs [driver and capacity verification](https://kubernetes.io/docs/concepts/storage/persistent-volumes/#expanding-persistent-volumes-claims). |
+| `PVC_REQUEST_REDUCED` | A smaller request may be recovery from a failed expansion. The bound capacity is unknown. |
+| `PVC_UPDATE_UNRESOLVED` | A class may be defaulted differently, an old class annotation is present, or request or admission evidence is missing. |
+| `PVC_UNCHANGED` | The rendered class and request are unchanged. |
+
 ### Overlapping writers
 
 `storage.writer-overlap` compares ordinary apps/v1 Deployments by namespace and name. It reports once per PVC mounted writable in a regular container on both sides, keyed to the first candidate writer in lexical order. Either an entry in `exclusiveClaims` or a rendered claim with a single [access mode](https://kubernetes.io/docs/concepts/storage/persistent-volumes/#access-modes) of `ReadWriteOnce` or `ReadWriteOncePod` brings a claim into scope. Read-only sources and read-only mounts are excluded.
 
+- `WRITER_SINGLE_POD` requires `ReadWriteOncePod` in both renders, positive surge, zero permitted unavailability and a changed template. The original healthy Pod holds the claim until its replacement becomes ready. This assumes CSI enforcement of single-Pod use. `ReadWriteOnce` permits multiple Pods on the same node and cannot establish this conflict.
 - `WRITER_OVERLAP` requires an explicit lock declaration, a changed Pod template, positive surge, zero permitted unavailability and a readiness probe on every candidate writer. The application owner must confirm each probe requires the lock. Given a healthy original replica, the replacement must become ready while the original still holds the lock. Review a `Recreate` strategy and its downtime.
 - `WRITER_SERIALIZED` covers an unchanged Pod template or a [Recreate upgrade](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#recreate-deployment).
 - `WRITER_UNRESOLVED` covers missing volume admission evidence, paused or non-singleton Deployments, unsupported strategies and uncertain lock or termination ordering. Without a [readiness probe](https://kubernetes.io/docs/concepts/workloads/pods/probes/), a running container can appear ready before it takes the lock. Allowing unavailability or disabling surge cannot establish when a terminating process releases its lock.
