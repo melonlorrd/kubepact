@@ -193,6 +193,16 @@ Neither test starts a VM or creates a cluster. Only a real run demonstrates runt
 - The same-node cases start with a reachable helper behind a Service with `internalTrafficPolicy: Local`. The observer waits for the new helper DaemonSet generation to settle before replacing the consumer. It compares ready provider counts with the new init container state and HTTP outcome. The synthetic init script models a local wait. It does not execute an OpenStack image.
 - The writer cases mount a local-path claim. Both generations need an exclusive nonblocking file lock before continuing. The observer checks the original holder, the replacement lock attempt and the original Pod's readiness or removal. Each case supplies an explicit application lock declaration for its claim. The probed cases check a file in the container's own filesystem written only after acquiring the lock. The unprobed control accepts either a verified acquisition after removal or observed contention with a ready original. Its score remains `unresolved` in both cases. Inconclusive observations and contradictions in the probed cases fail the gate.
 
+### Stateful cases
+
+The [eight cases](../../lab/upgrade/plan) use preloaded BusyBox and local-path storage. The [observer](../../lab/observe/stateful.go) requires a healthy baseline and a bound 32 MiB claim in each namespace.
+
+- Compare an equivalent request and a new container command against a larger template request and removal of the governing Service. Verify the command and original PVC identity in the control. Require an immutable-field error identifying the changed StatefulSet field for each rejection.
+- Scale from one replica to zero under default retention and with `whenScaled: Delete`. Confirm the Pod is gone. Check for an absent PVC or the same bound claim with no pending deletion after the observation interval.
+- Check that the local-path class does not permit expansion. Submit an equivalent request, an increase and a class change against separate bound PVCs. Verify identity and original request after each attempt. Count only a matching rejection for the changed cases.
+
+These cases test the Kubernetes behavior behind the chart examples with synthetic Pods. They do not run Kafka or Logstash, test a CSI driver, or inspect reclaimed disk contents.
+
 ### Unprobed writer discrepancy
 
 The [first 18-case run](../../lab/results/20261230T162136Z-upgrade/summary.json) failed its gate. Evaluator 0.6.0 predicted a rolling lock conflict. The [observer](../../lab/results/20261230T162136Z-upgrade/observations.json) found that the replacement acquired the lock and the original Pod was gone. The observation did not establish the order of readiness and lock acquisition. The synthetic writer had no readiness probe. Kubernetes can [report a running container ready](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/prober/prober_manager.go) before the application acquires its lock.
