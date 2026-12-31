@@ -57,7 +57,7 @@ The baseline is chart `0.24.1` with `runAsNonRoot: true` in every case. Outcomes
 | One required Linux pool, amd64 or arm64 | Multiple pools and scheduling |
 | Image indexes, manifests and the user and volume declarations in image configs | Layers and passwd files |
 | Kubelet 1.37 with containerd for `kubelet.nonroot` | Other kubelet versions and runtimes |
-| Terminal and JSON reports | Exceptions, contracts and external packs |
+| Terminal and JSON reports, planned Markdown review summaries and advisory CI examples | Exceptions, contracts and external packs |
 | Claims mounted by regular containers, for `storage.continuity` | Other volume types and the content of volumes |
 | Embedded Rego v2 rules | Additional policy engines |
 
@@ -722,6 +722,10 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 51. Done. Run the built checker on the pinned pairs and review [concrete findings](testing/use-cases.md#survey-results) against the rendered changes.
 52. Done. Replay additional public upgrade problems with controls. Document the operator decision, the evidence and the limits of each example.
 53. Done. Test the rendered selector changes, Loki claim identities, Tractus-X configuration and Tempo rollout orders in an [isolated upgrade guest](testing/lab.md#chart-cases). Use synthetic workloads and retain the predictions before boot. Limit conclusions to the fields exercised.
+
+54. Planned. Explain impact and mitigation for failures and unknowns in terminal reports. Preserve reason codes, evidence, JSON, verdicts and enforcement.
+55. Planned. Add a bounded Markdown review summary with failure priority, counts, example subjects and the same guidance. Keep untrusted fields out of active markup and workflow commands.
+56. Planned. Provide reusable advisory GitHub Actions and GitLab CI examples for pre-rendered upgrades. Keep the baseline and profile separate from candidate changes. Verify built examples, strict unknowns, tool errors and output safety. Do not grant write access, post comments or deploy workloads.
 
 ### Upgrade lab acceptance
 
