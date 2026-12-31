@@ -721,7 +721,7 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 50. Done. Select and pin [100 major chart upgrades](testing/use-cases.md) before evaluating them. Keep unavailable and unrenderable pairs in the results.
 51. Done. Run the built checker on the pinned pairs and review [concrete findings](testing/use-cases.md#survey-results) against the rendered changes.
 52. Done. Replay additional public upgrade problems with controls. Document the operator decision, the evidence and the limits of each example.
-53. Planned. Test the rendered selector changes, Loki claim identities, Tractus-X configuration and Tempo rollout orders in an [isolated upgrade guest](testing/lab.md#guest-safeguards). Use synthetic workloads and retain the predictions before boot. Limit conclusions to the fields exercised.
+53. Done. Test the rendered selector changes, Loki claim identities, Tractus-X configuration and Tempo rollout orders in an [isolated upgrade guest](testing/lab.md#chart-cases). Use synthetic workloads and retain the predictions before boot. Limit conclusions to the fields exercised.
 
 ### Upgrade lab acceptance
 
@@ -752,6 +752,10 @@ The optional profile fields `nodeLabelSets` and `exclusiveClaims` supply placeme
 [Check details](spec/checks.md#rendered-upgrades) define matching and scope. A plain baseline can use `--baseline-images` independently of `--upgrade`. With `--upgrade`, a bundled baseline also enables rollback checks. Shared plain-file evidence alone cannot establish tag history.
 
 The [repeat](testing/upgrade-trial.md) covers two adjacent stable pairs, podinfo and metrics-server, the OpenLDAP regression and the two published positive controls. A broader replay adds eight adjacent releases from the published chart lists. The 33-pair image gate and the original usefulness gate retain their historical results.
+
+## Demonstrated usefulness
+
+The [operational study](testing/use-cases.md) covers four additional public reports and 100 pinned major upgrades. Of the 80 pairs with verdicts, four had concrete failures and four more had mixed-version routing warnings. The [ARM64 observations](testing/use-cases.md#lab-observations) confirm specific decisions about Deployment replacement, claim reuse, configuration refresh and Service rollout order. The evidence supports advisory review of these transitions. The separate coverage criterion below remains unmet.
 
 ## Exit criteria
 

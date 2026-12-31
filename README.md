@@ -32,6 +32,18 @@ Both versions resolve their own Service target. The old Pods lack the new port n
 
 If image collection is incomplete, pass the partial directory to `kubepact check --images`. The [offline report](testdata/collection/report.json) distinguishes a missing manifest response from an access denial and lists the affected containers. The checker makes no registry requests.
 
+## Operational use cases
+
+In a [survey of 100 major chart upgrades](docs/testing/use-cases.md#survey-results), 80 pairs produced verdicts. Four pairs had concrete failures and four more had routing warnings. The [lab observations](docs/testing/use-cases.md#lab-observations) show how an operator can use those findings.
+
+| Decision | Example |
+|---|---|
+| Check whether an in-place update is possible | Jiralert 0.2.0 → 1.0.0 changed an immutable selector for release `app`. The same chart versions kept it stable for release `jiralert`. |
+| Plan a storage migration | Loki kept the mount path and changed the StatefulSet names. In the lab, replacement Pods used new claims while both original claims stayed bound. |
+| Choose a rollout order | A Tempo listener moved from 3100 to 3200. Updating Pods first broke the lab HTTP probe. Staging a named Service target kept the probe working. |
+
+`sh lab/use-cases.sh cases` builds KubePact and replays these examples and [four public reports](docs/testing/use-cases.md#operator-reports). It downloads pinned chart archives and uses local Helm rendering. No cluster is required.
+
 ## Documentation
 
 - [Check a Helm upgrade](docs/guide.md): step by step

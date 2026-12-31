@@ -26,6 +26,7 @@ These pages cover the full v1alpha1 design, including features outside the MVP.
 | Page | Contents |
 |---|---|
 | [Lab](testing/lab.md) | VM environment, procedures, recorded runs and expected observations |
+| [Operational use cases](testing/use-cases.md) | Public reports, 100 major chart upgrades, operator decisions and controlled ARM64 observations |
 | [Validation](testing/validation.md) | Test matrix, support claims and release criteria |
 | [Performance](testing/performance.md) | Resource limits, benchmarks and budgets |
 

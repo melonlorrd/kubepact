@@ -219,3 +219,14 @@ The [earlier 14-case run](../../lab/results/20261230T104011Z-upgrade/summary.jso
 The selector case uses the two labels and Deployment name from OpenLDAP. The storage cases use a marker program and local-path storage. The full OpenLDAP, OpenStack and InferCost applications, multi-node scheduling, database behavior, external registries, AMD64 runtime and other clusters remain untested in this suite.
 
 `sh lab/upgrade_test.sh` exercises scoring with successful, incomplete, duplicate, inconclusive and contradictory synthetic observations. It does not boot a VM.
+
+## Chart cases
+
+`sh lab/use-cases.sh lab NEW_DIRECTORY` runs the [chart cases](use-cases.md#lab-observations) in a fresh offline upgrade guest. The same [environment](#environment) and [guest safeguards](#guest-safeguards) apply. The directory must be new.
+
+1. Build KubePact, render digest-verified archives on the host and save the selected predictions. Generate [synthetic resources](../../lab/cases/resources.jq) from reviewed fields. Only these resources and the guest observer enter the VM.
+2. Freeze hashes of the checker, predictions, locks, profile, harness and generated inputs before boot. Verify the node against the profile and enforce offline isolation.
+3. Check each Deployment update and control. Compare the ConfigMap value with the Pod environment. Check marker visibility after restarts and both StatefulSet transitions. Probe the Tempo Service and backend separately after each step in three orders.
+4. Verify isolation, remove the guest, compare hashes and compare the observations with the [expected record](../../lab/cases/expected). The output includes `predictions.tsv`, `predictions.sha256`, `node.json` and `observations`.
+
+A preparation or observation error prevents confirmation. The synthetic inputs cover only selected fields. Changes to the pinned releases require a fresh comparison of these fields against the renders.
