@@ -34,3 +34,7 @@ Record the following before starting the disposable ARM64 guest. Use preloaded B
 - The API rejects all five same-name Deployment selector changes. The objects are OpenSearch Dashboards, Argo Rollouts, Jiralert and the two Deployments in Metricbeat. A Pod template change preserving each old selector is accepted.
 - The Loki 0.4.0 to 1.0.0 transition leaves both original claims unused. With `nameOverride=loki-simple-scalable` and the read and write replica counts held at one, both original markers remain visible. A name override alone leaves ordinal coverage unknown.
 - The Tractus-X timeout change without Pod replacement raises a stale configuration warning. A replacement with a new template annotation should receive 31.
+
+### Tempo rollout order
+
+Before the routing run, the LGTM Distributed 2.1.0 to 3.0.0 comparison reported six `SERVICE_TRANSITION_GAP` warnings. For `app-tempo-querier`, expect both steady states to work. Expect the old numeric Service target 3100 to miss a new listener on 3200 and the new named target `http-metrics` to reach an old listener on 3100. Changing the old Service target to the shared name before moving the listener should keep requests working. Use the Service port of each step when probing. This does not test clients that still call the old Service port.
