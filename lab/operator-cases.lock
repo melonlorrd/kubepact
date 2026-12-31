@@ -6,3 +6,4 @@ kubeshark 53.5.0 sha256:439fbec318f4e7a64e9577575059ff49d2982906473e1db166c479c7
 opensearch-dashboards 2.27.0 sha256:9c13df975b0143c48df898d18d4652b0dbf4b4ff0489d293bb1e2a1593c99fa0 https://github.com/opensearch-project/helm-charts/releases/download/opensearch-dashboards-2.27.0/opensearch-dashboards-2.27.0.tgz
 opensearch-dashboards 2.27.1 sha256:8785f253e00d354a6cd651fa5179ac52b1e896769ae01592fe9e00c9f6c0ad0c https://github.com/opensearch-project/helm-charts/releases/download/opensearch-dashboards-2.27.1/opensearch-dashboards-2.27.1.tgz
 tractusx-issuerservice v0.5.0-rc1 sha256:b010305c4559de5a346e572419359478ad16f2e84a9d037139b8e4812be5765b https://github.com/eclipse-tractusx/tractusx-identityhub/releases/download/tractusx-issuerservice-v0.5.0-rc1/tractusx-issuerservice-v0.5.0-rc1.tgz
+kafka 26.4.4 sha256:6963f9444a007d6b1c4bb24a309b4982aff06a0c475df10caa3b36b9ee30a4f9 https://charts.bitnami.com/bitnami/kafka-26.4.4.tgz

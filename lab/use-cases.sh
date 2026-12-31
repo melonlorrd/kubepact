@@ -225,6 +225,18 @@ cases() {
     done
   done
   tempo_ports
+
+  subject=apps/StatefulSet/kafka-controller/app/kafka
+  set -- --show-only templates/controller-eligible/statefulset.yaml \
+    --set sasl.existingSecret=external-auth,kraft.existingClusterIdSecret=external-id
+  case_member old kafka kafka 26.4.4 "$@" --set controller.persistence.size=8Gi
+  case_member new kafka kafka 26.4.4 "$@" --set controller.persistence.size=16Gi
+  expect_result "$subject" spec fail STATEFULSET_IMMUTABLE resize
+  jq -e 'any(.facts[]; (.id | endswith("#statefulset.update[spec].changedField")) and
+    .value=="spec.volumeClaimTemplates[0].spec.resources.requests.storage")' "$report" >/dev/null ||
+    die "unexpected Kafka template change"
+  case_member new kafka kafka 26.4.4 "$@" --set controller.persistence.size=8192Mi
+  expect_result "$subject" spec pass STATEFULSET_STABLE equivalent
 }
 
 case "$1" in
