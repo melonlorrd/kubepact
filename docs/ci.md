@@ -74,4 +74,6 @@ The examples read the helper, profile and baseline from the review base. The pro
 
 ## Verification
 
-`go test ./examples/ci` runs both YAML shell steps in temporary Git repositories. The tests cover a healthy comparison with image evidence, mixed-version routing, an immutable selector, invalid YAML, a symlink and an absent file. The proposed revision also changes the profile, baseline, build inputs and helper. The tests verify that those replacements do not control the review. They do not start hosted runners.
+`go test ./examples/ci` runs both YAML shell steps in temporary Git repositories. The tests cover a healthy comparison with image evidence, mixed-version routing, an immutable selector, invalid YAML, a symlink and an absent file. The proposed revision also changes the profile, baseline, build inputs and helper. The tests verify that those replacements do not control the review.
+
+On 2026-12-31 all 12 cases passed on macOS and in a disposable ARM64 Linux VM created with [vfkit-nix](https://github.com/melonlorrd/vfkit-nix). The Linux run used the pinned GitLab image filesystem, Go 1.27.5 and a local module cache with outbound traffic blocked. The test ran both scripts under `sh`. Hosted runners, event delivery and summary rendering remain untested.
