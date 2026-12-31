@@ -742,6 +742,10 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 58. Done. Evaluate in-place StatefulSet changes, claim retention, PVC class and size changes, and single-Pod writer conflicts. Add healthy, broken and withheld-evidence cases, evidence validation and operator guidance. Bump the evaluator version.
 59. Done. Run built examples and reproduce the StatefulSet resize pattern in [Bitnami Kafka #21787](https://github.com/bitnami/charts/issues/21787). Exercise controls, admission rejections and PVC retention in a disposable offline guest. Record predictions before boot, verify deletion and document untested boundaries.
 
+60. Planned. Resolve rollback evidence from both releases and optional digest-specific format declarations in the target profile. Preserve the existing image snapshot and collection contracts.
+61. Planned. Check Helm claim removal, pre-rollback Job dependencies, irreversible configuration and data format compatibility. Exercise controls, failures and missing evidence with the built CLI. Verify redaction, projection, isolation and enforcement.
+62. Planned. Record predictions before an isolated Helm install, upgrade and rollback. Compare exit status, PVC identity, data markers, hook outcomes and configuration. Distinguish successful rollback from application recovery. Preserve the observations and verify deletion.
+
 ### Upgrade lab acceptance
 
 - Use a fresh, egress-blocked single-node guest for the synthetic upgrade suite. Record the predictions, inputs, checker and harness hashes before boot. Verify those hashes after confirmed deletion.
@@ -780,6 +784,16 @@ Evaluator 0.8.0 adds [stateful checks](spec/checks.md#statefulset-updates) for `
 - `storage.retention` warns on a switch to automatic claim deletion, removal under a delete policy or scale-down with automatic deletion. This predicts exposure to PVC deletion. A warning does not establish data loss.
 - `storage.pvc-update` compares ordinary PVCs present in both releases with a rendered container mount. Explicit class changes and request growth on a class declared non-expandable fail. An optional profile map `storageClassExpansion` records named StorageClass settings. Reduced requests, defaulting ambiguity and unverified expansion remain unknown.
 - `storage.writer-overlap` additionally detects a required surge when both manifests specify ReadWriteOncePod. ReadWriteOnce alone cannot establish a multi-node attachment conflict.
+
+### Rollback safety
+
+Planned for `--upgrade`. The baseline is the rollback target. Assume ordinary in-place Helm updates and enabled hooks. The checks evaluate specific prerequisites. They cannot certify recovery.
+
+- `storage.rollback` identifies ordinary mounted PVCs Helm would prune on upgrade or rollback. A removed baseline claim fails the identity requirement. New claims exposed to deletion on rollback raise a warning. Respect the exact `helm.sh/resource-policy: keep` annotation. Missing volume admission evidence stays unknown.
+- `helm.rollback` checks required ConfigMap and Secret references of baseline pre-rollback Jobs against resources present after upgrade and the target's hook order. Target resources restored too late fail. External dependencies remain unknown.
+- `config.rollback` checks whether a newly immutable ConfigMap or Secret prevents restoring its earlier configuration. Compare only key names for Secrets. Do not retain any Secret content.
+- `data.rollback` compares the candidate writer format on an unchanged PVC mount to the formats the previous application reads. Use explicit site evidence tied to exact image digests, subject and path. Missing evidence for a configured mount stays unknown. Never infer migrations from names, SQL, command lines or version numbers.
+- `image.rollback` retains its digest comparison. Surface the exact stage of a failed current collection attempt in the advisory review. Anonymous lookup failures remain unknown.
 
 ## Demonstrated usefulness
 
