@@ -6,6 +6,8 @@ FAIL   kubelet.nonroot   dex/Deployment/dex/app/dex
                       image user 1001:1001
        Candidate      ghcr.io/dexidp/dex:v2.45.1
                       image user dex:dex
+       Impact         The kubelet cannot verify a named image user under runAsNonRoot.
+       Action         Verify the application's numeric UID and permissions, then set runAsUser.
 
 Checks
   kubelet.nonroot      1 container, fail 1

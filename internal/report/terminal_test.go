@@ -250,6 +250,7 @@ func TestPlatformStates(t *testing.T) {
 		if tt.want != "" {
 			want += "                      " + tt.want + "\n"
 		}
+		want += expectedAdvice(model.ReasonPlatformAmbiguous)
 		if out := render(t, r, res, nil); !strings.Contains(out, want+"\n") {
 			t.Errorf("%s: missing %q in\n%s", tt.name, want, out)
 		}
@@ -423,7 +424,7 @@ func TestMissingIndexBlocksAreOmitted(t *testing.T) {
 	}
 	out := renderIndexCases(t, true, withBaseline)
 	assertOmitted(t, out, withBaseline)
-	if !strings.Contains(out, "\n\nMissing evidence\n  oci.platform   6 results unknown, no image index\n\nAssumptions") {
+	if !strings.Contains(out, "\n\nMissing evidence\n  oci.platform   6 results unknown, no image index\n"+expectedAdvice(model.ReasonIndexMissing)+"\nAssumptions") {
 		t.Errorf("section:\n%s", out)
 	}
 
@@ -436,7 +437,7 @@ func TestMissingIndexBlocksAreOmitted(t *testing.T) {
 	}
 	out = renderIndexCases(t, false, withoutBaseline)
 	assertOmitted(t, out, withoutBaseline)
-	if !strings.Contains(out, "\n\nMissing evidence\n  oci.platform   2 results unknown, no image index\n\nAssumptions") {
+	if !strings.Contains(out, "\n\nMissing evidence\n  oci.platform   2 results unknown, no image index\n"+expectedAdvice(model.ReasonIndexMissing)+"\nAssumptions") {
 		t.Errorf("section:\n%s", out)
 	}
 }

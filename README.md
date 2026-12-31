@@ -27,6 +27,8 @@ FAIL   storage.continuity   apps/Deployment/app-nexus3/app/nexus3
        Baseline       claim app-nexus3-data
                       folder /
        Candidate      claim not mounted
+       Impact         Replacement Pods may start without access to the previous data.
+       Action         Keep the original claim mounted or verify a migration before rollout.
 ```
 
 The new Pod uses `data-app-nexus3-0`. Before rolling out, preserve the old claim or plan a data migration. The finding identifies a lost mount. Whether the old claim is deleted depends on the deployment. The [lab run](docs/testing/lab.md#storage-protocol) used a substitute ARM64 baseline image and local-path storage.

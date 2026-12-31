@@ -164,6 +164,8 @@ FAIL   storage.continuity   apps/StatefulSet/myapp-mail/app/mail
                       folder /
        Candidate      apps/StatefulSet/myapp-mail/app/mail
                       /var/spool/postfix, folder /spool
+       Impact         The claim is mounted but the previous folder may be inaccessible.
+       Action         Preserve the original folder or verify a migration to the new subpath.
 ```
 
 The old version keeps its mail queue in the top folder of the volume, and the new version reads the folder `/spool`. After the upgrade the new version starts with an empty queue. The old files remain on the volume.

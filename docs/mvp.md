@@ -108,11 +108,13 @@ Strict mode never returns 0 for a plain file without image evidence, because req
 
 ### Missing indexes in the terminal report
 
-Without image evidence, `oci.platform` is unknown for almost every container. One line replaces the blocks that would state only the missing index. For `nexus3` it replaces 7 of 15 blocks:
+Without image evidence, `oci.platform` is unknown for almost every container. One summary replaces the blocks that would state only the missing index. For `nexus3` it replaces 7 of 15 blocks:
 
 ```text
 Missing evidence
   oci.platform   5 results unknown, no image index
+       Impact         Platform support is unknown without the image index.
+       Action         Supply the index for the exact image reference and target platform.
 ```
 
 - An `oci.platform` block is omitted when its result is unknown with `INDEX_MISSING` or `INDEX_UNSUPPORTED` in every release that contains the container.
@@ -347,6 +349,8 @@ FAIL   storage.continuity   apps/StatefulSet/app-mail/app/mail
                       folder /
        Candidate      apps/StatefulSet/app-mail/app/mail
                       /var/spool/postfix, folder /spool
+       Impact         The claim is mounted but the previous folder may be inaccessible.
+       Action         Preserve the original folder or verify a migration to the new subpath.
 ```
 
 A block appears for each failed or unknown result. Passes and inapplicable results appear only in the counts. The second line shows only the outcome and the reason code. `Path` is the requirement of the key.
@@ -401,6 +405,8 @@ FAIL   kubelet.nonroot   dex/Deployment/dex/app/dex
                       image user 1001:1001
        Candidate      ghcr.io/dexidp/dex:v2.45.1
                       image user dex:dex
+       Impact         The kubelet cannot verify a named image user under runAsNonRoot.
+       Action         Verify the application's numeric UID and permissions, then set runAsUser.
 ```
 
 The `oci.platform` block has the same layout, with the pool platform, such as `linux/arm64`, after `Required` and the index platforms, such as `linux/amd64, linux/arm64`, under each image.
@@ -408,6 +414,7 @@ The `oci.platform` block has the same layout, with the pool platform, such as `l
 An effective `runAsUser` replaces the image user line, such as `runAsUser 1001`. When the check does not apply, the line shows `runAsNonRoot false` or `runAsNonRoot not set`.
 
 - One block appears for each failed, unknown or changed result, except for [missing indexes](#missing-indexes-in-the-terminal-report) and repeated `CONFIG_UNRESOLVED` results for the same namespaced ConfigMap. The latter share one block with counts and up to three example consumers. Unchanged passes and exclusions appear only in the counts.
+- A failure or warning ends with `Impact` and `Action`. Grouped warnings share one explanation. Guidance is fixed text selected by reason code. It leaves facts, verdicts, JSON and enforcement unchanged.
 - The label is `FAIL`, `WARN` for unknown, `PASS`, `SKIP` for inapplicable or `GONE` for a container absent from the candidate.
 - Without a baseline, the second line shows only the current outcome and the `Baseline` entry is omitted.
 - After the blocks, the report lists the [checks](#checks-in-the-terminal-report), the missing evidence, any [image collection diagnostics](spec/reporting.md#image-collection-diagnostics), the unassessed images, the assumptions, the compared releases with the profile, the counts and the exit code.
@@ -723,7 +730,7 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 52. Done. Replay additional public upgrade problems with controls. Document the operator decision, the evidence and the limits of each example.
 53. Done. Test the rendered selector changes, Loki claim identities, Tractus-X configuration and Tempo rollout orders in an [isolated upgrade guest](testing/lab.md#chart-cases). Use synthetic workloads and retain the predictions before boot. Limit conclusions to the fields exercised.
 
-54. Planned. Explain impact and mitigation for failures and unknowns in terminal reports. Preserve reason codes, evidence, JSON, verdicts and enforcement.
+54. Done. Explain impact and mitigation for failures and unknowns in terminal reports. Preserve reason codes, evidence, JSON, verdicts and enforcement.
 55. Planned. Add a bounded Markdown review summary with failure priority, counts, example subjects and the same guidance. Keep untrusted fields out of active markup and workflow commands.
 56. Planned. Provide reusable advisory GitHub Actions and GitLab CI examples for pre-rendered upgrades. Keep the baseline and profile separate from candidate changes. Verify built examples, strict unknowns, tool errors and output safety. Do not grant write access, post comments or deploy workloads.
 

@@ -12,6 +12,8 @@ FAIL   storage.continuity   apps/StatefulSet/app-mariadb/app/mariadb
        Baseline       claim data-app-mariadb-0
                       folder /
        Candidate      claim not mounted
+       Impact         Replacement Pods may start without access to the previous data.
+       Action         Keep the original claim mounted or verify a migration before rollout.
 
 GONE   kubelet.nonroot   apps/StatefulSet/app-mariadb/app/mariadb
        pass → absent  pool=general   NONROOT_UID
@@ -36,6 +38,8 @@ Checks
 
 Missing evidence
   oci.platform   1 result unknown, no image index
+       Impact         Platform support is unknown without the image index.
+       Action         Supply the index for the exact image reference and target platform.
 
 Assumptions
   admissionUnchanged:image

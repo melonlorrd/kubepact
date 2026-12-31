@@ -6,6 +6,8 @@ WARN   kubelet.nonroot   dex/Deployment/dex/app/dex
                       image user 1001:1001
        Candidate      ghcr.io/dexidp/dex:v2.45.1
                       image user missing
+       Impact         The image user cannot be verified for non-root startup.
+       Action         Supply the platform manifest and config for this image.
 
 Checks
   kubelet.nonroot      1 container, unknown 1

@@ -234,8 +234,9 @@ func TestNonrootBlock(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := renderNonroot(t, &base, &tc.cand); got != tc.want {
-				t.Errorf("got\n%s\nwant\n%s", got, tc.want)
+			want := tc.want + expectedAdvice(tc.cand.reason)
+			if got := renderNonroot(t, &base, &tc.cand); got != want {
+				t.Errorf("got\n%s\nwant\n%s", got, want)
 			}
 		})
 	}
@@ -253,7 +254,7 @@ func TestNonrootBlockWithoutBaseline(t *testing.T) {
 	r := build(t, inputs(false), res, nil, results, false)
 	out := render(t, r, res, nil)
 	want := "FAIL   kubelet.nonroot   " + nonrootSubject + "\n       fail           pool=general   IMAGE_USER_NAMED\n\n" +
-		"       Required       non-root user\n       Candidate      r.io/a:2\n                      image user dex:dex\n\nChecks"
+		"       Required       non-root user\n       Candidate      r.io/a:2\n                      image user dex:dex\n" + expectedAdvice(cand.reason) + "\nChecks"
 	if !strings.HasPrefix(out, want) {
 		t.Errorf("got\n%s\nwant prefix\n%s", out, want)
 	}

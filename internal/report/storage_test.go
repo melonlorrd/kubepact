@@ -167,8 +167,9 @@ func TestStorageBlocks(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := renderStorage(t, tc.sc); got != tc.want {
-				t.Errorf("got\n%s\nwant\n%s", got, tc.want)
+			want := tc.want + "\n" + strings.TrimSuffix(expectedAdvice(tc.sc.reason), "\n")
+			if got := renderStorage(t, tc.sc); got != want {
+				t.Errorf("got\n%s\nwant\n%s", got, want)
 			}
 		})
 	}

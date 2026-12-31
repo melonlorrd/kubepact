@@ -5,6 +5,8 @@ FAIL   storage.continuity   apps/Deployment/app-nexus3/app/nexus3
        Baseline       claim app-nexus3-data
                       folder /
        Candidate      claim not mounted
+       Impact         Replacement Pods may start without access to the previous data.
+       Action         Keep the original claim mounted or verify a migration before rollout.
 
 GONE   kubelet.nonroot   apps/Deployment/app-nexus3/app/nexus3
        inapplicable → absent pool=general   NONROOT_NOT_REQUIRED
@@ -66,6 +68,8 @@ Checks
 
 Missing evidence
   oci.platform   5 results unknown, no image index
+       Impact         Platform support is unknown without the image index.
+       Action         Supply the index for the exact image reference and target platform.
 
 Assumptions
   admissionUnchanged:image

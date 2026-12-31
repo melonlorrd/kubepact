@@ -73,19 +73,29 @@ func Terminal(w io.Writer, r model.Report, res resolve.Resolution, baseline []mo
 		}
 	}
 	for _, key := range keys {
+		var block string
 		if resource := v.unresolvedConfig(key); resource != "" {
 			if group := groups[resource]; len(group) > 1 {
-				if key == group[0] {
-					sections = append(sections, configSummary(resource, group))
+				if key != group[0] {
+					continue
 				}
-				continue
+				block = configSummary(resource, group)
 			}
 		}
-		if !v.onlyNoIndex(key) {
-			sections = append(sections, v.block(key))
-		} else if _, ok := v.candidate[key]; ok {
-			omitted++
+		if v.onlyNoIndex(key) {
+			if _, ok := v.candidate[key]; ok {
+				omitted++
+			}
+			continue
 		}
+		if block == "" {
+			block = v.block(key)
+		}
+		x := v.candidate[key]
+		if x.Verdict == model.VerdictFail || x.Verdict == model.VerdictUnknown {
+			block = withAdvice(block, guidance[x.ReasonCode])
+		}
+		sections = append(sections, block)
 	}
 	sections = append(sections, v.checks())
 	if omitted > 0 {
@@ -103,6 +113,13 @@ func Terminal(w io.Writer, r model.Report, res resolve.Resolution, baseline []mo
 	}
 	_, err := io.WriteString(w, strings.Join(lines, "\n"))
 	return err
+}
+
+func withAdvice(block string, a advice) string {
+	if a.impact == "" {
+		return block
+	}
+	return block + "\n" + indent + row("Impact", a.impact) + "\n" + indent + row("Action", a.action)
 }
 
 func (v view) unresolvedConfig(key model.Key) string {
@@ -226,7 +243,8 @@ func missingEvidence(n int) string {
 	if n == 1 {
 		noun = "result"
 	}
-	return fmt.Sprintf("Missing evidence\n  %s   %d %s unknown, no image index", resolve.Assertion, n, noun)
+	block := fmt.Sprintf("Missing evidence\n  %s   %d %s unknown, no image index", resolve.Assertion, n, noun)
+	return withAdvice(block, guidance[model.ReasonIndexMissing])
 }
 
 func outcomeOf(m map[model.Key]model.Result, key model.Key) model.Outcome {

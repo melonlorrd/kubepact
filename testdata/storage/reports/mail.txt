@@ -6,6 +6,8 @@ FAIL   storage.continuity   apps/StatefulSet/app-mail/app/mail
                       folder /
        Candidate      apps/StatefulSet/app-mail/app/mail
                       /var/spool/postfix, folder /spool
+       Impact         The claim is mounted but the previous folder may be inaccessible.
+       Action         Preserve the original folder or verify a migration to the new subpath.
 
 Checks
   kubelet.nonroot      1 container, inapplicable 1
@@ -14,6 +16,8 @@ Checks
 
 Missing evidence
   oci.platform   1 result unknown, no image index
+       Impact         Platform support is unknown without the image index.
+       Action         Supply the index for the exact image reference and target platform.
 
 Assumptions
   admissionUnchanged:image
