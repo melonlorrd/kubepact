@@ -718,7 +718,7 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 48. Done. Surface collection diagnostics in both report formats, preserving prior snapshots and isolation between historical and current evidence.
 49. Done. Verify both commands with synthetic registry responses, a [public partial collection](testing/upgrade-trial.md#partial-image-collection), built examples and offline replay. Check redaction, determinism, legacy inputs and unchanged enforcement.
 
-50. Planned. Select and pin [100 major chart upgrades](testing/use-cases.md) before evaluating them. Keep unavailable and unrenderable pairs in the results.
+50. Done. Select and pin [100 major chart upgrades](testing/use-cases.md) before evaluating them. Keep unavailable and unrenderable pairs in the results.
 51. Planned. Run the built checker on the pinned pairs and review concrete findings against the rendered changes.
 52. Planned. Replay additional public upgrade problems with controls. Document the operator decision, the evidence and the limits of each example.
 
