@@ -1,0 +1,82 @@
+{{- $claim := hasPrefix "claim-" .Values.mode }}
+{{- $format := hasPrefix "format-" .Values.mode }}
+{{- $hook := hasPrefix "hook-" .Values.mode }}
+{{- $config := hasPrefix "config-" .Values.mode }}
+{{- $mounted := or $format (and $claim (not .Values.changed)) }}
+{{ if $mounted }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: database
+  {{- if eq .Values.mode "claim-keep" }}
+  annotations: {helm.sh/resource-policy: keep}
+  {{- end }}
+spec:
+  storageClassName: local-path
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 32Mi}}
+---
+{{ end }}
+{{ if or $config $hook }}
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: settings}
+immutable: {{ and .Values.changed (eq .Values.mode "config-locked") }}
+data:
+  {{- if and .Values.changed (eq .Values.mode "hook-missing") }}
+  other: updated
+  {{- else }}
+  mode: {{ ternary "updated" "original" .Values.changed }}
+  {{- end }}
+---
+{{ end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: records}
+spec:
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: records}}
+  template:
+    metadata:
+      labels: {app: records, revision: {{ ternary "new" "old" .Values.changed }}}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 1
+      containers:
+      - name: db
+        {{- if $format }}
+        image: 127.0.0.1:5000/lab/marker:{{ ternary "next" "stable" .Values.changed }}
+        imagePullPolicy: Always
+        args: [schema]
+        env: [{name: READ_V2, value: {{ eq .Values.mode "format-readable" | quote }}}]
+        {{- else }}
+        image: docker.io/rancher/mirrored-library-busybox:1.37.0
+        imagePullPolicy: Never
+        command: [sleep, "3600"]
+        {{- if $config }}
+        env: [{name: MODE, valueFrom: {configMapKeyRef: {name: settings, key: mode}}}]
+        {{- end }}
+        {{- end }}
+        {{- if $mounted }}
+        volumeMounts: [{name: data, mountPath: /data}]
+      volumes: [{name: data, persistentVolumeClaim: {claimName: database}}]
+        {{- end }}
+{{ if and $hook (not .Values.changed) }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: recover
+  annotations: {helm.sh/hook: pre-rollback, helm.sh/hook-delete-policy: before-hook-creation}
+spec:
+  template:
+    spec:
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      containers:
+      - name: recover
+        image: docker.io/rancher/mirrored-library-busybox:1.37.0
+        imagePullPolicy: Never
+        command: [sh, -ec, 'test -n "$MODE"']
+        env: [{name: MODE, valueFrom: {configMapKeyRef: {name: settings, key: mode}}}]
+{{ end }}

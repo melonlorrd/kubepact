@@ -5,11 +5,19 @@ suite=$root/lab/upgrade
 profile=$root/testdata/storage/profiles/arm64.json
 tmp=$(mktemp -d)
 prog=upgrade
-vf_home= live= leftover= finished=
+vf_home='' live='' leftover='' finished=''
+plan=$suite/plan
+mode=upgrade
+if [ "${1:-}" = --rollback ]; then
+  shift
+  mode=rollback
+  plan=$suite/recovery.plan
+fi
 die() { echo "$prog: $*" >&2; exit 3; }
 . "$root/lab/common.sh"
 . "$root/lab/vm.sh"
-out=${1:-$root/lab/results/$(date -u +%Y%m%dT%H%M%SZ)-upgrade}
+[ "$#" -le 1 ] || die "expected [--rollback] [new-output-directory]"
+out=${1:-$root/lab/results/$(date -u +%Y%m%dT%H%M%SZ)-$mode}
 host_checks awk curl go gzip helm jq nix tar
 build_vf
 mkdir "$out"
@@ -29,8 +37,12 @@ verify "$helm_archive" "$tmp/$helm_archive"
 tar -xzf "$tmp/$helm_archive" -C "$tmp/bundle" --strip-components=1 linux-arm64/helm
 [ "$(helm version --template '{{.Version}}')" = v4.3.3 ] || die "Helm 4.3.3 required"
 cd "$tmp/bundle"
-. "$suite/prepare.sh"
 . "$suite/images.sh"
+if [ "$mode" = rollback ]; then
+  . "$suite/recovery.sh"
+else
+  . "$suite/prepare.sh"
+fi
 
 started=$(now)
 while read -r name assertion verdict reason outcome; do
@@ -38,6 +50,7 @@ while read -r name assertion verdict reason outcome; do
   report=$out/predictions/$name.json
   set --
   case "$name" in
+    format-*) set -- --baseline-images original --images current ;;
     moved|republished) set -- --baseline-images original --images replacement ;;
     kept|retag-control|rolling|recreate|unprobed) set -- --baseline-images original --images retained ;;
   esac
@@ -54,7 +67,7 @@ while read -r name assertion verdict reason outcome; do
      (map(.key)|unique|length)==length)' "$report" >/dev/null ||
     die "$name: missing, ambiguous or unexpected prediction"
   echo "$code" > "$out/predictions/$name.exit"
-done < "$suite/plan"
+done < "$plan"
 
 hashes() {
   (cd "$root" && { printf '%s\n' lab/upgrade.sh lab/collect.lock lab/common.sh lab/vm.sh lab/vf.nix lab/isolate.sh \
@@ -76,14 +89,14 @@ start_vm offline
 read_node
 node_matches || die "the node differs from the profile"
 "$vf" "$vm" ssh 'mkdir lab && tar -C lab -xf -' < "$tmp/bundle.tar"
-"$vf" "$vm" ssh "cd lab && sudo ./observe $vm" > "$tmp/observations"
+"$vf" "$vm" ssh "cd lab && sudo ./observe $vm $mode" > "$tmp/observations"
 "$vf" "$vm" ssh 'sudo /usr/local/sbin/kubepact-isolate check offline'
 destroy_vm "$vm"
 cleanup
 [ -z "$leftover" ] || die "cleanup failed"
 hashes | cmp -s - "$out/predictions.sha256" || die "predictions or inputs changed"
 jq -s . "$tmp/observations" > "$out/observations.json"
-jq -n --arg commit "$tool_commit" --argjson node "$node" --rawfile plan "$suite/plan" \
+jq -n --arg commit "$tool_commit" --argjson node "$node" --rawfile plan "$plan" \
   --slurpfile data "$out/observations.json" -f "$suite/score.jq" > "$out/summary.json"
 jq -r '.rows[] | [.case,.predicted,.observed,.result] | @tsv' "$out/summary.json"
 finished=1

@@ -13,6 +13,10 @@ func main() {
 		time.Sleep(time.Hour)
 		return
 	}
+	if os.Args[1] == "schema" || os.Args[1] == "inspect" {
+		schema(os.Args[1] == "schema")
+		return
+	}
 	if os.Args[1] == "ready" {
 		if _, err := os.Stat("/ready"); err != nil {
 			os.Exit(1)
@@ -59,5 +63,38 @@ func main() {
 		default:
 			os.Exit(2)
 		}
+	}
+}
+
+func schema(start bool) {
+	const file = "/data/format"
+	value, err := os.ReadFile(file)
+	if start {
+		switch {
+		case os.IsNotExist(err) && os.Getenv("BUILD") == "initial":
+			err = os.WriteFile(file, []byte("v1"), 0600)
+		case err == nil && string(value) == "v1" && os.Getenv("BUILD") == "updated":
+			err = os.WriteFile(file, []byte("v2"), 0600)
+		}
+		if err != nil {
+			os.Exit(2)
+		}
+		time.Sleep(time.Hour)
+		return
+	}
+	if err != nil {
+		os.Exit(2)
+	}
+	switch string(value) {
+	case "v1":
+		fmt.Println("v1 readable")
+	case "v2":
+		if os.Getenv("BUILD") == "updated" || os.Getenv("READ_V2") == "true" {
+			fmt.Println("v2 readable")
+		} else {
+			fmt.Println("v2 incompatible")
+		}
+	default:
+		os.Exit(2)
 	}
 }

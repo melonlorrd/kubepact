@@ -23,7 +23,7 @@ type trial struct {
 
 func main() {
 	host, err := os.Hostname()
-	if err != nil || len(os.Args) != 2 || host != os.Args[1] || !strings.HasPrefix(host, "kubepact-") || !strings.HasSuffix(host, "-upgrade") {
+	if err != nil || len(os.Args) != 3 || host != os.Args[1] || !strings.HasPrefix(host, "kubepact-") || !strings.HasSuffix(host, "-upgrade") {
 		fmt.Fprintln(os.Stderr, "expected a run-owned upgrade guest")
 		os.Exit(3)
 	}
@@ -42,6 +42,18 @@ func main() {
 		{"scale-retain", stateful}, {"scale-delete", stateful},
 		{"pvc-control", claimUpdate}, {"pvc-resize", claimUpdate}, {"pvc-class", claimUpdate},
 		{"recreate", writer}, {"rolling", writer}, {"unprobed", writer},
+	}
+	switch os.Args[2] {
+	case "upgrade":
+	case "rollback":
+		tests = []trial{
+			{"claim-keep", recoverClaim}, {"claim-prune", recoverClaim},
+			{"hook-ready", recoverHook}, {"hook-missing", recoverHook},
+			{"config-open", recoverConfig}, {"config-locked", recoverConfig},
+			{"format-readable", recoverFormat}, {"format-blocked", recoverFormat},
+		}
+	default:
+		os.Exit(3)
 	}
 	for _, t := range tests {
 		fmt.Fprintln(os.Stderr, "observing", t.name)

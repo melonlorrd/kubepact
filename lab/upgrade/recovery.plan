@@ -1,0 +1,8 @@
+claim-keep storage.rollback pass ROLLBACK_CLAIM_KEPT recovered
+claim-prune storage.rollback fail ROLLBACK_CLAIM_PRUNED empty
+hook-ready helm.rollback pass ROLLBACK_HOOK_READY completed
+hook-missing helm.rollback fail ROLLBACK_HOOK_BLOCKED blocked
+config-open config.rollback pass ROLLBACK_CONFIG_MUTABLE restored
+config-locked config.rollback fail ROLLBACK_CONFIG_FROZEN immutable
+format-readable data.rollback pass ROLLBACK_FORMAT_READABLE readable
+format-blocked data.rollback fail ROLLBACK_FORMAT_INCOMPATIBLE incompatible

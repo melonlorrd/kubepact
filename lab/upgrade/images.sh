@@ -26,7 +26,11 @@ snapshot() (
 )
 snapshot original /data/db initial
 snapshot retained /data/db initial
-snapshot replacement /srv/db updated
+if [ "$mode" = rollback ]; then
+  snapshot replacement /data/db updated
+else
+  snapshot replacement /srv/db updated
+fi
 cp -R "$suite/rollback" .
 for name in kept moved; do
   mkdir "$name"
