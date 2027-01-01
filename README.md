@@ -128,3 +128,7 @@ In the [accuracy study](docs/testing/accuracy.md), the default gate caught one o
 - `sh lab/examples.sh` builds both commands and runs 42 offline cases with local evidence. It requires Go, a POSIX shell and jq.
 
 Use the report for advisory review. A successful check cannot establish application readiness, data integrity or uninterrupted service. The [MVP](docs/mvp.md) defines supported inputs and acceptance criteria. The [documentation index](docs/README.md) covers the specification, testing and design decisions.
+
+## License
+
+KubePact is available under the [MIT License](LICENSE).
