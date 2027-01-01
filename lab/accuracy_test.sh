@@ -30,4 +30,25 @@ sed 's/undefined-column/timeout/' "$database/observations.tsv" > "$tmp/invalid/o
 refused "$tmp/score" postgres "$tmp/invalid"
 rm -f "$tmp/invalid/predictions/major.exit"
 refused "$tmp/score" verify-postgres "$tmp/invalid"
-echo "Incident replay, PostgreSQL scoring and isolation guards passed"
+formats=lab/results/20270101T035216Z-formats
+pg=testdata/upgrade/postgres
+refused "$tmp/score" verify-formats "$database"
+refused "$tmp/score" verify-postgres "$formats"
+"$tmp/score" formats "$formats" > "$tmp/scores"
+cmp "$formats/results.tsv" "$tmp/scores"
+
+go build -o "$tmp/kubepact" ./cmd/kubepact
+tail -n +2 lab/accuracy/postgres.tsv > "$tmp/cases"
+while read -r name version claim migration _; do
+  jq -ne --arg version "$version" --arg claim "$claim" --arg migration "$migration" \
+    -f lab/accuracy/postgres.jq > "$tmp/new.yaml"
+  if [ "$name" = major ]; then cmp "$pg/new.yaml" "$tmp/new.yaml"; fi
+  jq --arg name "$name" '.dataFormats[0].subject=($name+"/Pod/db/app/db")' "$pg/profile.json" > "$tmp/$name.json"
+  code=0
+  "$tmp/kubepact" check "$tmp/new.yaml" --baseline "$pg/old.yaml" --upgrade --namespace "$name" \
+    --profile "$tmp/$name.json" --baseline-images "$pg/baseline" --images "$pg/current" \
+    --format json --as-of 2027-01-01T00:00:00Z > "$tmp/report" || code=$?
+  [ "$code" = "$(cat "$formats/predictions/$name.exit")" ]
+  cmp "$formats/predictions/$name.json" "$tmp/report"
+done < "$tmp/cases"
+echo "Incident replay, PostgreSQL predictions, scoring and isolation guards passed"

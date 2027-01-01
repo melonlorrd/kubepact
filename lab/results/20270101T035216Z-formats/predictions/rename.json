@@ -1,0 +1,487 @@
+{
+  "apiVersion": "kubepact.dev/v1alpha1",
+  "run": {
+    "evaluatorID": "kubepact/0.10.0 opa/1.23.3",
+    "releaseID": "new.yaml",
+    "baselineID": "old.yaml",
+    "profileID": "lab-arm64",
+    "profileRevision": "2",
+    "asOf": "2027-01-01T00:00:00Z",
+    "policyID": "builtin",
+    "assumptions": [
+      "admissionUnchanged:image",
+      "admissionUnchanged:securityContext",
+      "admissionUnchanged:volumes",
+      "tagsResolveToSuppliedDigests",
+      "independentBaselineImageEvidence",
+      "renderedHelmUpgrade"
+    ]
+  },
+  "facts": [
+    {
+      "id": "baseline/rename/Pod/db/app/db#image.platforms",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "linux/386",
+        "linux/amd64",
+        "linux/arm/v6",
+        "linux/arm/v7",
+        "linux/arm64",
+        "linux/ppc64le",
+        "linux/riscv64",
+        "linux/s390x"
+      ],
+      "origin": "sha256:ef257d85f76e48da1c64832459b59fcaba1a4dac97bf5d7450c77753542eee94"
+    },
+    {
+      "id": "baseline/rename/Pod/db/app/db#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml#rename/Pod/db"
+    },
+    {
+      "id": "baseline/rename/Pod/db/app/db#securityContext.runAsUser",
+      "type": "integer",
+      "state": "known",
+      "value": 70,
+      "origin": "old.yaml#rename/Pod/db"
+    },
+    {
+      "id": "baseline/rename/Pod/db/app/db#storage[/data].claim",
+      "type": "string",
+      "state": "known",
+      "value": "records",
+      "origin": "old.yaml#rename/Pod/db"
+    },
+    {
+      "id": "baseline/rename/Pod/db/app/db#storage[/data].folder",
+      "type": "string",
+      "state": "known",
+      "value": "/",
+      "origin": "old.yaml#rename/Pod/db"
+    },
+    {
+      "id": "candidate/rename/Pod/db/app/db#image.platforms",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "linux/386",
+        "linux/amd64",
+        "linux/arm/v6",
+        "linux/arm/v7",
+        "linux/arm64",
+        "linux/ppc64le",
+        "linux/riscv64",
+        "linux/s390x"
+      ],
+      "origin": "sha256:bb377b7239d2774ac8cc76f481596ce96c5a6b5e9d141f6d0a0ee371a6e7c0f2"
+    },
+    {
+      "id": "candidate/rename/Pod/db/app/db#present",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "new.yaml"
+    },
+    {
+      "id": "candidate/rename/Pod/db/app/db#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "new.yaml#rename/Pod/db"
+    },
+    {
+      "id": "candidate/rename/Pod/db/app/db#securityContext.runAsUser",
+      "type": "integer",
+      "state": "known",
+      "value": 70,
+      "origin": "new.yaml#rename/Pod/db"
+    },
+    {
+      "id": "candidate/rename/records#found[/data]",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "rename/Pod/db/app/db /data /"
+      ],
+      "origin": "new.yaml"
+    },
+    {
+      "id": "candidate/rename/records#mounts",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "rename/Pod/db/app/db /data /"
+      ],
+      "origin": "new.yaml"
+    },
+    {
+      "id": "pool/general#platform",
+      "type": "string",
+      "state": "known",
+      "value": "linux/arm64",
+      "origin": "rename.json#pools[0].platform"
+    },
+    {
+      "id": "transition/rename/Pod/db/app/db#data.rollback[/data].available",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + rename.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/rename/Pod/db/app/db#data.rollback[/data].baselineIndex",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:ef257d85f76e48da1c64832459b59fcaba1a4dac97bf5d7450c77753542eee94",
+      "origin": "old.yaml -> new.yaml + rename.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/rename/Pod/db/app/db#data.rollback[/data].baselineReads",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "pg17"
+      ],
+      "origin": "old.yaml -> new.yaml + rename.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/rename/Pod/db/app/db#data.rollback[/data].candidateIndex",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:bb377b7239d2774ac8cc76f481596ce96c5a6b5e9d141f6d0a0ee371a6e7c0f2",
+      "origin": "old.yaml -> new.yaml + rename.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/rename/Pod/db/app/db#data.rollback[/data].candidateWrites",
+      "type": "string",
+      "state": "known",
+      "value": "pg17",
+      "origin": "old.yaml -> new.yaml + rename.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/rename/Pod/db/app/db#data.rollback[/data].claim",
+      "type": "string",
+      "state": "known",
+      "value": "records",
+      "origin": "old.yaml -> new.yaml + rename.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/rename/Pod/db/app/db#data.rollback[/data].sameFolder",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + rename.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/rename/Pod/db/app/db#data.rollback[/data].writable",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + rename.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/rename/Pod/db/app/db#data.upgrade[/data].available",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + rename.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/rename/Pod/db/app/db#data.upgrade[/data].baselineIndex",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:ef257d85f76e48da1c64832459b59fcaba1a4dac97bf5d7450c77753542eee94",
+      "origin": "old.yaml -> new.yaml + rename.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/rename/Pod/db/app/db#data.upgrade[/data].baselineWritable",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + rename.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/rename/Pod/db/app/db#data.upgrade[/data].baselineWrites",
+      "type": "string",
+      "state": "known",
+      "value": "pg17",
+      "origin": "old.yaml -> new.yaml + rename.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/rename/Pod/db/app/db#data.upgrade[/data].candidateIndex",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:bb377b7239d2774ac8cc76f481596ce96c5a6b5e9d141f6d0a0ee371a6e7c0f2",
+      "origin": "old.yaml -> new.yaml + rename.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/rename/Pod/db/app/db#data.upgrade[/data].candidateReads",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "pg17"
+      ],
+      "origin": "old.yaml -> new.yaml + rename.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/rename/Pod/db/app/db#data.upgrade[/data].claim",
+      "type": "string",
+      "state": "known",
+      "value": "records",
+      "origin": "old.yaml -> new.yaml + rename.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/rename/Pod/db/app/db#data.upgrade[/data].sameFolder",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + rename.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/rename/Pod/db/app/db#image.rollback[docker.io/library/postgres:17.6-alpine].current",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:ef257d85f76e48da1c64832459b59fcaba1a4dac97bf5d7450c77753542eee94",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/rename/Pod/db/app/db#image.rollback[docker.io/library/postgres:17.6-alpine].historical",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:ef257d85f76e48da1c64832459b59fcaba1a4dac97bf5d7450c77753542eee94",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/rename/Pod/db/app/db#image.rollback[docker.io/library/postgres:17.6-alpine].platform",
+      "type": "string",
+      "state": "known",
+      "value": "linux/arm64",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/rename/Pod/db/app/db#image.rollback[docker.io/library/postgres:17.6-alpine].platformConfig",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/rename/Pod/db/app/db#storage.data-path[image metadata].available",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/rename/Pod/db/app/db#storage.data-path[image metadata].changed",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/rename/Pod/db/app/db#storage.data-path[image metadata].claim",
+      "type": "string",
+      "state": "known",
+      "value": "none",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/rename/Pod/db/app/db#storage.data-path[image metadata].covered",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/rename/Pod/db/app/db#storage.data-path[image metadata].directory",
+      "type": "string",
+      "state": "known",
+      "value": "unresolved",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/rename/Pod/db/app/db#storage.data-path[image metadata].nestedVolume",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/rename/Pod/db/app/db#storage.data-path[image metadata].newIndex",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:bb377b7239d2774ac8cc76f481596ce96c5a6b5e9d141f6d0a0ee371a6e7c0f2",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/rename/Pod/db/app/db#storage.data-path[image metadata].oldIndex",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:ef257d85f76e48da1c64832459b59fcaba1a4dac97bf5d7450c77753542eee94",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/rename/Pod/db/app/db#storage.data-path[image metadata].previous",
+      "type": "string",
+      "state": "known",
+      "value": "absent",
+      "origin": "old.yaml -> new.yaml"
+    }
+  ],
+  "results": [
+    {
+      "key": {
+        "subject": "rename/Pod/db/app/db",
+        "pool": "_",
+        "assertion": "data.rollback",
+        "requirement": "/data"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "ROLLBACK_FORMAT_READABLE",
+      "evidenceRefs": [
+        "transition/rename/Pod/db/app/db#data.rollback[/data].available",
+        "transition/rename/Pod/db/app/db#data.rollback[/data].baselineIndex",
+        "transition/rename/Pod/db/app/db#data.rollback[/data].baselineReads",
+        "transition/rename/Pod/db/app/db#data.rollback[/data].candidateIndex",
+        "transition/rename/Pod/db/app/db#data.rollback[/data].candidateWrites",
+        "transition/rename/Pod/db/app/db#data.rollback[/data].claim",
+        "transition/rename/Pod/db/app/db#data.rollback[/data].sameFolder",
+        "transition/rename/Pod/db/app/db#data.rollback[/data].writable"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "rename/Pod/db/app/db",
+        "pool": "_",
+        "assertion": "data.upgrade",
+        "requirement": "/data"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "UPGRADE_FORMAT_READABLE",
+      "evidenceRefs": [
+        "transition/rename/Pod/db/app/db#data.upgrade[/data].available",
+        "transition/rename/Pod/db/app/db#data.upgrade[/data].baselineIndex",
+        "transition/rename/Pod/db/app/db#data.upgrade[/data].baselineWritable",
+        "transition/rename/Pod/db/app/db#data.upgrade[/data].baselineWrites",
+        "transition/rename/Pod/db/app/db#data.upgrade[/data].candidateIndex",
+        "transition/rename/Pod/db/app/db#data.upgrade[/data].candidateReads",
+        "transition/rename/Pod/db/app/db#data.upgrade[/data].claim",
+        "transition/rename/Pod/db/app/db#data.upgrade[/data].sameFolder"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "rename/Pod/db/app/db",
+        "pool": "_",
+        "assertion": "image.rollback",
+        "requirement": "docker.io/library/postgres:17.6-alpine"
+      },
+      "disposition": "evaluated",
+      "verdict": "unknown",
+      "reasonCode": "ROLLBACK_UNRESOLVED",
+      "evidenceRefs": [
+        "transition/rename/Pod/db/app/db#image.rollback[docker.io/library/postgres:17.6-alpine].current",
+        "transition/rename/Pod/db/app/db#image.rollback[docker.io/library/postgres:17.6-alpine].historical",
+        "transition/rename/Pod/db/app/db#image.rollback[docker.io/library/postgres:17.6-alpine].platform",
+        "transition/rename/Pod/db/app/db#image.rollback[docker.io/library/postgres:17.6-alpine].platformConfig"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "rename/Pod/db/app/db",
+        "pool": "_",
+        "assertion": "storage.continuity",
+        "requirement": "/data"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "STORAGE_KEPT",
+      "evidenceRefs": [
+        "baseline/rename/Pod/db/app/db#storage[/data].claim",
+        "baseline/rename/Pod/db/app/db#storage[/data].folder",
+        "candidate/rename/Pod/db/app/db#present",
+        "candidate/rename/records#found[/data]",
+        "candidate/rename/records#mounts"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "rename/Pod/db/app/db",
+        "pool": "_",
+        "assertion": "storage.data-path",
+        "requirement": "image metadata"
+      },
+      "disposition": "evaluated",
+      "verdict": "unknown",
+      "reasonCode": "DATA_PATH_UNRESOLVED",
+      "evidenceRefs": [
+        "transition/rename/Pod/db/app/db#storage.data-path[image metadata].available",
+        "transition/rename/Pod/db/app/db#storage.data-path[image metadata].changed",
+        "transition/rename/Pod/db/app/db#storage.data-path[image metadata].claim",
+        "transition/rename/Pod/db/app/db#storage.data-path[image metadata].covered",
+        "transition/rename/Pod/db/app/db#storage.data-path[image metadata].directory",
+        "transition/rename/Pod/db/app/db#storage.data-path[image metadata].nestedVolume",
+        "transition/rename/Pod/db/app/db#storage.data-path[image metadata].newIndex",
+        "transition/rename/Pod/db/app/db#storage.data-path[image metadata].oldIndex",
+        "transition/rename/Pod/db/app/db#storage.data-path[image metadata].previous"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "rename/Pod/db/app/db",
+        "pool": "general",
+        "assertion": "kubelet.nonroot",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "NONROOT_UID",
+      "evidenceRefs": [
+        "candidate/rename/Pod/db/app/db#securityContext.runAsNonRoot",
+        "candidate/rename/Pod/db/app/db#securityContext.runAsUser"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "rename/Pod/db/app/db",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "PLATFORM_MATCH",
+      "evidenceRefs": [
+        "candidate/rename/Pod/db/app/db#image.platforms",
+        "pool/general#platform"
+      ],
+      "blockingPrerequisites": []
+    }
+  ],
+  "changes": [],
+  "coverage": {
+    "pass": 5,
+    "fail": 0,
+    "unknown": 2,
+    "blocked": 0,
+    "inapplicable": 0,
+    "unassessed": []
+  },
+  "gate": {
+    "strict": false,
+    "exitCode": 0
+  },
+  "errors": []
+}
