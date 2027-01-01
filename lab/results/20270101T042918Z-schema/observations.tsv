@@ -1,0 +1,7 @@
+case	baseline	candidate	claim	transition	recovery	candidateMode	rollbackMode
+major	17.6	18.1	same	incompatible	visible	rejected-2770	rejected-2770
+minor	17.6	17.7	same	visible	visible	rejected-2770	rejected-2770
+claim-change	17.6	17.6	different	empty	visible	unchanged	rejected-2770
+claim-reuse	17.6	17.6	same	visible	visible	rejected-2770	rejected-2770
+rename	17.6	17.7	same	undefined-column	visible	rejected-2770	rejected-2770
+additive	17.6	17.7	same	visible	visible	rejected-2770	rejected-2770

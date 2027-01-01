@@ -37,19 +37,40 @@ refused "$tmp/score" verify-postgres "$formats"
 "$tmp/score" formats "$formats" > "$tmp/scores"
 cmp "$formats/results.tsv" "$tmp/scores"
 
+schema=lab/results/20270101T042918Z-schema
+refused "$tmp/score" verify-schema "$formats"
+refused "$tmp/score" verify-formats "$schema"
+"$tmp/score" schema "$schema" > "$tmp/scores"
+cmp "$schema/results.tsv" "$tmp/scores"
+
 go build -o "$tmp/kubepact" ./cmd/kubepact
 tail -n +2 lab/accuracy/postgres.tsv > "$tmp/cases"
-while read -r name version claim migration _; do
-  jq -ne --arg version "$version" --arg claim "$claim" --arg migration "$migration" \
-    -f lab/accuracy/postgres.jq > "$tmp/new.yaml"
-  if [ "$name" = major ]; then cmp "$pg/new.yaml" "$tmp/new.yaml"; fi
-  jq --arg name "$name" '.dataFormats[0].subject=($name+"/Pod/db/app/db")' "$pg/profile.json" > "$tmp/$name.json"
-  code=0
-  "$tmp/kubepact" check "$tmp/new.yaml" --baseline "$pg/old.yaml" --upgrade --namespace "$name" \
-    --profile "$tmp/$name.json" --baseline-images "$pg/baseline" --images "$pg/current" \
-    --format json --as-of 2027-01-01T00:00:00Z > "$tmp/report" || code=$?
-  [ "$code" = "$(cat "$formats/predictions/$name.exit")" ]
-  sed 's|kubepact/0.10.0 opa/|kubepact/0.11.0 opa/|' "$formats/predictions/$name.json" > "$tmp/expected"
-  cmp "$tmp/expected" "$tmp/report"
-done < "$tmp/cases"
+for run in "$formats" "$schema"; do
+  while read -r name version claim migration _; do
+    annotate=no
+    old=$pg/old.yaml
+    if [ "$run" = "$schema" ] && [ "$migration" != none ]; then
+      annotate=yes
+      old=$pg/schema/old.yaml
+    fi
+    jq -ne --arg version "$version" --arg claim "$claim" --arg migration "$migration" --arg schema "$annotate" \
+      -f lab/accuracy/postgres.jq > "$tmp/new.yaml"
+    if [ "$name" = major ]; then cmp "$pg/new.yaml" "$tmp/new.yaml"; fi
+    if [ "$annotate" = yes ]; then cmp "$pg/schema/$name.yaml" "$tmp/new.yaml"; fi
+    jq --arg name "$name" '.dataFormats[0].subject=($name+"/Pod/db/app/db")' "$pg/profile.json" > "$tmp/base"
+    if [ "$run" = "$schema" ]; then
+      jq -s 'add' "$tmp/base" "$pg/schema/profile.json" > "$tmp/$name.json"
+      cat "$run/predictions/$name.json" > "$tmp/expected"
+    else
+      cp "$tmp/base" "$tmp/$name.json"
+      sed 's|kubepact/0.10.0 opa/|kubepact/0.11.0 opa/|' "$run/predictions/$name.json" > "$tmp/expected"
+    fi
+    code=0
+    "$tmp/kubepact" check "$tmp/new.yaml" --baseline "$old" --upgrade --namespace "$name" \
+      --profile "$tmp/$name.json" --baseline-images "$pg/baseline" --images "$pg/current" \
+      --format json --as-of 2027-01-01T00:00:00Z > "$tmp/report" || code=$?
+    [ "$code" = "$(cat "$run/predictions/$name.exit")" ]
+    cmp "$tmp/expected" "$tmp/report"
+  done < "$tmp/cases"
+done
 echo "Incident replay, PostgreSQL predictions, scoring and isolation guards passed"

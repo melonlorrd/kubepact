@@ -1,0 +1,487 @@
+{
+  "apiVersion": "kubepact.dev/v1alpha1",
+  "run": {
+    "evaluatorID": "kubepact/0.11.0 opa/1.23.3",
+    "releaseID": "new.yaml",
+    "baselineID": "old.yaml",
+    "profileID": "lab-arm64",
+    "profileRevision": "3",
+    "asOf": "2027-01-01T00:00:00Z",
+    "policyID": "builtin",
+    "assumptions": [
+      "admissionUnchanged:image",
+      "admissionUnchanged:securityContext",
+      "admissionUnchanged:volumes",
+      "tagsResolveToSuppliedDigests",
+      "independentBaselineImageEvidence",
+      "renderedHelmUpgrade"
+    ]
+  },
+  "facts": [
+    {
+      "id": "baseline/claim-reuse/Pod/db/app/db#image.platforms",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "linux/386",
+        "linux/amd64",
+        "linux/arm/v6",
+        "linux/arm/v7",
+        "linux/arm64",
+        "linux/ppc64le",
+        "linux/riscv64",
+        "linux/s390x"
+      ],
+      "origin": "sha256:ef257d85f76e48da1c64832459b59fcaba1a4dac97bf5d7450c77753542eee94"
+    },
+    {
+      "id": "baseline/claim-reuse/Pod/db/app/db#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml#claim-reuse/Pod/db"
+    },
+    {
+      "id": "baseline/claim-reuse/Pod/db/app/db#securityContext.runAsUser",
+      "type": "integer",
+      "state": "known",
+      "value": 70,
+      "origin": "old.yaml#claim-reuse/Pod/db"
+    },
+    {
+      "id": "baseline/claim-reuse/Pod/db/app/db#storage[/data].claim",
+      "type": "string",
+      "state": "known",
+      "value": "records",
+      "origin": "old.yaml#claim-reuse/Pod/db"
+    },
+    {
+      "id": "baseline/claim-reuse/Pod/db/app/db#storage[/data].folder",
+      "type": "string",
+      "state": "known",
+      "value": "/",
+      "origin": "old.yaml#claim-reuse/Pod/db"
+    },
+    {
+      "id": "candidate/claim-reuse/Pod/db/app/db#image.platforms",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "linux/386",
+        "linux/amd64",
+        "linux/arm/v6",
+        "linux/arm/v7",
+        "linux/arm64",
+        "linux/ppc64le",
+        "linux/riscv64",
+        "linux/s390x"
+      ],
+      "origin": "sha256:ef257d85f76e48da1c64832459b59fcaba1a4dac97bf5d7450c77753542eee94"
+    },
+    {
+      "id": "candidate/claim-reuse/Pod/db/app/db#present",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "new.yaml"
+    },
+    {
+      "id": "candidate/claim-reuse/Pod/db/app/db#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "new.yaml#claim-reuse/Pod/db"
+    },
+    {
+      "id": "candidate/claim-reuse/Pod/db/app/db#securityContext.runAsUser",
+      "type": "integer",
+      "state": "known",
+      "value": 70,
+      "origin": "new.yaml#claim-reuse/Pod/db"
+    },
+    {
+      "id": "candidate/claim-reuse/records#found[/data]",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "claim-reuse/Pod/db/app/db /data /"
+      ],
+      "origin": "new.yaml"
+    },
+    {
+      "id": "candidate/claim-reuse/records#mounts",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "claim-reuse/Pod/db/app/db /data /"
+      ],
+      "origin": "new.yaml"
+    },
+    {
+      "id": "pool/general#platform",
+      "type": "string",
+      "state": "known",
+      "value": "linux/arm64",
+      "origin": "claim-reuse.json#pools[0].platform"
+    },
+    {
+      "id": "transition/claim-reuse/Pod/db/app/db#data.rollback[/data].available",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + claim-reuse.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/claim-reuse/Pod/db/app/db#data.rollback[/data].baselineIndex",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:ef257d85f76e48da1c64832459b59fcaba1a4dac97bf5d7450c77753542eee94",
+      "origin": "old.yaml -> new.yaml + claim-reuse.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/claim-reuse/Pod/db/app/db#data.rollback[/data].baselineReads",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "pg17"
+      ],
+      "origin": "old.yaml -> new.yaml + claim-reuse.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/claim-reuse/Pod/db/app/db#data.rollback[/data].candidateIndex",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:ef257d85f76e48da1c64832459b59fcaba1a4dac97bf5d7450c77753542eee94",
+      "origin": "old.yaml -> new.yaml + claim-reuse.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/claim-reuse/Pod/db/app/db#data.rollback[/data].candidateWrites",
+      "type": "string",
+      "state": "known",
+      "value": "pg17",
+      "origin": "old.yaml -> new.yaml + claim-reuse.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/claim-reuse/Pod/db/app/db#data.rollback[/data].claim",
+      "type": "string",
+      "state": "known",
+      "value": "records",
+      "origin": "old.yaml -> new.yaml + claim-reuse.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/claim-reuse/Pod/db/app/db#data.rollback[/data].sameFolder",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + claim-reuse.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/claim-reuse/Pod/db/app/db#data.rollback[/data].writable",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + claim-reuse.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/claim-reuse/Pod/db/app/db#data.upgrade[/data].available",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + claim-reuse.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/claim-reuse/Pod/db/app/db#data.upgrade[/data].baselineIndex",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:ef257d85f76e48da1c64832459b59fcaba1a4dac97bf5d7450c77753542eee94",
+      "origin": "old.yaml -> new.yaml + claim-reuse.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/claim-reuse/Pod/db/app/db#data.upgrade[/data].baselineWritable",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + claim-reuse.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/claim-reuse/Pod/db/app/db#data.upgrade[/data].baselineWrites",
+      "type": "string",
+      "state": "known",
+      "value": "pg17",
+      "origin": "old.yaml -> new.yaml + claim-reuse.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/claim-reuse/Pod/db/app/db#data.upgrade[/data].candidateIndex",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:ef257d85f76e48da1c64832459b59fcaba1a4dac97bf5d7450c77753542eee94",
+      "origin": "old.yaml -> new.yaml + claim-reuse.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/claim-reuse/Pod/db/app/db#data.upgrade[/data].candidateReads",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "pg17"
+      ],
+      "origin": "old.yaml -> new.yaml + claim-reuse.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/claim-reuse/Pod/db/app/db#data.upgrade[/data].claim",
+      "type": "string",
+      "state": "known",
+      "value": "records",
+      "origin": "old.yaml -> new.yaml + claim-reuse.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/claim-reuse/Pod/db/app/db#data.upgrade[/data].sameFolder",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + claim-reuse.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/claim-reuse/Pod/db/app/db#image.rollback[docker.io/library/postgres:17.6-alpine].current",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:ef257d85f76e48da1c64832459b59fcaba1a4dac97bf5d7450c77753542eee94",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/claim-reuse/Pod/db/app/db#image.rollback[docker.io/library/postgres:17.6-alpine].historical",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:ef257d85f76e48da1c64832459b59fcaba1a4dac97bf5d7450c77753542eee94",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/claim-reuse/Pod/db/app/db#image.rollback[docker.io/library/postgres:17.6-alpine].platform",
+      "type": "string",
+      "state": "known",
+      "value": "linux/arm64",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/claim-reuse/Pod/db/app/db#image.rollback[docker.io/library/postgres:17.6-alpine].platformConfig",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/claim-reuse/Pod/db/app/db#storage.data-path[image metadata].available",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/claim-reuse/Pod/db/app/db#storage.data-path[image metadata].changed",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/claim-reuse/Pod/db/app/db#storage.data-path[image metadata].claim",
+      "type": "string",
+      "state": "known",
+      "value": "none",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/claim-reuse/Pod/db/app/db#storage.data-path[image metadata].covered",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/claim-reuse/Pod/db/app/db#storage.data-path[image metadata].directory",
+      "type": "string",
+      "state": "known",
+      "value": "unresolved",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/claim-reuse/Pod/db/app/db#storage.data-path[image metadata].nestedVolume",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/claim-reuse/Pod/db/app/db#storage.data-path[image metadata].newIndex",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:ef257d85f76e48da1c64832459b59fcaba1a4dac97bf5d7450c77753542eee94",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/claim-reuse/Pod/db/app/db#storage.data-path[image metadata].oldIndex",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:ef257d85f76e48da1c64832459b59fcaba1a4dac97bf5d7450c77753542eee94",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/claim-reuse/Pod/db/app/db#storage.data-path[image metadata].previous",
+      "type": "string",
+      "state": "known",
+      "value": "absent",
+      "origin": "old.yaml -> new.yaml"
+    }
+  ],
+  "results": [
+    {
+      "key": {
+        "subject": "claim-reuse/Pod/db/app/db",
+        "pool": "_",
+        "assertion": "data.rollback",
+        "requirement": "/data"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "ROLLBACK_FORMAT_READABLE",
+      "evidenceRefs": [
+        "transition/claim-reuse/Pod/db/app/db#data.rollback[/data].available",
+        "transition/claim-reuse/Pod/db/app/db#data.rollback[/data].baselineIndex",
+        "transition/claim-reuse/Pod/db/app/db#data.rollback[/data].baselineReads",
+        "transition/claim-reuse/Pod/db/app/db#data.rollback[/data].candidateIndex",
+        "transition/claim-reuse/Pod/db/app/db#data.rollback[/data].candidateWrites",
+        "transition/claim-reuse/Pod/db/app/db#data.rollback[/data].claim",
+        "transition/claim-reuse/Pod/db/app/db#data.rollback[/data].sameFolder",
+        "transition/claim-reuse/Pod/db/app/db#data.rollback[/data].writable"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "claim-reuse/Pod/db/app/db",
+        "pool": "_",
+        "assertion": "data.upgrade",
+        "requirement": "/data"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "UPGRADE_FORMAT_READABLE",
+      "evidenceRefs": [
+        "transition/claim-reuse/Pod/db/app/db#data.upgrade[/data].available",
+        "transition/claim-reuse/Pod/db/app/db#data.upgrade[/data].baselineIndex",
+        "transition/claim-reuse/Pod/db/app/db#data.upgrade[/data].baselineWritable",
+        "transition/claim-reuse/Pod/db/app/db#data.upgrade[/data].baselineWrites",
+        "transition/claim-reuse/Pod/db/app/db#data.upgrade[/data].candidateIndex",
+        "transition/claim-reuse/Pod/db/app/db#data.upgrade[/data].candidateReads",
+        "transition/claim-reuse/Pod/db/app/db#data.upgrade[/data].claim",
+        "transition/claim-reuse/Pod/db/app/db#data.upgrade[/data].sameFolder"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "claim-reuse/Pod/db/app/db",
+        "pool": "_",
+        "assertion": "image.rollback",
+        "requirement": "docker.io/library/postgres:17.6-alpine"
+      },
+      "disposition": "evaluated",
+      "verdict": "unknown",
+      "reasonCode": "ROLLBACK_UNRESOLVED",
+      "evidenceRefs": [
+        "transition/claim-reuse/Pod/db/app/db#image.rollback[docker.io/library/postgres:17.6-alpine].current",
+        "transition/claim-reuse/Pod/db/app/db#image.rollback[docker.io/library/postgres:17.6-alpine].historical",
+        "transition/claim-reuse/Pod/db/app/db#image.rollback[docker.io/library/postgres:17.6-alpine].platform",
+        "transition/claim-reuse/Pod/db/app/db#image.rollback[docker.io/library/postgres:17.6-alpine].platformConfig"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "claim-reuse/Pod/db/app/db",
+        "pool": "_",
+        "assertion": "storage.continuity",
+        "requirement": "/data"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "STORAGE_KEPT",
+      "evidenceRefs": [
+        "baseline/claim-reuse/Pod/db/app/db#storage[/data].claim",
+        "baseline/claim-reuse/Pod/db/app/db#storage[/data].folder",
+        "candidate/claim-reuse/Pod/db/app/db#present",
+        "candidate/claim-reuse/records#found[/data]",
+        "candidate/claim-reuse/records#mounts"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "claim-reuse/Pod/db/app/db",
+        "pool": "_",
+        "assertion": "storage.data-path",
+        "requirement": "image metadata"
+      },
+      "disposition": "evaluated",
+      "verdict": "unknown",
+      "reasonCode": "DATA_PATH_UNRESOLVED",
+      "evidenceRefs": [
+        "transition/claim-reuse/Pod/db/app/db#storage.data-path[image metadata].available",
+        "transition/claim-reuse/Pod/db/app/db#storage.data-path[image metadata].changed",
+        "transition/claim-reuse/Pod/db/app/db#storage.data-path[image metadata].claim",
+        "transition/claim-reuse/Pod/db/app/db#storage.data-path[image metadata].covered",
+        "transition/claim-reuse/Pod/db/app/db#storage.data-path[image metadata].directory",
+        "transition/claim-reuse/Pod/db/app/db#storage.data-path[image metadata].nestedVolume",
+        "transition/claim-reuse/Pod/db/app/db#storage.data-path[image metadata].newIndex",
+        "transition/claim-reuse/Pod/db/app/db#storage.data-path[image metadata].oldIndex",
+        "transition/claim-reuse/Pod/db/app/db#storage.data-path[image metadata].previous"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "claim-reuse/Pod/db/app/db",
+        "pool": "general",
+        "assertion": "kubelet.nonroot",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "NONROOT_UID",
+      "evidenceRefs": [
+        "candidate/claim-reuse/Pod/db/app/db#securityContext.runAsNonRoot",
+        "candidate/claim-reuse/Pod/db/app/db#securityContext.runAsUser"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "claim-reuse/Pod/db/app/db",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "PLATFORM_MATCH",
+      "evidenceRefs": [
+        "candidate/claim-reuse/Pod/db/app/db#image.platforms",
+        "pool/general#platform"
+      ],
+      "blockingPrerequisites": []
+    }
+  ],
+  "changes": [],
+  "coverage": {
+    "pass": 5,
+    "fail": 0,
+    "unknown": 2,
+    "blocked": 0,
+    "inapplicable": 0,
+    "unassessed": []
+  },
+  "gate": {
+    "strict": false,
+    "exitCode": 0
+  },
+  "errors": []
+}

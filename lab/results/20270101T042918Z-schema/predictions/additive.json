@@ -1,0 +1,729 @@
+{
+  "apiVersion": "kubepact.dev/v1alpha1",
+  "run": {
+    "evaluatorID": "kubepact/0.11.0 opa/1.23.3",
+    "releaseID": "new.yaml",
+    "baselineID": "old.yaml",
+    "profileID": "lab-arm64",
+    "profileRevision": "3",
+    "asOf": "2027-01-01T00:00:00Z",
+    "policyID": "builtin",
+    "assumptions": [
+      "admissionUnchanged:image",
+      "admissionUnchanged:securityContext",
+      "admissionUnchanged:volumes",
+      "tagsResolveToSuppliedDigests",
+      "independentBaselineImageEvidence",
+      "renderedHelmUpgrade"
+    ]
+  },
+  "facts": [
+    {
+      "id": "baseline/additive/Pod/db/app/db#image.platforms",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "linux/386",
+        "linux/amd64",
+        "linux/arm/v6",
+        "linux/arm/v7",
+        "linux/arm64",
+        "linux/ppc64le",
+        "linux/riscv64",
+        "linux/s390x"
+      ],
+      "origin": "sha256:ef257d85f76e48da1c64832459b59fcaba1a4dac97bf5d7450c77753542eee94"
+    },
+    {
+      "id": "baseline/additive/Pod/db/app/db#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml#additive/Pod/db"
+    },
+    {
+      "id": "baseline/additive/Pod/db/app/db#securityContext.runAsUser",
+      "type": "integer",
+      "state": "known",
+      "value": 70,
+      "origin": "old.yaml#additive/Pod/db"
+    },
+    {
+      "id": "baseline/additive/Pod/db/app/db#storage[/data].claim",
+      "type": "string",
+      "state": "known",
+      "value": "records",
+      "origin": "old.yaml#additive/Pod/db"
+    },
+    {
+      "id": "baseline/additive/Pod/db/app/db#storage[/data].folder",
+      "type": "string",
+      "state": "known",
+      "value": "/",
+      "origin": "old.yaml#additive/Pod/db"
+    },
+    {
+      "id": "candidate/additive/Pod/db/app/db#image.platforms",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "linux/386",
+        "linux/amd64",
+        "linux/arm/v6",
+        "linux/arm/v7",
+        "linux/arm64",
+        "linux/ppc64le",
+        "linux/riscv64",
+        "linux/s390x"
+      ],
+      "origin": "sha256:bb377b7239d2774ac8cc76f481596ce96c5a6b5e9d141f6d0a0ee371a6e7c0f2"
+    },
+    {
+      "id": "candidate/additive/Pod/db/app/db#present",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "new.yaml"
+    },
+    {
+      "id": "candidate/additive/Pod/db/app/db#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "new.yaml#additive/Pod/db"
+    },
+    {
+      "id": "candidate/additive/Pod/db/app/db#securityContext.runAsUser",
+      "type": "integer",
+      "state": "known",
+      "value": 70,
+      "origin": "new.yaml#additive/Pod/db"
+    },
+    {
+      "id": "candidate/additive/records#found[/data]",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "additive/Pod/db/app/db /data /"
+      ],
+      "origin": "new.yaml"
+    },
+    {
+      "id": "candidate/additive/records#mounts",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "additive/Pod/db/app/db /data /"
+      ],
+      "origin": "new.yaml"
+    },
+    {
+      "id": "pool/general#platform",
+      "type": "string",
+      "state": "known",
+      "value": "linux/arm64",
+      "origin": "additive.json#pools[0].platform"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#data.rollback[/data].available",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + additive.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#data.rollback[/data].baselineIndex",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:ef257d85f76e48da1c64832459b59fcaba1a4dac97bf5d7450c77753542eee94",
+      "origin": "old.yaml -> new.yaml + additive.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#data.rollback[/data].baselineReads",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "pg17"
+      ],
+      "origin": "old.yaml -> new.yaml + additive.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#data.rollback[/data].candidateIndex",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:bb377b7239d2774ac8cc76f481596ce96c5a6b5e9d141f6d0a0ee371a6e7c0f2",
+      "origin": "old.yaml -> new.yaml + additive.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#data.rollback[/data].candidateWrites",
+      "type": "string",
+      "state": "known",
+      "value": "pg17",
+      "origin": "old.yaml -> new.yaml + additive.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#data.rollback[/data].claim",
+      "type": "string",
+      "state": "known",
+      "value": "records",
+      "origin": "old.yaml -> new.yaml + additive.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#data.rollback[/data].sameFolder",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + additive.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#data.rollback[/data].writable",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + additive.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#data.upgrade[/data].available",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + additive.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#data.upgrade[/data].baselineIndex",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:ef257d85f76e48da1c64832459b59fcaba1a4dac97bf5d7450c77753542eee94",
+      "origin": "old.yaml -> new.yaml + additive.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#data.upgrade[/data].baselineWritable",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + additive.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#data.upgrade[/data].baselineWrites",
+      "type": "string",
+      "state": "known",
+      "value": "pg17",
+      "origin": "old.yaml -> new.yaml + additive.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#data.upgrade[/data].candidateIndex",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:bb377b7239d2774ac8cc76f481596ce96c5a6b5e9d141f6d0a0ee371a6e7c0f2",
+      "origin": "old.yaml -> new.yaml + additive.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#data.upgrade[/data].candidateReads",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "pg17"
+      ],
+      "origin": "old.yaml -> new.yaml + additive.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#data.upgrade[/data].claim",
+      "type": "string",
+      "state": "known",
+      "value": "records",
+      "origin": "old.yaml -> new.yaml + additive.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#data.upgrade[/data].sameFolder",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + additive.json#dataFormats,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#image.rollback[docker.io/library/postgres:17.6-alpine].current",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:ef257d85f76e48da1c64832459b59fcaba1a4dac97bf5d7450c77753542eee94",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#image.rollback[docker.io/library/postgres:17.6-alpine].historical",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:ef257d85f76e48da1c64832459b59fcaba1a4dac97bf5d7450c77753542eee94",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#image.rollback[docker.io/library/postgres:17.6-alpine].platform",
+      "type": "string",
+      "state": "known",
+      "value": "linux/arm64",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#image.rollback[docker.io/library/postgres:17.6-alpine].platformConfig",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#schema.rollback[/data#records.payload].admitted",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + kubepact.dev/schema-revision + additive.json#schemaMigrations,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#schema.rollback[/data#records.payload].baselineIndex",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:ef257d85f76e48da1c64832459b59fcaba1a4dac97bf5d7450c77753542eee94",
+      "origin": "old.yaml -> new.yaml + kubepact.dev/schema-revision + additive.json#schemaMigrations,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#schema.rollback[/data#records.payload].baselineRevision",
+      "type": "string",
+      "state": "known",
+      "value": "records-v1",
+      "origin": "old.yaml -> new.yaml + kubepact.dev/schema-revision + additive.json#schemaMigrations,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#schema.rollback[/data#records.payload].candidateIndex",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:bb377b7239d2774ac8cc76f481596ce96c5a6b5e9d141f6d0a0ee371a6e7c0f2",
+      "origin": "old.yaml -> new.yaml + kubepact.dev/schema-revision + additive.json#schemaMigrations,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#schema.rollback[/data#records.payload].candidateRevision",
+      "type": "string",
+      "state": "known",
+      "value": "records-expand",
+      "origin": "old.yaml -> new.yaml + kubepact.dev/schema-revision + additive.json#schemaMigrations,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#schema.rollback[/data#records.payload].claim",
+      "type": "string",
+      "state": "known",
+      "value": "records",
+      "origin": "old.yaml -> new.yaml + kubepact.dev/schema-revision + additive.json#schemaMigrations,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#schema.rollback[/data#records.payload].complete",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + kubepact.dev/schema-revision + additive.json#schemaMigrations,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#schema.rollback[/data#records.payload].feature",
+      "type": "string",
+      "state": "known",
+      "value": "records.payload",
+      "origin": "old.yaml -> new.yaml + kubepact.dev/schema-revision + additive.json#schemaMigrations,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#schema.rollback[/data#records.payload].imagesMatch",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + kubepact.dev/schema-revision + additive.json#schemaMigrations,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#schema.rollback[/data#records.payload].provides",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "records.body",
+        "records.payload"
+      ],
+      "origin": "old.yaml -> new.yaml + kubepact.dev/schema-revision + additive.json#schemaMigrations,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#schema.rollback[/data#records.payload].revisionsMatch",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + kubepact.dev/schema-revision + additive.json#schemaMigrations,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#schema.rollback[/data#records.payload].sameFolder",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + kubepact.dev/schema-revision + additive.json#schemaMigrations,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#schema.rollback[/data#records.payload].writable",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + kubepact.dev/schema-revision + additive.json#schemaMigrations,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#schema.upgrade[/data#records.body].admitted",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + kubepact.dev/schema-revision + additive.json#schemaMigrations,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#schema.upgrade[/data#records.body].baselineIndex",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:ef257d85f76e48da1c64832459b59fcaba1a4dac97bf5d7450c77753542eee94",
+      "origin": "old.yaml -> new.yaml + kubepact.dev/schema-revision + additive.json#schemaMigrations,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#schema.upgrade[/data#records.body].baselineRevision",
+      "type": "string",
+      "state": "known",
+      "value": "records-v1",
+      "origin": "old.yaml -> new.yaml + kubepact.dev/schema-revision + additive.json#schemaMigrations,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#schema.upgrade[/data#records.body].candidateIndex",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:bb377b7239d2774ac8cc76f481596ce96c5a6b5e9d141f6d0a0ee371a6e7c0f2",
+      "origin": "old.yaml -> new.yaml + kubepact.dev/schema-revision + additive.json#schemaMigrations,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#schema.upgrade[/data#records.body].candidateRevision",
+      "type": "string",
+      "state": "known",
+      "value": "records-expand",
+      "origin": "old.yaml -> new.yaml + kubepact.dev/schema-revision + additive.json#schemaMigrations,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#schema.upgrade[/data#records.body].claim",
+      "type": "string",
+      "state": "known",
+      "value": "records",
+      "origin": "old.yaml -> new.yaml + kubepact.dev/schema-revision + additive.json#schemaMigrations,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#schema.upgrade[/data#records.body].complete",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + kubepact.dev/schema-revision + additive.json#schemaMigrations,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#schema.upgrade[/data#records.body].feature",
+      "type": "string",
+      "state": "known",
+      "value": "records.body",
+      "origin": "old.yaml -> new.yaml + kubepact.dev/schema-revision + additive.json#schemaMigrations,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#schema.upgrade[/data#records.body].imagesMatch",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + kubepact.dev/schema-revision + additive.json#schemaMigrations,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#schema.upgrade[/data#records.body].provides",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "records.body",
+        "records.payload"
+      ],
+      "origin": "old.yaml -> new.yaml + kubepact.dev/schema-revision + additive.json#schemaMigrations,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#schema.upgrade[/data#records.body].revisionsMatch",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + kubepact.dev/schema-revision + additive.json#schemaMigrations,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#schema.upgrade[/data#records.body].sameFolder",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + kubepact.dev/schema-revision + additive.json#schemaMigrations,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#schema.upgrade[/data#records.body].writable",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + kubepact.dev/schema-revision + additive.json#schemaMigrations,admissionUnchanged + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#storage.data-path[image metadata].available",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#storage.data-path[image metadata].changed",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#storage.data-path[image metadata].claim",
+      "type": "string",
+      "state": "known",
+      "value": "none",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#storage.data-path[image metadata].covered",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#storage.data-path[image metadata].directory",
+      "type": "string",
+      "state": "known",
+      "value": "unresolved",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#storage.data-path[image metadata].nestedVolume",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#storage.data-path[image metadata].newIndex",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:bb377b7239d2774ac8cc76f481596ce96c5a6b5e9d141f6d0a0ee371a6e7c0f2",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#storage.data-path[image metadata].oldIndex",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:ef257d85f76e48da1c64832459b59fcaba1a4dac97bf5d7450c77753542eee94",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#storage.data-path[image metadata].previous",
+      "type": "string",
+      "state": "known",
+      "value": "absent",
+      "origin": "old.yaml -> new.yaml"
+    }
+  ],
+  "results": [
+    {
+      "key": {
+        "subject": "additive/Pod/db/app/db",
+        "pool": "_",
+        "assertion": "data.rollback",
+        "requirement": "/data"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "ROLLBACK_FORMAT_READABLE",
+      "evidenceRefs": [
+        "transition/additive/Pod/db/app/db#data.rollback[/data].available",
+        "transition/additive/Pod/db/app/db#data.rollback[/data].baselineIndex",
+        "transition/additive/Pod/db/app/db#data.rollback[/data].baselineReads",
+        "transition/additive/Pod/db/app/db#data.rollback[/data].candidateIndex",
+        "transition/additive/Pod/db/app/db#data.rollback[/data].candidateWrites",
+        "transition/additive/Pod/db/app/db#data.rollback[/data].claim",
+        "transition/additive/Pod/db/app/db#data.rollback[/data].sameFolder",
+        "transition/additive/Pod/db/app/db#data.rollback[/data].writable"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "additive/Pod/db/app/db",
+        "pool": "_",
+        "assertion": "data.upgrade",
+        "requirement": "/data"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "UPGRADE_FORMAT_READABLE",
+      "evidenceRefs": [
+        "transition/additive/Pod/db/app/db#data.upgrade[/data].available",
+        "transition/additive/Pod/db/app/db#data.upgrade[/data].baselineIndex",
+        "transition/additive/Pod/db/app/db#data.upgrade[/data].baselineWritable",
+        "transition/additive/Pod/db/app/db#data.upgrade[/data].baselineWrites",
+        "transition/additive/Pod/db/app/db#data.upgrade[/data].candidateIndex",
+        "transition/additive/Pod/db/app/db#data.upgrade[/data].candidateReads",
+        "transition/additive/Pod/db/app/db#data.upgrade[/data].claim",
+        "transition/additive/Pod/db/app/db#data.upgrade[/data].sameFolder"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "additive/Pod/db/app/db",
+        "pool": "_",
+        "assertion": "image.rollback",
+        "requirement": "docker.io/library/postgres:17.6-alpine"
+      },
+      "disposition": "evaluated",
+      "verdict": "unknown",
+      "reasonCode": "ROLLBACK_UNRESOLVED",
+      "evidenceRefs": [
+        "transition/additive/Pod/db/app/db#image.rollback[docker.io/library/postgres:17.6-alpine].current",
+        "transition/additive/Pod/db/app/db#image.rollback[docker.io/library/postgres:17.6-alpine].historical",
+        "transition/additive/Pod/db/app/db#image.rollback[docker.io/library/postgres:17.6-alpine].platform",
+        "transition/additive/Pod/db/app/db#image.rollback[docker.io/library/postgres:17.6-alpine].platformConfig"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "additive/Pod/db/app/db",
+        "pool": "_",
+        "assertion": "schema.rollback",
+        "requirement": "/data#records.payload"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "SCHEMA_FEATURE_PRESENT",
+      "evidenceRefs": [
+        "transition/additive/Pod/db/app/db#schema.rollback[/data#records.payload].admitted",
+        "transition/additive/Pod/db/app/db#schema.rollback[/data#records.payload].baselineIndex",
+        "transition/additive/Pod/db/app/db#schema.rollback[/data#records.payload].baselineRevision",
+        "transition/additive/Pod/db/app/db#schema.rollback[/data#records.payload].candidateIndex",
+        "transition/additive/Pod/db/app/db#schema.rollback[/data#records.payload].candidateRevision",
+        "transition/additive/Pod/db/app/db#schema.rollback[/data#records.payload].claim",
+        "transition/additive/Pod/db/app/db#schema.rollback[/data#records.payload].complete",
+        "transition/additive/Pod/db/app/db#schema.rollback[/data#records.payload].feature",
+        "transition/additive/Pod/db/app/db#schema.rollback[/data#records.payload].imagesMatch",
+        "transition/additive/Pod/db/app/db#schema.rollback[/data#records.payload].provides",
+        "transition/additive/Pod/db/app/db#schema.rollback[/data#records.payload].revisionsMatch",
+        "transition/additive/Pod/db/app/db#schema.rollback[/data#records.payload].sameFolder",
+        "transition/additive/Pod/db/app/db#schema.rollback[/data#records.payload].writable"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "additive/Pod/db/app/db",
+        "pool": "_",
+        "assertion": "schema.upgrade",
+        "requirement": "/data#records.body"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "SCHEMA_FEATURE_PRESENT",
+      "evidenceRefs": [
+        "transition/additive/Pod/db/app/db#schema.upgrade[/data#records.body].admitted",
+        "transition/additive/Pod/db/app/db#schema.upgrade[/data#records.body].baselineIndex",
+        "transition/additive/Pod/db/app/db#schema.upgrade[/data#records.body].baselineRevision",
+        "transition/additive/Pod/db/app/db#schema.upgrade[/data#records.body].candidateIndex",
+        "transition/additive/Pod/db/app/db#schema.upgrade[/data#records.body].candidateRevision",
+        "transition/additive/Pod/db/app/db#schema.upgrade[/data#records.body].claim",
+        "transition/additive/Pod/db/app/db#schema.upgrade[/data#records.body].complete",
+        "transition/additive/Pod/db/app/db#schema.upgrade[/data#records.body].feature",
+        "transition/additive/Pod/db/app/db#schema.upgrade[/data#records.body].imagesMatch",
+        "transition/additive/Pod/db/app/db#schema.upgrade[/data#records.body].provides",
+        "transition/additive/Pod/db/app/db#schema.upgrade[/data#records.body].revisionsMatch",
+        "transition/additive/Pod/db/app/db#schema.upgrade[/data#records.body].sameFolder",
+        "transition/additive/Pod/db/app/db#schema.upgrade[/data#records.body].writable"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "additive/Pod/db/app/db",
+        "pool": "_",
+        "assertion": "storage.continuity",
+        "requirement": "/data"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "STORAGE_KEPT",
+      "evidenceRefs": [
+        "baseline/additive/Pod/db/app/db#storage[/data].claim",
+        "baseline/additive/Pod/db/app/db#storage[/data].folder",
+        "candidate/additive/Pod/db/app/db#present",
+        "candidate/additive/records#found[/data]",
+        "candidate/additive/records#mounts"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "additive/Pod/db/app/db",
+        "pool": "_",
+        "assertion": "storage.data-path",
+        "requirement": "image metadata"
+      },
+      "disposition": "evaluated",
+      "verdict": "unknown",
+      "reasonCode": "DATA_PATH_UNRESOLVED",
+      "evidenceRefs": [
+        "transition/additive/Pod/db/app/db#storage.data-path[image metadata].available",
+        "transition/additive/Pod/db/app/db#storage.data-path[image metadata].changed",
+        "transition/additive/Pod/db/app/db#storage.data-path[image metadata].claim",
+        "transition/additive/Pod/db/app/db#storage.data-path[image metadata].covered",
+        "transition/additive/Pod/db/app/db#storage.data-path[image metadata].directory",
+        "transition/additive/Pod/db/app/db#storage.data-path[image metadata].nestedVolume",
+        "transition/additive/Pod/db/app/db#storage.data-path[image metadata].newIndex",
+        "transition/additive/Pod/db/app/db#storage.data-path[image metadata].oldIndex",
+        "transition/additive/Pod/db/app/db#storage.data-path[image metadata].previous"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "additive/Pod/db/app/db",
+        "pool": "general",
+        "assertion": "kubelet.nonroot",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "NONROOT_UID",
+      "evidenceRefs": [
+        "candidate/additive/Pod/db/app/db#securityContext.runAsNonRoot",
+        "candidate/additive/Pod/db/app/db#securityContext.runAsUser"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "additive/Pod/db/app/db",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "PLATFORM_MATCH",
+      "evidenceRefs": [
+        "candidate/additive/Pod/db/app/db#image.platforms",
+        "pool/general#platform"
+      ],
+      "blockingPrerequisites": []
+    }
+  ],
+  "changes": [],
+  "coverage": {
+    "pass": 7,
+    "fail": 0,
+    "unknown": 2,
+    "blocked": 0,
+    "inapplicable": 0,
+    "unassessed": []
+  },
+  "gate": {
+    "strict": false,
+    "exitCode": 0
+  },
+  "errors": []
+}

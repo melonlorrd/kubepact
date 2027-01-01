@@ -61,3 +61,29 @@ func TestFormatEvidenceProjection(t *testing.T) {
 		})
 	}
 }
+
+func TestSchemaEvidenceProjection(t *testing.T) {
+	for _, assertion := range []string{resolve.SchemaUpgradeAssertion, resolve.SchemaRollbackAssertion} {
+		c := manual()
+		c.Key.Assertion = assertion
+		c.Key.Requirement = "/data#records.payload"
+		prefix := "transition/" + c.Key.Subject.String() + "#" + assertion + "[" + c.Key.Requirement + "]."
+		for _, key := range []string{"baselineIndex", "candidateIndex", "baselineRevision", "candidateRevision", "claim", "feature"} {
+			c.Evidence = append(c.Evidence, strFact(t, prefix+key, "value"))
+		}
+		for _, key := range []string{"admitted", "complete", "imagesMatch", "revisionsMatch", "sameFolder", "writable"} {
+			c.Evidence = append(c.Evidence, boolFact(t, prefix+key, true))
+		}
+		if _, err := upgradeInput(c); err == nil {
+			t.Fatal("missing schema inventory accepted")
+		}
+		c.Evidence = append(c.Evidence, strFact(t, prefix+"provides", "records.payload"))
+		if _, err := upgradeInput(c); err == nil {
+			t.Fatal("scalar schema inventory accepted")
+		}
+		c.Evidence[len(c.Evidence)-1] = listFact(t, prefix+"provides", "records.payload")
+		if _, err := upgradeInput(c); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
