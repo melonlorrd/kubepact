@@ -741,7 +741,7 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 
 54. Done. Explain impact and mitigation for failures and unknowns in terminal reports. Preserve reason codes, evidence, JSON, verdicts and enforcement.
 55. Done. Add a bounded Markdown review summary with failure priority, counts, example subjects and the same guidance. Keep untrusted fields out of active markup and workflow commands.
-56. Done. Provide reusable [GitHub Actions and GitLab CI examples](ci.md) for pre-rendered upgrades. Keep the baseline and profile separate from candidate changes. Verify built examples, strict unknowns, tool errors and output safety. Do not grant write access, post comments or deploy workloads.
+56. Done. Provide a reusable [GitHub Actions workflow](ci.md) for pre-rendered upgrades. Keep the baseline and profile separate from candidate changes. Verify built examples, strict unknowns, tool errors and output safety. Do not grant write access, post comments or deploy workloads.
 
 57. Done. Resolve StatefulSet update fields, mounted PVC requests and optional site evidence for StorageClass expansion. Compare Kubernetes quantities by value and keep opaque template data out of reports.
 58. Done. Evaluate in-place StatefulSet changes, claim retention, PVC class and size changes, and single-Pod writer conflicts. Add healthy, broken and withheld-evidence cases, evidence validation and operator guidance. Bump the evaluator version.
@@ -766,6 +766,19 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 72. Done. Isolate the PostgreSQL remount failure in a disposable guest. Compare volume plugins, group settings and normal versus direct startup. Record predictions before boot, directory modes before and after startup, the actual failure or query result and recovery.
 73. Done. Use the comparison to bound an offline volume permission check. Require evidence for concrete decisions and leave uncertain outcomes unknown. Exercise the built CLI with failures, controls and missing evidence.
 74. Done. Repeat the permission cases in a fresh guest with the new predictions sealed before boot. Score the specific check separately from the gate and document the remaining limits.
+
+75. Planned. Prepare the [0.0.1 preview](#binary-preview) with an MIT license, a GitHub Actions check and downloadable binaries.
+76. Planned. Provide an interactive offline demonstration of upgrade decisions and verify it in a disposable guest.
+77. Planned. Freeze the evaluator and select previously unused public chart pairs. Compare update predictions with an independent Kubernetes API observation in the isolated lab.
+78. Planned. Verify the release assets, installation instructions and checksums for the preview.
+
+### Binary preview
+
+Publish version `0.0.1` as an advisory preview. This distribution milestone leaves the [exit criteria](#exit-criteria) and the [production validation targets](testing/validation.md#release-criteria) open. The binary version identifies the distribution. The evaluator ID continues to identify decision behavior in archived reports.
+
+- Build standalone `kubepact` and optional `kubepact-images` binaries for Linux AMD64, Linux ARM64 and macOS ARM64. Verify the version with `--version`. Distribute SHA-256 checksums.
+- Run tests on GitHub Actions before publication. Tagged releases must match the source version. Keep pull request review advisory.
+- The demo uses fixed synthetic or public evidence. It requires no cluster credentials or remote terminal access.
 
 ### Upgrade lab acceptance
 

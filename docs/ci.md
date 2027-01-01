@@ -1,6 +1,6 @@
 # Advisory upgrade reviews
 
-The [GitHub Actions workflow](../examples/ci/github-actions.yml) and [GitLab CI job](../examples/ci/gitlab-ci.yml) review rendered manifests before a merge. Both use the same [review script](../examples/ci/review.sh). They are opt-in examples. Neither deploys workloads, collects images, uploads reports or posts comments.
+The opt-in [GitHub Actions workflow](../examples/ci/github-actions.yml) uses a [review script](../examples/ci/review.sh) to check rendered manifests before a merge. It runs without deployments, image collection, report uploads or automated comments.
 
 ## Try it locally
 
@@ -62,18 +62,14 @@ jobs:
       namespace: apps
 ```
 
-## GitLab CI
-
-Copy the [job](../examples/ci/gitlab-ci.yml) into the root `.gitlab-ci.yml`. Adjust its four input variables and use an existing stage if the pipeline has no `test` stage. The [merge request rule](https://docs.gitlab.com/ci/pipelines/merge_request_pipelines/) selects merge request pipelines. The [diff base SHA and pipeline commit](https://docs.gitlab.com/ci/variables/predefined_variables/) supply the two revisions. The job prints the Markdown summary in its log.
-
 ## Trust boundary
 
 Use isolated, unprivileged runners without deployment credentials. Restrict access to logs and summaries. They contain workload names, paths and resource identifiers. Never commit Secret values or export private Helm values into a review. Use a separate protected process to prepare sensitive inputs.
 
-The examples read the helper, profile and baseline from the review base. The proposed manifest is data. A contributor may still edit the CI definition itself. Protect workflow changes, review updates to [pinned actions](https://docs.github.com/en/actions/reference/security/secure-use#using-third-party-actions) and the runner image, and keep write tokens and secrets out of untrusted pipelines. These jobs are advisory and cannot authorize deployment.
+The workflow reads the helper, profile and baseline from the review base. The proposed manifest is data. A contributor may still edit the CI definition itself. Protect workflow changes, review updates to [pinned actions](https://docs.github.com/en/actions/reference/security/secure-use#using-third-party-actions) and the runner image, and keep write tokens and secrets out of untrusted pipelines. These jobs are advisory and cannot authorize deployment.
 
 ## Verification
 
-`go test ./examples/ci` runs both YAML shell steps in temporary Git repositories. The tests cover a healthy comparison with image evidence, mixed-version routing, an immutable selector, invalid YAML, a symlink and an absent file. The proposed revision also changes the profile, baseline, build inputs and helper. The tests verify that those replacements do not control the review.
+`go test ./examples/ci` runs the GitHub Actions review step in temporary Git repositories. The tests cover a healthy comparison with image evidence, mixed-version routing, an immutable selector, invalid YAML, a symlink and an absent file. The proposed revision also changes the profile, baseline, build inputs and helper. The tests verify that those replacements do not control the review.
 
-On 2026-12-31 all 12 cases passed on macOS and in a disposable ARM64 Linux VM created with [vfkit-nix](https://github.com/melonlorrd/vfkit-nix). The Linux run used the pinned GitLab image filesystem, Go 1.27.5 and a local module cache with outbound traffic blocked. The test ran both scripts under `sh`. Hosted runners, event delivery and summary rendering remain untested.
+The six GitHub Actions scenarios run under `sh` in temporary repositories. Live pull request events and hosted summary rendering remain untested.

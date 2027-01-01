@@ -103,7 +103,7 @@ Expect exit **1** and `ROLLBACK_CONFIG_FROZEN`. The previous release would need 
 
 Add `--format markdown` to any example for a compact summary with failures first, affected workloads, impact and suggested actions. Use `--format json` for complete machine-readable evidence.
 
-The [advisory CI guide](docs/ci.md) includes [GitHub Actions](examples/ci/github-actions.yml) and [GitLab CI](examples/ci/gitlab-ci.yml) examples. They show findings without blocking the job. An invalid input or failed checker stops the review. Both templates are opt-in.
+The [advisory CI guide](docs/ci.md) includes an opt-in [GitHub Actions workflow](examples/ci/github-actions.yml). It shows findings without blocking the job. An invalid input or failed checker stops the review.
 
 ## Operational use cases
 

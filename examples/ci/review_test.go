@@ -51,23 +51,16 @@ func commit(t *testing.T, dir, message string) string {
 	return git(t, dir, "rev-parse", "HEAD")
 }
 
-func reviewSteps(t *testing.T) map[string]string {
+func reviewStep(t *testing.T) string {
 	t.Helper()
 	var github struct {
 		Jobs map[string]struct{ Steps []struct{ Run string } }
 	}
-	var gitlab map[string]struct{ Script []string }
 	if err := yaml.Unmarshal(read(t, "github-actions.yml"), &github); err != nil {
 		t.Fatal(err)
 	}
-	if err := yaml.Unmarshal(read(t, "gitlab-ci.yml"), &gitlab); err != nil {
-		t.Fatal(err)
-	}
 	steps := github.Jobs["review"].Steps
-	return map[string]string{
-		"github": steps[len(steps)-1].Run,
-		"gitlab": strings.Join(gitlab["kubepact-review"].Script, "\n"),
-	}
+	return steps[len(steps)-1].Run
 }
 
 func imageDirectory(t *testing.T) string {
@@ -124,69 +117,64 @@ func TestAdvisoryReview(t *testing.T) {
 		t.Fatalf("build: %s", out)
 	}
 	images := imageDirectory(t)
-	for provider, step := range reviewSteps(t) {
-		for _, test := range []struct {
-			file, reason string
-			code         int
-		}{
-			{"unchanged.yaml", "No failed checks", 0},
-			{"testdata/upgrade/new.yaml", "SERVICE_TRANSITION_GAP", 0},
-			{"selector.yaml", "SELECTOR_IMMUTABLE", 0},
-			{"invalid.yaml", "Checker exited 3", 3},
-			{"link.yaml", "regular file", 3},
-			{"missing.yaml", "regular file", 3},
-		} {
-			t.Run(provider+"/"+test.file, func(t *testing.T) {
-				temp := t.TempDir()
-				summary := filepath.Join(temp, "summary")
-				cmd := exec.Command("sh", "-ec", step)
-				cmd.Dir = dir
-				cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + temp, "TMPDIR=" + temp,
-					"GOPROXY=off", "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=/dev/null",
-					"BASE_SHA=" + base, "GITHUB_SHA=" + head, "GITHUB_STEP_SUMMARY=" + summary,
-					"CI_MERGE_REQUEST_DIFF_BASE_SHA=" + base, "CI_COMMIT_SHA=" + head,
-					"BASELINE=testdata/upgrade/old.yaml", "CANDIDATE=" + test.file,
-					"PROFILE=testdata/storage/profiles/arm64.json", "NAMESPACE=apps"}
-				if test.file == "testdata/upgrade/new.yaml" {
-					for _, key := range []string{"GOMODCACHE", "GOCACHE"} {
-						value, err := exec.Command("go", "env", key).Output()
-						if err != nil {
-							t.Fatal(err)
-						}
-						cmd.Env = append(cmd.Env, key+"="+strings.TrimSpace(string(value)))
+	step := reviewStep(t)
+	for _, test := range []struct {
+		file, reason string
+		code         int
+	}{
+		{"unchanged.yaml", "No failed checks", 0},
+		{"testdata/upgrade/new.yaml", "SERVICE_TRANSITION_GAP", 0},
+		{"selector.yaml", "SELECTOR_IMMUTABLE", 0},
+		{"invalid.yaml", "Checker exited 3", 3},
+		{"link.yaml", "regular file", 3},
+		{"missing.yaml", "regular file", 3},
+	} {
+		t.Run(test.file, func(t *testing.T) {
+			temp := t.TempDir()
+			summary := filepath.Join(temp, "summary")
+			cmd := exec.Command("sh", "-ec", step)
+			cmd.Dir = dir
+			cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + temp, "TMPDIR=" + temp,
+				"GOPROXY=off", "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=/dev/null",
+				"BASE_SHA=" + base, "GITHUB_SHA=" + head, "GITHUB_STEP_SUMMARY=" + summary,
+				"BASELINE=testdata/upgrade/old.yaml", "CANDIDATE=" + test.file,
+				"PROFILE=testdata/storage/profiles/arm64.json", "NAMESPACE=apps"}
+			if test.file == "testdata/upgrade/new.yaml" {
+				for _, key := range []string{"GOMODCACHE", "GOCACHE"} {
+					value, err := exec.Command("go", "env", key).Output()
+					if err != nil {
+						t.Fatal(err)
 					}
-				} else {
-					cmd.Env = append(cmd.Env, "KUBEPACT_BIN="+binary)
+					cmd.Env = append(cmd.Env, key+"="+strings.TrimSpace(string(value)))
 				}
-				if test.file == "unchanged.yaml" {
-					cmd.Env = append(cmd.Env, "KUBEPACT_IMAGES="+images)
+			} else {
+				cmd.Env = append(cmd.Env, "KUBEPACT_BIN="+binary)
+			}
+			if test.file == "unchanged.yaml" {
+				cmd.Env = append(cmd.Env, "KUBEPACT_IMAGES="+images)
+			}
+			var stdout, stderr bytes.Buffer
+			cmd.Stdout = &stdout
+			cmd.Stderr = &stderr
+			if err := cmd.Run(); cmd.ProcessState == nil || cmd.ProcessState.ExitCode() != test.code {
+				t.Fatalf("unexpected exit: %v %s", err, stderr.String())
+			}
+			if stdout.Len() != 0 {
+				t.Fatal("summary appeared on stdout")
+			}
+			output := string(read(t, summary))
+			if strings.Contains(output+stderr.String(), "PRIVATE_VALUE") {
+				t.Fatal("input leaked")
+			}
+			if test.code != 0 {
+				if output != "" || !strings.Contains(stderr.String(), test.reason) {
+					t.Errorf("unexpected tool error: %s", stderr.String())
 				}
-				var stdout, stderr bytes.Buffer
-				cmd.Stdout = &stdout
-				cmd.Stderr = &stderr
-				if err := cmd.Run(); cmd.ProcessState == nil || cmd.ProcessState.ExitCode() != test.code {
-					t.Fatalf("unexpected exit: %v %s", err, stderr.String())
-				}
-				output := stdout.String()
-				if provider == "github" {
-					if output != "" {
-						t.Fatal("summary appeared on stdout")
-					}
-					output = string(read(t, summary))
-				}
-				if strings.Contains(output+stderr.String(), "PRIVATE_VALUE") {
-					t.Fatal("input leaked")
-				}
-				if test.code != 0 {
-					if output != "" || !strings.Contains(stderr.String(), test.reason) {
-						t.Errorf("unexpected tool error: %s", stderr.String())
-					}
-					return
-				}
-				if !strings.Contains(output, test.reason) || strings.Contains(output, "**Action**") != (test.reason != "No failed checks") {
-					t.Fatalf("missing %s in review", test.reason)
-				}
-			})
-		}
+				return
+			}
+			if !strings.Contains(output, test.reason) || strings.Contains(output, "**Action**") != (test.reason != "No failed checks") {
+				t.Fatalf("missing %s in review", test.reason)
+			}
+		})
 	}
 }
