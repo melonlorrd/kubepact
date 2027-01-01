@@ -1,10 +1,11 @@
 package main
 
 import (
-	"github.com/melonlorrd/kubepact/internal/release"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/melonlorrd/kubepact/internal/release"
 )
 
 func TestBinaryVersion(t *testing.T) {

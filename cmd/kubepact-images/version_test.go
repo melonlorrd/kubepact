@@ -2,10 +2,11 @@ package main
 
 import (
 	"context"
-	"github.com/melonlorrd/kubepact/internal/registry"
-	"github.com/melonlorrd/kubepact/internal/release"
 	"strings"
 	"testing"
+
+	"github.com/melonlorrd/kubepact/internal/registry"
+	"github.com/melonlorrd/kubepact/internal/release"
 )
 
 func TestBinaryVersion(t *testing.T) {
