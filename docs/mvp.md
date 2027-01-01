@@ -12,7 +12,7 @@ The MVP predicts published upgrade failures from release artifacts, before rollo
 | [Rollback safety](#rollback-safety) | Implemented. [Eight ARM64 recovery cases](testing/lab.md#rollback-recovery) recorded. |
 | [Forward data compatibility](#forward-data-compatibility) | Implemented. [Six PostgreSQL transitions](testing/accuracy.md#observed-results-with-declarations) recorded with declared formats. |
 | [Database schema migrations](#database-schema-migrations) | Implemented. [PostgreSQL reader observations](testing/accuracy.md#schema-evidence-follow-up) recorded for a rename and an additive change. |
-| [Volume permissions](#volume-permissions) | Planned. Compare remount behavior and startup paths before defining a rule. |
+| [Volume permissions](#volume-permissions) | [Nine replacements](testing/accuracy.md#postgresql-remount-experiment) observed. Offline check planned. |
 | [Upgrade accuracy](testing/accuracy.md) | Evaluator 0.9.0 measured on 13 public incident reductions and six PostgreSQL transitions. |
 | Lab harness | Implemented. One [non-root run](testing/lab.md#recorded-run) and one [storage run](testing/lab.md#recorded-storage-run) recorded. |
 
@@ -763,7 +763,7 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 70. Done. Check both candidate and rollback reader requirements against the declared post-migration schema in Rego. Test independent failures, controls, missing evidence, redaction, report formats and enforcement with the built CLI.
 71. Done. Repeat the six PostgreSQL transitions with explicit evidence for the two SQL changes. Seal predictions before boot, verify candidate and restored reads and guest deletion, and report limitations separately from the frozen study.
 
-72. Planned. Isolate the PostgreSQL remount failure in a disposable guest. Compare volume plugins, group settings and normal versus direct startup. Record predictions before boot, directory modes before and after startup, the actual failure or query result and recovery.
+72. Done. Isolate the PostgreSQL remount failure in a disposable guest. Compare volume plugins, group settings and normal versus direct startup. Record predictions before boot, directory modes before and after startup, the actual failure or query result and recovery.
 73. Planned. Use the comparison to bound an offline volume permission check. Require evidence for concrete decisions and leave uncertain outcomes unknown. Exercise the built CLI with failures, controls and missing evidence.
 74. Planned. Repeat the permission cases in a fresh guest with the new predictions sealed before boot. Score the specific check separately from the gate and document the remaining limits.
 
@@ -836,7 +836,11 @@ Evaluator 0.11.0 adds two schema checks. Under `--upgrade`, an optional trusted 
 
 Investigate the [observed remount rejections](testing/accuracy.md#startup-on-remount) on a continuing writable PVC. Use the same pinned database versions and non-root identity. Compare the K3s provisioner with explicitly selected volume plugins. Keep the directory owner fixed. Vary Pod `fsGroup`, change policy and the server startup path independently. Do not repair the directory in the observer before scoring. A generic startup error cannot confirm a mode rejection.
 
-The planned check concerns a specific permission change at replacement. A group setting alone cannot establish the storage implementation, previous directory mode or startup behavior. Keep historical gates separate.
+Under `--upgrade`, the planned `storage.permissions` check concerns a PostgreSQL data directory on a continuing PVC at replacement. A group setting alone cannot establish the storage implementation, previous directory mode or startup behavior. Keep historical gates separate.
+
+- Require an optional trusted `postgresPermissions` entry for each reviewed regular application subject. Bind both index digests, the claim, mount and literal data directory. Assume a healthy baseline followed by a fresh exclusive remount. Require a stable explicit non-root UID, unchanged admission and a recognized startup path.
+- Compare the declared volume behavior with the Pod's group and change policy. For `OnRootMismatch`, require the previous volume root GID and mode when a recursive change is possible. Distinguish the root from the data directory.
+- Fail if a recursive change adds group write permission and startup leaves it in place. Pass for preserved or restored permissions. Keep unsupported or missing evidence unknown. Never discover volumes or execute commands in the checker.
 
 ## Demonstrated usefulness
 

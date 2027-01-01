@@ -149,3 +149,25 @@ Only two of the six transitions had schema declarations. All four reader predict
 After permission repair the [default gate](../../lab/results/20270101T042918Z-schema/results.tsv) blocked **3 of 3 known failures** and **0 of 3 working controls**, with no tool errors. Physical formats identified the major upgrade, storage continuity identified the claim change and schema evidence identified the rollback query failure. The gate missed the separate remount issue.
 
 `sh lab/accuracy_test.sh` replays the saved predictions offline. `sh lab/accuracy.sh schema` repeats the [database experiment](lab.md#schema-evidence-run) in a fresh guest.
+
+## PostgreSQL remount experiment
+
+The [nine replacements](lab.md#postgresql-remount-experiment) isolate the earlier startup failures. Evaluator 0.11.0 checked plain manifests before the [ARM64 guest](../../lab/results/20270101T100527Z-remount/node.json) started. The [default gate](../../lab/results/20270101T100527Z-remount/results.tsv) allowed all nine. It missed three mode rejections and allowed six working controls. Harness revision `f6aa68f` verified the [preboot hashes](../../lab/results/20270101T100527Z-remount/predictions.sha256) and deletion.
+
+### Observed modes
+
+The [measurements](../../lab/results/20270101T100527Z-remount/observations.tsv) include a read-only probe before the server ran. The baseline process and candidate both ran as UID 70. The data directory was a child of the volume root. None of the cases needed an observer repair.
+
+| Backing volume | Candidate policy and group | Data mode before startup | Startup and result |
+|---|---|---|---|
+| Dynamic local-path and static `local` | Default or `Always`, 70 | `2700` → `2770` | Both direct launches failed. Both image entrypoints restored `0700` and returned the row. |
+| Static `local` | No group | `2700` unchanged | Direct launch returned the row. |
+| Static `local` | `OnRootMismatch`, 70 | `2700` unchanged | The volume root had GID 70 and mode `2770`. Direct launch returned the row. |
+| Static `local` | `OnRootMismatch`, 71 | `2700` → `2770` | The root group differed. Direct launch failed. |
+| Static `hostPath` PV | `Always`, 70 | `0700` unchanged | Both startup paths returned the row. |
+
+K3s provisioned a `local` PV in the two dynamic cases. The two static volume plugins provide distinct controls. The original row was readable through the old image entrypoint on the same PVC in all nine cases.
+
+The [kubelet's Linux implementation](https://github.com/kubernetes/kubernetes/blob/master/pkg/volume/volume_linux.go) adds group write permission during recursive changes to writable directories. [PostgreSQL 17](https://github.com/postgres/postgres/blob/REL_17_STABLE/src/backend/utils/init/miscinit.c) rejects a group-writable data directory. The [image entrypoint](https://github.com/docker-library/postgres/blob/master/docker-entrypoint.sh) attempts to restore its mode. A successful repair here does not establish that another image or UID can do so.
+
+[Kubernetes documents](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/#configure-volume-permission-and-ownership-change-policy-for-pods) that support varies by volume type and a CSI driver may handle the mount group itself. This experiment tested two in-tree plugins on one ARM64 node. It did not exercise CSI, concurrent mounts, network filesystems, AMD64 or a production controller.

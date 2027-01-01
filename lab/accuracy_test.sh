@@ -73,4 +73,21 @@ for run in "$formats" "$schema"; do
     cmp "$tmp/expected" "$tmp/report"
   done < "$tmp/cases"
 done
+remount=lab/results/20270101T100527Z-remount
+"$tmp/score" remount "$remount" > "$tmp/scores"
+cmp "$remount/results.tsv" "$tmp/scores"
+refused "$tmp/score" verify-postgres "$remount"
+refused "$tmp/score" verify-remount "$database"
+tail -n +2 lab/accuracy/remount.tsv > "$tmp/cases"
+remount_pod() {
+  jq -ne --arg version "$1" --arg claim records --arg migration none -f lab/accuracy/postgres.jq > "$tmp/pod"
+  jq -e --arg group "$2" --arg policy "$3" --arg startup "$4" -f lab/accuracy/remount.jq "$tmp/pod"
+}
+remount_pod 17.6 70 default seed > "$tmp/old.yaml"
+while read -r name storage group policy startup; do
+  remount_pod 17.7 "$group" "$policy" "$startup" > "$tmp/new.yaml"
+  "$tmp/kubepact" check "$tmp/new.yaml" --baseline "$tmp/old.yaml" --upgrade --namespace "$name" \
+    --profile testdata/storage/profiles/arm64.json --format json --as-of 2027-01-01T00:00:00Z > "$tmp/report"
+  cmp "$remount/predictions/$name.json" "$tmp/report"
+done < "$tmp/cases"
 echo "Incident replay, PostgreSQL predictions, scoring and isolation guards passed"

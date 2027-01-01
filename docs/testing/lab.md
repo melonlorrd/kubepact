@@ -301,3 +301,20 @@ The major case targets the failure to open the old database. An isolated rollbac
 - The scorer requires the exact reader, mount and feature results before boot. Only `ROLLBACK_SCHEMA_MISSING` for `rename/Pod/db/app/db` and `/data#records.payload` matches the rollback failure. Other causes cannot earn attribution.
 
 The lab models old and new clients with explicit queries in one database Pod. It does not exercise a separate application server or a migration framework.
+
+### PostgreSQL remount experiment
+
+`sh lab/accuracy.sh remount [new-output-directory]` checks [nine replacements](../../lab/accuracy/remount.tsv) with plain manifests. It uses the same offline guest, prediction seal, image lock and deletion checks as the PostgreSQL accuracy run. Each namespace gets a new PVC and one database Pod at a time. No lab path is shared with the Mac.
+
+| Factor | Cases |
+|---|---|
+| Storage | Dynamic K3s local-path provisioning and two static PV types, `local` and `hostPath`. The latter use separate empty directories under a newly created guest directory. Record the bound PV source in every case. |
+| Group | Baseline group 70. The candidate uses the default change policy, explicit `Always`, no `fsGroup`, or `OnRootMismatch` with group 70 or 71. Process UID and primary GID stay 70. |
+| Startup | Run `postgres` directly or let the image entrypoint invoke it. Both use a Unix socket and disable TCP listeners. |
+
+1. Initialize PostgreSQL 17.6, write and read a synthetic row, stop the server and measure the volume root and data directory. Delete the Pod.
+2. Start 17.7 on the original PVC. A read-only init container records the data directory mode, UID and GID after mount and before server startup. Check the running or terminated image against the pinned manifest or config.
+3. Require either a successful query returning the original row or a failed Pod with PostgreSQL's exact data directory permission error. Capture the directory mode again on success. The observer never repairs the database directory.
+4. Delete the candidate and start 17.6 through its normal image entrypoint. Require the original PVC UID, server version and row. Record the recovery mode. A missing measurement or unrelated failure stops scoring.
+
+Modes in `observations.tsv` use octal permissions followed by decimal UID and GID. A dash means the server failed before a post-start measurement was possible. The static `hostPath` PV is a single-node test control confined to this disposable guest.

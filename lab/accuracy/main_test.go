@@ -95,3 +95,23 @@ func TestIncompleteOrUnrelatedObservations(t *testing.T) {
 		}
 	}
 }
+
+func TestRemountObservations(t *testing.T) {
+	raw, err := os.ReadFile("../results/20270101T100527Z-remount/observations.tsv")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cases, err := remounts(raw); err != nil || len(cases) != 9 {
+		t.Fatal(cases, err)
+	}
+	for _, pair := range [][2]string{
+		{"local-no-group", "other"}, {"local-direct\tlocal\t", "local-direct\thostPath\t"}, {"2770:70:70\t2700", "invalid\t2700"}, {"2770:70:71", "2770:70:70"},
+		{"\trejected\t", "\tvisible\t"}, {"\tvisible\t", "\ttimeout\t"},
+		{"\trejected\t", "\trejected\tinvalid"},
+	} {
+		invalid := strings.Replace(string(raw), pair[0], pair[1], 1)
+		if _, err := remounts([]byte(invalid)); err == nil {
+			t.Errorf("accepted invalid observation %q -> %q", pair[0], pair[1])
+		}
+	}
+}

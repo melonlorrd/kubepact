@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"github.com/melonlorrd/kubepact/internal/model"
@@ -229,6 +230,8 @@ func remountPlan() ([][]string, error) {
 	return planned("remount.tsv", "case storage group policy startup")
 }
 
+var rootMeasurement = regexp.MustCompile(`^[0-7]{3,4}:[0-9]+:[0-9]+$`)
+
 func remounts(data []byte) ([]transition, error) {
 	table, err := remountPlan()
 	if err != nil {
@@ -248,7 +251,7 @@ func remounts(data []byte) ([]transition, error) {
 		valid := func(mode string) bool {
 			return mode == "700:70:70" || mode == "2700:70:70"
 		}
-		if !valid(o[3]) || !valid(o[7]) || o[2] == "" {
+		if !valid(o[3]) || !valid(o[7]) || !rootMeasurement.MatchString(o[2]) || (row[3] == "OnRootMismatch" && o[2] != "2770:70:70") {
 			return nil, fmt.Errorf("%s: unverified baseline or recovery", row[0])
 		}
 		changed := o[4] == "2770:70:"+row[2] && row[2] != "none"
