@@ -101,7 +101,7 @@ func prediction(dir, name string, mode string) (model.Report, error) {
 	if err != nil || len(r.Errors) != 0 || r.Gate.Strict || r.Gate.ExitCode > 1 ||
 		string(code) != fmt.Sprintln(r.Gate.ExitCode) || (r.Gate.ExitCode == 1) != (r.Coverage.Fail > 0) ||
 		r.Run.PolicyID != "builtin" ||
-		(version != "kubepact/0.9.0" && version != "kubepact/0.10.0" && version != "kubepact/0.11.0") ||
+		(version != "kubepact/0.9.0" && version != "kubepact/0.10.0" && version != "kubepact/0.11.0" && version != "kubepact/0.12.0") ||
 		r.Run.ProfileID != "lab-arm64" || r.Run.BaselineID != "old.yaml" || r.Run.ReleaseID != "new.yaml" {
 		return model.Report{}, errors.New("invalid prediction")
 	}
@@ -114,7 +114,7 @@ func prediction(dir, name string, mode string) (model.Report, error) {
 	}
 	if mode == "schema" {
 		revision = "3"
-		if version != "kubepact/0.11.0" || (name == "rename" || name == "additive") &&
+		if (version != "kubepact/0.11.0" && version != "kubepact/0.12.0") || (name == "rename" || name == "additive") &&
 			(readerReason(r, name, "schema.upgrade", "/data#records.body") == "" || readerReason(r, name, "schema.rollback", "/data#records.payload") == "") {
 			return model.Report{}, errors.New("missing schema prediction")
 		}

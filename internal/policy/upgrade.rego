@@ -168,6 +168,44 @@ else := ["fail", "ROLLBACK_CONFIG_FROZEN"] if f.changed
 else := ["fail", "ROLLBACK_CONFIG_FROZEN"] if f.baselineImmutable == "false"
 else := ["unknown", "ROLLBACK_CONFIG_UNRESOLVED"]
 
+permission_ready if {
+    f.admitted
+    f.supported
+    f.imagesMatch
+    f.sameFolder
+    f.writable
+    f.exclusive
+    f.sameUser
+    f.directoryMatches
+    f.startup in {"entrypoint", "direct"}
+    f.handling in {"unchanged", "kubelet"}
+    f.fsGroup != "unresolved"
+    f.policy in {"Always", "OnRootMismatch"}
+}
+
+root_matches if {
+    f.rootGroup == f.fsGroup
+    f.rootSetgid
+    f.rootOwnerBits == 7
+    f.rootGroupBits == 7
+}
+
+permissions := ["unknown", "VOLUME_MODE_UNRESOLVED"] if not permission_ready
+else := ["pass", "VOLUME_MODE_PRESERVED"] if f.fsGroup == "none"
+else := ["pass", "VOLUME_MODE_PRESERVED"] if f.handling == "unchanged"
+else := ["unknown", "VOLUME_MODE_UNRESOLVED"] if {
+    f.policy == "OnRootMismatch"
+    f.rootMode == "missing"
+}
+else := ["pass", "VOLUME_MODE_PRESERVED"] if {
+    f.policy == "OnRootMismatch"
+    root_matches
+}
+else := ["fail", "VOLUME_MODE_CONFLICT"] if f.startup == "direct"
+else := ["pass", "VOLUME_MODE_RESTORED"] if f.entrypointRestores == "true"
+else := ["fail", "VOLUME_MODE_CONFLICT"] if f.entrypointRestores == "false"
+else := ["unknown", "VOLUME_MODE_UNRESOLVED"]
+
 schema_missing := "UPGRADE_SCHEMA_MISSING" if input.assertion == "schema.upgrade"
 else := "ROLLBACK_SCHEMA_MISSING" if input.assertion == "schema.rollback"
 
@@ -199,6 +237,7 @@ else := ["fail", "ROLLBACK_FORMAT_INCOMPATIBLE"]
 outcome := claim_rollback if input.assertion == "storage.rollback"
 else := rollback_hook if input.assertion == "helm.rollback"
 else := config_rollback if input.assertion == "config.rollback"
+else := permissions if input.assertion == "storage.permissions"
 else := schema_reader if input.assertion == "schema.upgrade"
 else := schema_reader if input.assertion == "schema.rollback"
 else := format_upgrade if input.assertion == "data.upgrade"

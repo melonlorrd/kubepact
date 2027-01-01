@@ -1,0 +1,33 @@
+{
+  "apiVersion": "kubepact.dev/v1alpha1",
+  "site": "lab-arm64",
+  "revision": "4",
+  "inventory": "complete",
+  "admissionUnchanged": [
+    "image",
+    "securityContext",
+    "volumes",
+    "startup"
+  ],
+  "pools": [
+    {
+      "id": "general",
+      "platform": "linux/arm64",
+      "necessity": "required",
+      "kubelet": "1.37.0",
+      "runtime": "containerd"
+    }
+  ],
+  "postgresPermissions": [
+    {
+      "subject": "apps/Pod/db/app/db",
+      "mountPath": "/data",
+      "claim": "records",
+      "dataDirectory": "/data/pg",
+      "baselineDigest": "sha256:ef257d85f76e48da1c64832459b59fcaba1a4dac97bf5d7450c77753542eee94",
+      "candidateDigest": "sha256:bb377b7239d2774ac8cc76f481596ce96c5a6b5e9d141f6d0a0ee371a6e7c0f2",
+      "fsGroupHandling": "kubelet",
+      "entrypointRestoresMode": true
+    }
+  ]
+}

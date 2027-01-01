@@ -29,6 +29,12 @@ var upgradeRules = map[string][]outcome{
 		{model.VerdictFail, model.ReasonRollbackConfigFrozen},
 		{model.VerdictUnknown, model.ReasonRollbackConfigUnresolved},
 	},
+	resolve.PermissionAssertion: {
+		{model.VerdictPass, model.ReasonVolumeModePreserved},
+		{model.VerdictPass, model.ReasonVolumeModeRestored},
+		{model.VerdictFail, model.ReasonVolumeModeConflict},
+		{model.VerdictUnknown, model.ReasonVolumeModeUnresolved},
+	},
 	resolve.SchemaUpgradeAssertion: {
 		{model.VerdictPass, model.ReasonSchemaFeaturePresent},
 		{model.VerdictFail, model.ReasonUpgradeSchemaMissing},
@@ -127,6 +133,14 @@ var schemaEvidence = map[string]string{
 }
 
 var upgradeFields = map[string]map[string]string{
+	resolve.PermissionAssertion: {
+		"admitted": model.TypeBoolean, "supported": model.TypeBoolean, "imagesMatch": model.TypeBoolean,
+		"baselineIndex": model.TypeString, "candidateIndex": model.TypeString, "claim": model.TypeString, "mount": model.TypeString,
+		"sameFolder": model.TypeBoolean, "writable": model.TypeBoolean, "exclusive": model.TypeBoolean, "sameUser": model.TypeBoolean, "directoryMatches": model.TypeBoolean,
+		"startup": model.TypeString, "entrypointRestores": model.TypeString, "fsGroup": model.TypeString, "policy": model.TypeString,
+		"handling": model.TypeString, "rootGroup": model.TypeString, "rootMode": model.TypeString, "rootSetgid": model.TypeBoolean,
+		"rootOwnerBits": model.TypeInteger, "rootGroupBits": model.TypeInteger,
+	},
 	resolve.SchemaUpgradeAssertion:  schemaEvidence,
 	resolve.SchemaRollbackAssertion: schemaEvidence,
 	resolve.ClaimRollbackAssertion:  {"admitted": model.TypeBoolean, "keep": model.TypeBoolean, "baseline": model.TypeBoolean, "candidate": model.TypeBoolean},

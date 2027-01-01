@@ -48,6 +48,9 @@ func (t *transition) manifests(in input.Inputs) error {
 	if err := t.dataPaths(slices.Contains(in.Profile.AdmissionUnchanged, "volumes")); err != nil {
 		return err
 	}
+	if err := t.permissions(in); err != nil {
+		return err
+	}
 	if err := t.formats(in); err != nil {
 		return err
 	}
@@ -109,6 +112,8 @@ func (t *transition) add(subject model.Subject, assertion, requirement string, f
 	t.seen[c.Key] = true
 	origin := t.old.Manifests + " -> " + t.next.Manifests
 	switch assertion {
+	case PermissionAssertion:
+		origin += " + " + t.profileFile + "#postgresPermissions,admissionUnchanged,pools + baseline and candidate image indexes"
 	case SchemaUpgradeAssertion, SchemaRollbackAssertion:
 		origin += " + kubepact.dev/schema-revision + " + t.profileFile + "#schemaMigrations,admissionUnchanged + baseline and candidate image indexes"
 	case FormatUpgradeAssertion, FormatRollbackAssertion:

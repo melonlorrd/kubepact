@@ -267,7 +267,11 @@
             "SCHEMA_FEATURE_PRESENT",
             "UPGRADE_SCHEMA_MISSING",
             "ROLLBACK_SCHEMA_MISSING",
-            "SCHEMA_UNRESOLVED"
+            "SCHEMA_UNRESOLVED",
+            "VOLUME_MODE_PRESERVED",
+            "VOLUME_MODE_RESTORED",
+            "VOLUME_MODE_CONFLICT",
+            "VOLUME_MODE_UNRESOLVED"
           ]
         },
         "evidenceRefs": {"type": "array", "items": {"type": "string", "minLength": 1}},

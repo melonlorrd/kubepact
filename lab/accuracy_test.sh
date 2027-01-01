@@ -16,7 +16,7 @@ refused sh lab/accuracy.sh incidents "$tmp"
 sh lab/accuracy.sh incidents "$tmp/public" >/dev/null
 for recorded in "$public"/predictions/*.json; do
   name=$(basename "$recorded" .json)
-  sed 's|kubepact/0.9.0 opa/|kubepact/0.11.0 opa/|' "$recorded" > "$tmp/expected"
+  sed 's|kubepact/0.9.0 opa/|kubepact/0.12.0 opa/|' "$recorded" > "$tmp/expected"
   cmp "$tmp/expected" "$tmp/public/predictions/$name.json"
   cmp "$public/predictions/$name.exit" "$tmp/public/predictions/$name.exit"
 done
@@ -60,10 +60,10 @@ for run in "$formats" "$schema"; do
     jq --arg name "$name" '.dataFormats[0].subject=($name+"/Pod/db/app/db")' "$pg/profile.json" > "$tmp/base"
     if [ "$run" = "$schema" ]; then
       jq -s 'add' "$tmp/base" "$pg/schema/profile.json" > "$tmp/$name.json"
-      cat "$run/predictions/$name.json" > "$tmp/expected"
+      sed 's|kubepact/0.11.0 opa/|kubepact/0.12.0 opa/|' "$run/predictions/$name.json" > "$tmp/expected"
     else
       cp "$tmp/base" "$tmp/$name.json"
-      sed 's|kubepact/0.10.0 opa/|kubepact/0.11.0 opa/|' "$run/predictions/$name.json" > "$tmp/expected"
+      sed 's|kubepact/0.10.0 opa/|kubepact/0.12.0 opa/|' "$run/predictions/$name.json" > "$tmp/expected"
     fi
     code=0
     "$tmp/kubepact" check "$tmp/new.yaml" --baseline "$old" --upgrade --namespace "$name" \
@@ -88,6 +88,7 @@ while read -r name storage group policy startup; do
   remount_pod 17.7 "$group" "$policy" "$startup" > "$tmp/new.yaml"
   "$tmp/kubepact" check "$tmp/new.yaml" --baseline "$tmp/old.yaml" --upgrade --namespace "$name" \
     --profile testdata/storage/profiles/arm64.json --format json --as-of 2027-01-01T00:00:00Z > "$tmp/report"
-  cmp "$remount/predictions/$name.json" "$tmp/report"
+  sed 's|kubepact/0.11.0 opa/|kubepact/0.12.0 opa/|' "$remount/predictions/$name.json" > "$tmp/expected"
+  cmp "$tmp/expected" "$tmp/report"
 done < "$tmp/cases"
 echo "Incident replay, PostgreSQL predictions, scoring and isolation guards passed"

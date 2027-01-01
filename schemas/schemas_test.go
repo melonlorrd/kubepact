@@ -60,7 +60,7 @@ var fixtureSets = []string{"nonroot", "storage"}
 func TestFixturesValidate(t *testing.T) {
 	profile := compile(t, "profile.schema.json")
 	release := compile(t, "release.schema.json")
-	for _, file := range []string{"../testdata/upgrade/profile.json", "../testdata/upgrade/postgres/profile.json", "../testdata/upgrade/postgres/schema/profile.json"} {
+	for _, file := range []string{"../testdata/upgrade/profile.json", "../testdata/upgrade/postgres/profile.json", "../testdata/upgrade/postgres/schema/profile.json", "../testdata/upgrade/postgres/permissions/profile.json"} {
 		site, err := os.ReadFile(file)
 		if err != nil {
 			t.Fatal(err)

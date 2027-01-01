@@ -224,6 +224,14 @@ var guidance = map[model.ReasonCode]advice{
 		"Restoring the earlier configuration may require replacing an immutable resource.",
 		"Verify immutable field ownership and the old keys without exporting Secret values.",
 	},
+	model.ReasonVolumeModeConflict: {
+		"The remount adds group write permission to the data directory and PostgreSQL rejects it at startup.",
+		"Test the reviewed image entrypoint on a copy of the claim and verify directory ownership and mode before starting PostgreSQL.",
+	},
+	model.ReasonVolumeModeUnresolved: {
+		"The PostgreSQL data directory mode after remount and startup is unverified.",
+		"Check both image indexes, the startup command, the PVC and its fsGroup behavior. For OnRootMismatch verify the volume root group and mode.",
+	},
 	model.ReasonUpgradeSchemaMissing: {
 		"The migrated schema lacks a feature required by the candidate reader.",
 		"Provide the feature before switching readers and test the candidate against the migrated database.",

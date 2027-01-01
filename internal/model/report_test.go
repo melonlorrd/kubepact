@@ -581,6 +581,10 @@ func TestReasonCodeBelongsToOneOutcome(t *testing.T) {
 		ReasonUpgradeSchemaMissing:       OutcomeFail,
 		ReasonRollbackSchemaMissing:      OutcomeFail,
 		ReasonSchemaUnresolved:           OutcomeUnknown,
+		ReasonVolumeModePreserved:        OutcomePass,
+		ReasonVolumeModeRestored:         OutcomePass,
+		ReasonVolumeModeConflict:         OutcomeFail,
+		ReasonVolumeModeUnresolved:       OutcomeUnknown,
 	}
 	if len(want) != len(reasonNames) {
 		t.Fatalf("table lists %d codes, want %d", len(want), len(reasonNames))

@@ -135,6 +135,10 @@ const (
 	ReasonUpgradeSchemaMissing
 	ReasonRollbackSchemaMissing
 	ReasonSchemaUnresolved
+	ReasonVolumeModePreserved
+	ReasonVolumeModeRestored
+	ReasonVolumeModeConflict
+	ReasonVolumeModeUnresolved
 )
 
 var reasonNames = []string{
@@ -204,6 +208,10 @@ var reasonNames = []string{
 	"UPGRADE_SCHEMA_MISSING",
 	"ROLLBACK_SCHEMA_MISSING",
 	"SCHEMA_UNRESOLVED",
+	"VOLUME_MODE_PRESERVED",
+	"VOLUME_MODE_RESTORED",
+	"VOLUME_MODE_CONFLICT",
+	"VOLUME_MODE_UNRESOLVED",
 }
 
 func enumString(names []string, v int) string {
