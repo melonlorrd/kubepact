@@ -57,7 +57,7 @@ kubepact check candidate.yaml --baseline healthy.yaml --upgrade \
   --namespace apps --profile site.json --format markdown
 ```
 
-The CLI returns 1 for a failed check and 3 for a tool error. With `--strict`, incomplete coverage returns 2 when no check fails. The [GitHub Actions example](ci.md#result-handling) keeps findings advisory and fails the job on tool errors. The review script has local and Linux VM tests. Hosted runners and end-to-end reconciliation with either controller remain untested.
+The CLI returns 1 for a failed check and 3 for a tool error. With `--strict`, incomplete coverage returns 2 when no check fails. The [GitHub Actions example](ci.md#result-handling) keeps findings advisory and fails the job on tool errors. The review script runs in temporary repositories locally and on GitHub-hosted runners. Live pull request events, hosted summary rendering and end-to-end reconciliation with either controller remain untested.
 
 ## Does the checker need cluster credentials or private infrastructure access?
 

@@ -125,7 +125,7 @@ kubepact check "$pg/permissions/direct.yaml" --baseline "$pg/permissions/old.yam
   --baseline-images "$pg/baseline" --images "$pg/current"
 ```
 
-Expect exit **1**. `VOLUME_MODE_CONFLICT` identifies `/data/pg`. The remount adds group write permission and the command bypasses the entrypoint. Substitute `entrypoint.yaml` for `direct.yaml` to get `VOLUME_MODE_RESTORED` and exit **0** with separate image warnings. Review the [storage and startup assumptions](docs/guide.md#review-postgresql-remounts) before using this check.
+Expect exit **1**. `VOLUME_MODE_CONFLICT` identifies `/data/pg`. The remount adds group write permission and the command bypasses the entrypoint. Substitute `entrypoint.yaml` for `direct.yaml` to get exit **0** with separate image warnings. Add `--format json` to see `VOLUME_MODE_RESTORED` on the passing check. Review the [storage and startup assumptions](docs/guide.md#review-postgresql-remounts) before using this check.
 
 ## Check rollback safety
 
@@ -161,6 +161,8 @@ In a [survey of 100 major chart upgrades](docs/testing/use-cases.md#stateful-upg
 `sh lab/use-cases.sh cases` builds KubePact and replays these examples and [five public reports](docs/testing/use-cases.md#operator-reports). It downloads pinned chart archives and uses local Helm rendering. No cluster is required.
 
 ## Coverage and limits
+
+In a [test of unseen chart upgrades](docs/testing/holdout.md), KubePact predicted one immutable Deployment selector rejection and 37 accepted updates. The Kubernetes API agreed on all 38 reduced updates. This test covered selector changes only.
 
 In the [accuracy study](docs/testing/accuracy.md), the default gate caught one of 13 reduced incident reports. In a separate PostgreSQL lab, plain manifests exposed a changed claim. [Declared physical formats](docs/testing/accuracy.md#observed-results-with-declarations) exposed a major-version startup failure. Adding [reviewed schema evidence](docs/testing/accuracy.md#schema-evidence-follow-up) caught an old query broken by a column rename. The gate allowed all three working controls. Those six cases required the lab to repair a remount issue that the earlier checks missed. In a [separate remount experiment](docs/testing/accuracy.md#repeat-with-permission-declarations), the permission check identified all three failed starts and allowed all six working controls with reviewed evidence.
 
