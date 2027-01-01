@@ -12,6 +12,7 @@ The MVP predicts published upgrade failures from release artifacts, before rollo
 | [Rollback safety](#rollback-safety) | Implemented. [Eight ARM64 recovery cases](testing/lab.md#rollback-recovery) recorded. |
 | [Forward data compatibility](#forward-data-compatibility) | Implemented. [Six PostgreSQL transitions](testing/accuracy.md#observed-results-with-declarations) recorded with declared formats. |
 | [Database schema migrations](#database-schema-migrations) | Implemented. [PostgreSQL reader observations](testing/accuracy.md#schema-evidence-follow-up) recorded for a rename and an additive change. |
+| [Volume permissions](#volume-permissions) | Planned. Compare remount behavior and startup paths before defining a rule. |
 | [Upgrade accuracy](testing/accuracy.md) | Evaluator 0.9.0 measured on 13 public incident reductions and six PostgreSQL transitions. |
 | Lab harness | Implemented. One [non-root run](testing/lab.md#recorded-run) and one [storage run](testing/lab.md#recorded-storage-run) recorded. |
 
@@ -762,6 +763,10 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 70. Done. Check both candidate and rollback reader requirements against the declared post-migration schema in Rego. Test independent failures, controls, missing evidence, redaction, report formats and enforcement with the built CLI.
 71. Done. Repeat the six PostgreSQL transitions with explicit evidence for the two SQL changes. Seal predictions before boot, verify candidate and restored reads and guest deletion, and report limitations separately from the frozen study.
 
+72. Planned. Isolate the PostgreSQL remount failure in a disposable guest. Compare volume plugins, group settings and normal versus direct startup. Record predictions before boot, directory modes before and after startup, the actual failure or query result and recovery.
+73. Planned. Use the comparison to bound an offline volume permission check. Require evidence for concrete decisions and leave uncertain outcomes unknown. Exercise the built CLI with failures, controls and missing evidence.
+74. Planned. Repeat the permission cases in a fresh guest with the new predictions sealed before boot. Score the specific check separately from the gate and document the remaining limits.
+
 ### Upgrade lab acceptance
 
 - Use a fresh, egress-blocked single-node guest for the synthetic upgrade suite. Record the predictions, inputs, checker and harness hashes before boot. Verify those hashes after confirmed deletion.
@@ -826,6 +831,12 @@ Evaluator 0.11.0 adds two schema checks. Under `--upgrade`, an optional trusted 
 - Scope each entry to a regular application container and absolute PVC mount. Require independent baseline image evidence, two declared index digests with unambiguous platform selections, and the exact reviewed `kubepact.dev/schema-revision` annotation on both Pod templates. Require unchanged image and volume admission and a writable candidate on the same resolved PVC folder.
 - Missing prerequisites or an omitted feature inventory give `unknown` on configured subjects. No declaration means no schema check. The checker never infers effects from SQL, annotations, tags or command lines.
 - The application owner attests the migration plan and requirements. An annotation alone cannot attest the actual schema. Schema checks remain independent of the physical format checks and assume a completed migration.
+
+### Volume permissions
+
+Investigate the [observed remount rejections](testing/accuracy.md#startup-on-remount) on a continuing writable PVC. Use the same pinned database versions and non-root identity. Compare the K3s provisioner with explicitly selected volume plugins. Keep the directory owner fixed. Vary Pod `fsGroup`, change policy and the server startup path independently. Do not repair the directory in the observer before scoring. A generic startup error cannot confirm a mode rejection.
+
+The planned check concerns a specific permission change at replacement. A group setting alone cannot establish the storage implementation, previous directory mode or startup behavior. Keep historical gates separate.
 
 ## Demonstrated usefulness
 
