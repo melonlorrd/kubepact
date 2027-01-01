@@ -1,0 +1,7 @@
+case	version	claim	migration	transition
+major	18.1	records	none	incompatible
+minor	17.7	records	none	visible
+claim-change	17.6	replacement	none	empty
+claim-reuse	17.6	records	none	visible
+rename	17.7	records	rename	undefined-column
+additive	17.7	records	add	visible

@@ -18,3 +18,20 @@ Use three PostgreSQL pairs on fresh PVCs with synthetic data. Vary the server ma
 - For a reported or observed failure, count a block as a true positive and a non-block as a false negative. Also require a matching cause and subject for attribution. Show unrelated blocks separately. For a successful control, a block is a false positive and a non-block a true negative.
 - Report false negatives over failed transitions and false positives over successful transitions. A missing denominator is unavailable. Show missing checks, unknowns and warnings separately. A non-block does not establish safety.
 - Keep incident reports separate from runtime observations. Published reports supply positive examples only. Runtime controls are paired and deliberately chosen. Neither set estimates production prevalence or fleet-wide error rates.
+
+## Frozen inputs
+
+The [selection register](../../lab/accuracy/incidents.tsv) contains the 29 returned issues, including all nine Grafana results. Ten exclusions leave 19 reports. Three failed at render time, two lack a defensible release pair, and one changed the cluster alone. These six have no gate decision. The 13 [reductions](../../lab/accuracy/incidents.jq) use synthetic workload names, image references and simplified objects. Version labels can denote chart revisions. Private values, cluster state and runtime internals are unavailable.
+
+| Reduction | Retained evidence and limitation |
+|---|---|
+| Keycloak | The [old selector](https://github.com/bitnami/charts/blob/keycloak/24.9.0/bitnami/keycloak/templates/statefulset.yaml) and [new selector](https://github.com/bitnami/charts/blob/keycloak/25.2.0/bitnami/keycloak/templates/statefulset.yaml) differ by `app.kubernetes.io/part-of`. The common labels are held fixed. |
+| Thanos | Stable PVC class and request with an unrelated query edit. The live volume binding seen in the patch is absent from the releases. |
+| Loki and Kafka | Model the reported ingester label collision and quorum property replacement. Scheduling, replica history and effective broker configuration are unavailable. |
+| Endpoints and events | The new object and the operator identity are visible. Live ownership and effective RBAC are unavailable. |
+| Tempo and webhook | Keep the logical ports stable. An application listener failure or a transient admission outage needs runtime evidence. |
+| ClickHouse, Liquibase, login, sidecar and datasource | Workload revision proxies only. The datasource case uses the Grafana dependencies of [79.9.0](https://github.com/prometheus-community/helm-charts/blob/kube-prometheus-stack-79.9.0/charts/kube-prometheus-stack/Chart.yaml) and [79.10.0](https://github.com/prometheus-community/helm-charts/blob/kube-prometheus-stack-79.10.0/charts/kube-prometheus-stack/Chart.yaml). The cause cannot be reconstructed from these fields. |
+
+The [PostgreSQL plan](../../lab/accuracy/postgres.tsv) starts each case from 17.6 with an externally managed claim. The claim pair stays on 17.6. The migration pair upgrades to 17.7 before returning to 17.6. The [image lock](../../lab/accuracy/postgres.lock) pins Linux ARM64 child manifests. All versions use the same explicit PGDATA. This isolates the [server upgrade requirement](https://www.postgresql.org/docs/18/upgrading.html) from changes to image defaults.
+
+[Attribution targets](../../lab/accuracy/targets.tsv) require an exact assertion, subject, requirement and failure reason. A missing target indicates no matching cause in this input mode. A generic storage comparison cannot establish PostgreSQL compatibility. No format declarations are supplied. The sample is frozen before running the checker.

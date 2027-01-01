@@ -1,0 +1,4 @@
+case	assertion	subject	requirement	reason
+keycloak	statefulset.update	apps/StatefulSet/keycloak/app/keycloak	spec	STATEFULSET_IMMUTABLE
+claim-change	storage.continuity	claim-change/Pod/db/app/db	/data	STORAGE_UNUSED
+claim-reuse	storage.continuity	claim-reuse/Pod/db/app/db	/data	STORAGE_UNUSED
