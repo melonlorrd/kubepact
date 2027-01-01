@@ -12,6 +12,7 @@ import (
 )
 
 type Profile struct {
+	SchemaMigrations      []SchemaMigration
 	DataFormats           []DataFormat
 	StorageClassExpansion map[string]bool
 	ExclusiveClaims       map[string]bool
@@ -31,6 +32,7 @@ type Pool struct {
 }
 
 type profileFile struct {
+	SchemaMigrations      []SchemaMigration    `json:"schemaMigrations,omitempty"`
 	DataFormats           []DataFormat         `json:"dataFormats,omitempty"`
 	StorageClassExpansion map[string]*bool     `json:"storageClassExpansion,omitempty"`
 	ExclusiveClaims       []string             `json:"exclusiveClaims,omitempty"`
@@ -136,10 +138,14 @@ func parseProfile(data []byte) (Profile, error) {
 		}
 		expansion[name] = *allowed
 	}
+	if err := validateMigrations(f.SchemaMigrations); err != nil {
+		return Profile{}, err
+	}
 	if err := validateFormats(f.DataFormats); err != nil {
 		return Profile{}, err
 	}
 	return Profile{
+		SchemaMigrations:      f.SchemaMigrations,
 		DataFormats:           f.DataFormats,
 		StorageClassExpansion: expansion,
 		ExclusiveClaims:       claims,

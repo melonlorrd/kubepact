@@ -50,3 +50,42 @@ func TestDataFormats(t *testing.T) {
 		}
 	}
 }
+
+func TestSchemaMigrations(t *testing.T) {
+	raw, err := os.ReadFile(armProfile())
+	if err != nil {
+		t.Fatal(err)
+	}
+	digest := "sha256:" + strings.Repeat("d", 64)
+	reader := `{"digest":"` + digest + `","revision":"one","requires":["payload"]}`
+	entry := `{"subject":"apps/Deployment/db/app/db","mountPath":"/data","baseline":` + reader + `,"candidate":` + reader + `,"provides":["payload"]}`
+	parse := func(body string) (Profile, error) {
+		return parseProfile([]byte(strings.Replace(string(raw), "{", `{"schemaMigrations":[`+body+`],`, 1)))
+	}
+	for _, item := range []struct {
+		entry string
+		known bool
+	}{
+		{entry, true}, {strings.Replace(entry, `"provides":["payload"]`, `"provides":[]`, 1), true},
+		{strings.Replace(entry, `,"provides":["payload"]`, "", 1), false},
+	} {
+		p, err := parse(item.entry)
+		if err != nil || len(p.SchemaMigrations) != 1 || (p.SchemaMigrations[0].Provides != nil) != item.known {
+			t.Fatalf("feature inventory: %v", err)
+		}
+	}
+	for _, bad := range []string{"", entry + "," + entry, strings.Repeat(entry+",", 64) + entry,
+		entry + "," + strings.NewReplacer("/data", "/second", `"one"`, `"two"`).Replace(entry),
+		strings.Replace(entry, digest, "invalid", 1), strings.Replace(entry, "/app/", "/init/", 1),
+		strings.Replace(entry, "/data", "/data/../db", 1), strings.Replace(entry, `"one"`, `"not an ID"`, 1),
+		strings.Replace(entry, `["payload"]`, `[]`, 1), strings.Replace(entry, `["payload"]`, `["payload","payload"]`, 1),
+		strings.Replace(entry, `"provides":["payload"]`, `"provides":null`, 1),
+		strings.Replace(entry, `"provides":["payload"]`, `"provides":["payload","payload"]`, 1),
+		strings.Replace(entry, `"provides":["payload"]`, `"provides":["PRIVATE VALUE"]`, 1),
+		strings.Replace(entry, `"requires"`, `"query"`, 1),
+	} {
+		if _, err := parse(bad); err == nil || strings.Contains(err.Error(), "PRIVATE VALUE") {
+			t.Fatal("invalid or unsafe schema evidence accepted")
+		}
+	}
+}

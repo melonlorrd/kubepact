@@ -27,6 +27,7 @@ type Service struct {
 }
 
 type Template struct {
+	ReviewedSchema   string
 	PreRollbackJob   bool
 	Stateful         *StatefulSet
 	Rollout          Rollout
