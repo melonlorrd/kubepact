@@ -51,8 +51,15 @@ jobs:
       - name: Exercise VM harness with local stubs
         if: runner.os == 'macOS'
         run: |
-          sh lab/run_test.sh
-          sh lab/storage_test.sh
+          for suite in lab/run_test.sh lab/storage_test.sh; do
+            if ! sh "$suite" > "$RUNNER_TEMP/harness.log" 2>&1; then
+              cat "$RUNNER_TEMP/harness.log"
+              failure=$(grep '^FAIL ' "$RUNNER_TEMP/harness.log" | head -1)
+              echo "::error file=$suite::${failure:-Harness exited unexpectedly}"
+              exit 1
+            fi
+            cat "$RUNNER_TEMP/harness.log"
+          done
 
   publish:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')

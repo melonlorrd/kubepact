@@ -63,7 +63,7 @@ case \$cmd in
     case \$3 in
       *kubepact-isolate*) [ "\$sc" != insecure ] ;;
       *"get nodes"*)
-        [ "\$sc" != interrupt ] || sleep 3
+        [ "\$sc" != interrupt ] || kill -TERM "\$KT_HARNESS_PID"
         v=v1.37.0+k3s1; [ "\$sc" != wrong_kubelet ] || v=v1.36.4+k3s1
         echo '{"items":[{"metadata":{"name":"node-x"},"status":{"nodeInfo":{"kubeletVersion":"'\$v'","containerRuntimeVersion":"containerd://2.0.0","kernelVersion":"6.12","osImage":"Debian","architecture":"arm64"}}}]}' ;;
       *apply*) cat >/dev/null; echo x >> "\$VF_HOME/\$vm/applied" ;;
@@ -149,13 +149,9 @@ for pid in $(cat "$home"/*/vfkit.pid); do kill "$pid" 2>/dev/null || :; done
 rm -rf "$home"
 
 : > "$T/calls"
-KT_SCENARIO=interrupt KT_OUT=$T/out/interrupt KUBEPACT_WAIT=2 KUBEPACT_POLL=1 KUBEPACT_SETTLE=1 PATH=$T/bin:$PATH \
-  sh "$T/repo/lab/run.sh" "$T/out/interrupt" > "$T/log" 2>&1 &
-pid=$!
-sleep 2
-kill -TERM "$pid"
 code=0
-wait "$pid" || code=$?
+KT_SCENARIO=interrupt KT_OUT=$T/out/interrupt KUBEPACT_WAIT=2 KUBEPACT_POLL=1 KUBEPACT_SETTLE=1 PATH=$T/bin:$PATH \
+  sh -c 'export KT_HARNESS_PID=$$; exec sh "$@"' sh "$T/repo/lab/run.sh" "$T/out/interrupt" > "$T/log" 2>&1 || code=$?
 [ "$code" = 3 ] && echo "ok   interrupt -> 3" || { echo "FAIL interrupt: exit $code"; failed=1; }
 expect "an interrupted case destroys its VM" "grep -q 'destroy' $T/calls"
 

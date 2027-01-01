@@ -120,7 +120,7 @@ case $cmd in
     case $c in
       *kubepact-isolate*) : ;;
       *"get nodes"*)
-        [ "$sc" != interrupt ] || sleep 3
+        [ "$sc" != interrupt ] || kill -TERM "$KT_HARNESS_PID"
         v=v1.37.0+k3s1; [ "$sc" != wrong_kubelet ] || v=v1.36.4+k3s1
         echo '{"items":[{"metadata":{"name":"node-x"},"status":{"conditions":[{"type":"Ready","status":"True"}],"nodeInfo":{"kubeletVersion":"'$v'","containerRuntimeVersion":"containerd://2.0.0","kernelVersion":"6.12","osImage":"Debian","architecture":"arm64"}}}]}' ;;
       *"tar -C lab -xf -"*) cat > /dev/null; [ "$sc" != tar_fails ] || exit 1 ;;
@@ -235,15 +235,9 @@ for pid in $(cat "$home"/*/vfkit.pid); do kill "$pid" 2>/dev/null || :; done
 rm -rf "$home"
 
 : > "$T/calls"; : > "$T/commands"
-KT_T=$T KT_SCENARIO=interrupt KT_OUT=$T/out/interrupt KUBEPACT_WAIT=3 KUBEPACT_POLL=1 PATH=$T/bin:$PATH \
-  sh "$T/repo/lab/storage.sh" "$T/out/interrupt" > "$T/log" 2>&1 &
-pid=$!
-n=0
-until grep -q '^up ' "$T/calls" || [ $n -ge 120 ]; do sleep 1; n=$((n + 1)); done
-sleep 1
-kill -TERM "$pid"
 code=0
-wait "$pid" || code=$?
+KT_T=$T KT_SCENARIO=interrupt KT_OUT=$T/out/interrupt KUBEPACT_WAIT=3 KUBEPACT_POLL=1 PATH=$T/bin:$PATH \
+  sh -c 'export KT_HARNESS_PID=$$; exec sh "$@"' sh "$T/repo/lab/storage.sh" "$T/out/interrupt" > "$T/log" 2>&1 || code=$?
 [ "$code" = 3 ] && echo "ok   interrupt -> 3" || { echo "FAIL interrupt: exit $code"; failed=1; }
 expect "an interrupted case destroys its VM" "grep -q ' destroy' $T/calls"
 
