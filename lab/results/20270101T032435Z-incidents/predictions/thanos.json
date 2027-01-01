@@ -1,0 +1,500 @@
+{
+  "apiVersion": "kubepact.dev/v1alpha1",
+  "run": {
+    "evaluatorID": "kubepact/0.9.0 opa/1.23.3",
+    "releaseID": "new.yaml",
+    "baselineID": "old.yaml",
+    "profileID": "lab-arm64",
+    "profileRevision": "1",
+    "asOf": "2027-01-01T00:00:00Z",
+    "policyID": "builtin",
+    "assumptions": [
+      "admissionUnchanged:image",
+      "admissionUnchanged:securityContext",
+      "admissionUnchanged:volumes",
+      "tagsResolveToSuppliedDigests",
+      "renderedHelmUpgrade"
+    ]
+  },
+  "facts": [
+    {
+      "id": "baseline/apps/Deployment/compactor/app/compactor#image.platforms",
+      "type": "string list",
+      "state": "missing"
+    },
+    {
+      "id": "baseline/apps/Deployment/compactor/app/compactor#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "absent",
+      "origin": "old.yaml#apps/Deployment/compactor"
+    },
+    {
+      "id": "baseline/apps/Deployment/compactor/app/compactor#storage[/data].claim",
+      "type": "string",
+      "state": "known",
+      "value": "compactor",
+      "origin": "old.yaml#apps/Deployment/compactor"
+    },
+    {
+      "id": "baseline/apps/Deployment/compactor/app/compactor#storage[/data].folder",
+      "type": "string",
+      "state": "known",
+      "value": "/",
+      "origin": "old.yaml#apps/Deployment/compactor"
+    },
+    {
+      "id": "baseline/apps/Deployment/query/app/query#image.platforms",
+      "type": "string list",
+      "state": "missing"
+    },
+    {
+      "id": "baseline/apps/Deployment/query/app/query#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "absent",
+      "origin": "old.yaml#apps/Deployment/query"
+    },
+    {
+      "id": "candidate/apps/Deployment/compactor/app/compactor#image.platforms",
+      "type": "string list",
+      "state": "missing"
+    },
+    {
+      "id": "candidate/apps/Deployment/compactor/app/compactor#present",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "new.yaml"
+    },
+    {
+      "id": "candidate/apps/Deployment/compactor/app/compactor#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "absent",
+      "origin": "new.yaml#apps/Deployment/compactor"
+    },
+    {
+      "id": "candidate/apps/Deployment/query/app/query#image.platforms",
+      "type": "string list",
+      "state": "missing"
+    },
+    {
+      "id": "candidate/apps/Deployment/query/app/query#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "absent",
+      "origin": "new.yaml#apps/Deployment/query"
+    },
+    {
+      "id": "candidate/apps/compactor#found[/data]",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "apps/Deployment/compactor/app/compactor /data /"
+      ],
+      "origin": "new.yaml"
+    },
+    {
+      "id": "candidate/apps/compactor#mounts",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "apps/Deployment/compactor/app/compactor /data /"
+      ],
+      "origin": "new.yaml"
+    },
+    {
+      "id": "pool/general#platform",
+      "type": "string",
+      "state": "known",
+      "value": "linux/arm64",
+      "origin": "arm64.json#pools[0].platform"
+    },
+    {
+      "id": "transition/apps/Deployment/compactor/app/compactor#deployment.selector[spec.selector].available",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/apps/Deployment/compactor/app/compactor#deployment.selector[spec.selector].equal",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/apps/Deployment/compactor/app/compactor#storage.data-path[image metadata].available",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/apps/Deployment/compactor/app/compactor#storage.data-path[image metadata].changed",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/apps/Deployment/compactor/app/compactor#storage.data-path[image metadata].claim",
+      "type": "string",
+      "state": "known",
+      "value": "none",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/apps/Deployment/compactor/app/compactor#storage.data-path[image metadata].covered",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/apps/Deployment/compactor/app/compactor#storage.data-path[image metadata].directory",
+      "type": "string",
+      "state": "known",
+      "value": "unresolved",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/apps/Deployment/compactor/app/compactor#storage.data-path[image metadata].nestedVolume",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/apps/Deployment/compactor/app/compactor#storage.data-path[image metadata].newIndex",
+      "type": "string",
+      "state": "known",
+      "value": "missing",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/apps/Deployment/compactor/app/compactor#storage.data-path[image metadata].oldIndex",
+      "type": "string",
+      "state": "known",
+      "value": "missing",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/apps/Deployment/compactor/app/compactor#storage.data-path[image metadata].previous",
+      "type": "string",
+      "state": "known",
+      "value": "absent",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/apps/Deployment/compactor/app/compactor#storage.pvc-update[apps/PersistentVolumeClaim/compactor].admitted",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + arm64.json#storageClassExpansion,admissionUnchanged"
+    },
+    {
+      "id": "transition/apps/Deployment/compactor/app/compactor#storage.pvc-update[apps/PersistentVolumeClaim/compactor].expansion",
+      "type": "string",
+      "state": "known",
+      "value": "unknown",
+      "origin": "old.yaml -> new.yaml + arm64.json#storageClassExpansion,admissionUnchanged"
+    },
+    {
+      "id": "transition/apps/Deployment/compactor/app/compactor#storage.pvc-update[apps/PersistentVolumeClaim/compactor].newClass",
+      "type": "string",
+      "state": "known",
+      "value": "ssd",
+      "origin": "old.yaml -> new.yaml + arm64.json#storageClassExpansion,admissionUnchanged"
+    },
+    {
+      "id": "transition/apps/Deployment/compactor/app/compactor#storage.pvc-update[apps/PersistentVolumeClaim/compactor].newRequest",
+      "type": "string",
+      "state": "known",
+      "value": "500Gi",
+      "origin": "old.yaml -> new.yaml + arm64.json#storageClassExpansion,admissionUnchanged"
+    },
+    {
+      "id": "transition/apps/Deployment/compactor/app/compactor#storage.pvc-update[apps/PersistentVolumeClaim/compactor].oldClass",
+      "type": "string",
+      "state": "known",
+      "value": "ssd",
+      "origin": "old.yaml -> new.yaml + arm64.json#storageClassExpansion,admissionUnchanged"
+    },
+    {
+      "id": "transition/apps/Deployment/compactor/app/compactor#storage.pvc-update[apps/PersistentVolumeClaim/compactor].oldRequest",
+      "type": "string",
+      "state": "known",
+      "value": "500Gi",
+      "origin": "old.yaml -> new.yaml + arm64.json#storageClassExpansion,admissionUnchanged"
+    },
+    {
+      "id": "transition/apps/Deployment/compactor/app/compactor#storage.pvc-update[apps/PersistentVolumeClaim/compactor].sizeChange",
+      "type": "string",
+      "state": "known",
+      "value": "equal",
+      "origin": "old.yaml -> new.yaml + arm64.json#storageClassExpansion,admissionUnchanged"
+    },
+    {
+      "id": "transition/apps/Deployment/compactor/app/compactor#storage.writer-overlap[apps/compactor].available",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + arm64.json#exclusiveClaims,admissionUnchanged"
+    },
+    {
+      "id": "transition/apps/Deployment/compactor/app/compactor#storage.writer-overlap[apps/compactor].exclusive",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml + arm64.json#exclusiveClaims,admissionUnchanged"
+    },
+    {
+      "id": "transition/apps/Deployment/compactor/app/compactor#storage.writer-overlap[apps/compactor].readinessProbe",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml + arm64.json#exclusiveClaims,admissionUnchanged"
+    },
+    {
+      "id": "transition/apps/Deployment/compactor/app/compactor#storage.writer-overlap[apps/compactor].singlePod",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml + arm64.json#exclusiveClaims,admissionUnchanged"
+    },
+    {
+      "id": "transition/apps/Deployment/compactor/app/compactor#storage.writer-overlap[apps/compactor].strategy",
+      "type": "string",
+      "state": "known",
+      "value": "RollingUpdate",
+      "origin": "old.yaml -> new.yaml + arm64.json#exclusiveClaims,admissionUnchanged"
+    },
+    {
+      "id": "transition/apps/Deployment/compactor/app/compactor#storage.writer-overlap[apps/compactor].surge",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + arm64.json#exclusiveClaims,admissionUnchanged"
+    },
+    {
+      "id": "transition/apps/Deployment/compactor/app/compactor#storage.writer-overlap[apps/compactor].templateChanged",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml + arm64.json#exclusiveClaims,admissionUnchanged"
+    },
+    {
+      "id": "transition/apps/Deployment/compactor/app/compactor#storage.writer-overlap[apps/compactor].unavailable",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml + arm64.json#exclusiveClaims,admissionUnchanged"
+    },
+    {
+      "id": "transition/apps/Deployment/query/app/query#deployment.selector[spec.selector].available",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/apps/Deployment/query/app/query#deployment.selector[spec.selector].equal",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml"
+    }
+  ],
+  "results": [
+    {
+      "key": {
+        "subject": "apps/Deployment/compactor/app/compactor",
+        "pool": "_",
+        "assertion": "deployment.selector",
+        "requirement": "spec.selector"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "SELECTOR_STABLE",
+      "evidenceRefs": [
+        "transition/apps/Deployment/compactor/app/compactor#deployment.selector[spec.selector].available",
+        "transition/apps/Deployment/compactor/app/compactor#deployment.selector[spec.selector].equal"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "apps/Deployment/compactor/app/compactor",
+        "pool": "_",
+        "assertion": "storage.continuity",
+        "requirement": "/data"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "STORAGE_KEPT",
+      "evidenceRefs": [
+        "baseline/apps/Deployment/compactor/app/compactor#storage[/data].claim",
+        "baseline/apps/Deployment/compactor/app/compactor#storage[/data].folder",
+        "candidate/apps/Deployment/compactor/app/compactor#present",
+        "candidate/apps/compactor#found[/data]",
+        "candidate/apps/compactor#mounts"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "apps/Deployment/compactor/app/compactor",
+        "pool": "_",
+        "assertion": "storage.data-path",
+        "requirement": "image metadata"
+      },
+      "disposition": "evaluated",
+      "verdict": "unknown",
+      "reasonCode": "DATA_PATH_UNRESOLVED",
+      "evidenceRefs": [
+        "transition/apps/Deployment/compactor/app/compactor#storage.data-path[image metadata].available",
+        "transition/apps/Deployment/compactor/app/compactor#storage.data-path[image metadata].changed",
+        "transition/apps/Deployment/compactor/app/compactor#storage.data-path[image metadata].claim",
+        "transition/apps/Deployment/compactor/app/compactor#storage.data-path[image metadata].covered",
+        "transition/apps/Deployment/compactor/app/compactor#storage.data-path[image metadata].directory",
+        "transition/apps/Deployment/compactor/app/compactor#storage.data-path[image metadata].nestedVolume",
+        "transition/apps/Deployment/compactor/app/compactor#storage.data-path[image metadata].newIndex",
+        "transition/apps/Deployment/compactor/app/compactor#storage.data-path[image metadata].oldIndex",
+        "transition/apps/Deployment/compactor/app/compactor#storage.data-path[image metadata].previous"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "apps/Deployment/compactor/app/compactor",
+        "pool": "_",
+        "assertion": "storage.pvc-update",
+        "requirement": "apps/PersistentVolumeClaim/compactor"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "PVC_UNCHANGED",
+      "evidenceRefs": [
+        "transition/apps/Deployment/compactor/app/compactor#storage.pvc-update[apps/PersistentVolumeClaim/compactor].admitted",
+        "transition/apps/Deployment/compactor/app/compactor#storage.pvc-update[apps/PersistentVolumeClaim/compactor].expansion",
+        "transition/apps/Deployment/compactor/app/compactor#storage.pvc-update[apps/PersistentVolumeClaim/compactor].newClass",
+        "transition/apps/Deployment/compactor/app/compactor#storage.pvc-update[apps/PersistentVolumeClaim/compactor].newRequest",
+        "transition/apps/Deployment/compactor/app/compactor#storage.pvc-update[apps/PersistentVolumeClaim/compactor].oldClass",
+        "transition/apps/Deployment/compactor/app/compactor#storage.pvc-update[apps/PersistentVolumeClaim/compactor].oldRequest",
+        "transition/apps/Deployment/compactor/app/compactor#storage.pvc-update[apps/PersistentVolumeClaim/compactor].sizeChange"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "apps/Deployment/compactor/app/compactor",
+        "pool": "_",
+        "assertion": "storage.writer-overlap",
+        "requirement": "apps/compactor"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "WRITER_SERIALIZED",
+      "evidenceRefs": [
+        "transition/apps/Deployment/compactor/app/compactor#storage.writer-overlap[apps/compactor].available",
+        "transition/apps/Deployment/compactor/app/compactor#storage.writer-overlap[apps/compactor].exclusive",
+        "transition/apps/Deployment/compactor/app/compactor#storage.writer-overlap[apps/compactor].readinessProbe",
+        "transition/apps/Deployment/compactor/app/compactor#storage.writer-overlap[apps/compactor].singlePod",
+        "transition/apps/Deployment/compactor/app/compactor#storage.writer-overlap[apps/compactor].strategy",
+        "transition/apps/Deployment/compactor/app/compactor#storage.writer-overlap[apps/compactor].surge",
+        "transition/apps/Deployment/compactor/app/compactor#storage.writer-overlap[apps/compactor].templateChanged",
+        "transition/apps/Deployment/compactor/app/compactor#storage.writer-overlap[apps/compactor].unavailable"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "apps/Deployment/compactor/app/compactor",
+        "pool": "general",
+        "assertion": "kubelet.nonroot",
+        "requirement": "_"
+      },
+      "disposition": "inapplicable",
+      "reasonCode": "NONROOT_NOT_REQUIRED",
+      "evidenceRefs": [
+        "candidate/apps/Deployment/compactor/app/compactor#securityContext.runAsNonRoot"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "apps/Deployment/compactor/app/compactor",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "unknown",
+      "reasonCode": "INDEX_MISSING",
+      "evidenceRefs": [
+        "candidate/apps/Deployment/compactor/app/compactor#image.platforms",
+        "pool/general#platform"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "apps/Deployment/query/app/query",
+        "pool": "_",
+        "assertion": "deployment.selector",
+        "requirement": "spec.selector"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "SELECTOR_STABLE",
+      "evidenceRefs": [
+        "transition/apps/Deployment/query/app/query#deployment.selector[spec.selector].available",
+        "transition/apps/Deployment/query/app/query#deployment.selector[spec.selector].equal"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "apps/Deployment/query/app/query",
+        "pool": "general",
+        "assertion": "kubelet.nonroot",
+        "requirement": "_"
+      },
+      "disposition": "inapplicable",
+      "reasonCode": "NONROOT_NOT_REQUIRED",
+      "evidenceRefs": [
+        "candidate/apps/Deployment/query/app/query#securityContext.runAsNonRoot"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "apps/Deployment/query/app/query",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "unknown",
+      "reasonCode": "INDEX_MISSING",
+      "evidenceRefs": [
+        "candidate/apps/Deployment/query/app/query#image.platforms",
+        "pool/general#platform"
+      ],
+      "blockingPrerequisites": []
+    }
+  ],
+  "changes": [],
+  "coverage": {
+    "pass": 5,
+    "fail": 0,
+    "unknown": 3,
+    "blocked": 0,
+    "inapplicable": 2,
+    "unassessed": []
+  },
+  "gate": {
+    "strict": false,
+    "exitCode": 0
+  },
+  "errors": []
+}

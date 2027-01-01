@@ -1,0 +1,75 @@
+package main
+
+import (
+	"bytes"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+const sample = "../results/20270101T032435Z-incidents"
+
+func TestIncidentScoring(t *testing.T) {
+	cases, err := incidents()
+	if err != nil || len(cases) != 13 {
+		t.Fatal(cases, err)
+	}
+	var out bytes.Buffer
+	if err := score(&out, sample, cases); err != nil {
+		t.Fatal(err)
+	}
+	want, err := os.ReadFile(filepath.Join(sample, "results.tsv"))
+	if err != nil || !bytes.Equal(out.Bytes(), want) {
+		t.Fatal(out.String(), err)
+	}
+}
+
+func TestControlsAndAttribution(t *testing.T) {
+	var out bytes.Buffer
+	if err := score(&out, sample, []transition{{"keycloak", "visible"}, {"tempo", "visible"}}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "1\tFP\tmatched") || !strings.Contains(out.String(), "0\tTN\tno-check\t-\tINDEX_MISSING") {
+		t.Fatal(out.String())
+	}
+	r, err := prediction(sample, "keycloak")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := target{"statefulset.update", "apps/StatefulSet/keycloak/app/keycloak", "spec", "STATEFULSET_IMMUTABLE"}
+	for _, field := range []*string{&want.assertion, &want.subject, &want.requirement, &want.reason} {
+		saved := *field
+		*field = "different"
+		if attribute(r, want) == "matched" {
+			t.Fatal(want)
+		}
+		*field = saved
+	}
+}
+
+func TestInvalidInputsAreNotGateDecisions(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "predictions", "keycloak")
+	if err := os.Mkdir(filepath.Dir(path), 0700); err != nil {
+		t.Fatal(err)
+	}
+	original, err := os.ReadFile(filepath.Join(sample, "predictions", "keycloak.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, test := range []struct{ code, data string }{
+		{"0", string(original)}, {"3", string(original)}, {"1", "{}"},
+		{"0", strings.Replace(string(original), `"exitCode": 1`, `"exitCode": 0`, 1)},
+	} {
+		for ext, content := range map[string]string{".json": test.data, ".exit": test.code + "\n"} {
+			if err := os.WriteFile(path+ext, []byte(content), 0600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		var out bytes.Buffer
+		if err := score(&out, dir, []transition{{"keycloak", "reported"}}); err == nil || !strings.Contains(out.String(), "\terror\t") {
+			t.Fatal(out.String())
+		}
+	}
+}

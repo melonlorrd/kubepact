@@ -1,0 +1,14 @@
+case	observed	exit	gate	target	failures	warnings
+thanos	reported	0	FN	no-check	-	DATA_PATH_UNRESOLVED,INDEX_MISSING,INDEX_MISSING
+keycloak	reported	1	TP	matched	STATEFULSET_IMMUTABLE	INDEX_MISSING
+clickhouse	reported	0	FN	no-check	-	DATA_PATH_UNRESOLVED,INDEX_MISSING
+liquibase	reported	0	FN	no-check	-	INDEX_MISSING
+kafka	reported	0	FN	no-check	-	DATA_PATH_UNRESOLVED,INDEX_MISSING
+sidecar	reported	0	FN	no-check	-	INDEX_MISSING,INDEX_MISSING
+loki	reported	0	FN	no-check	-	INDEX_MISSING
+tempo	reported	0	FN	no-check	-	INDEX_MISSING
+login	reported	0	FN	no-check	-	INDEX_MISSING
+datasource	reported	0	FN	no-check	-	INDEX_MISSING,INDEX_MISSING
+events	reported	0	FN	no-check	-	INDEX_MISSING
+endpoints	reported	0	FN	no-check	-	INDEX_MISSING
+webhook	reported	0	FN	no-check	-	INDEX_MISSING

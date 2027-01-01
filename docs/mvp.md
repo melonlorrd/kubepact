@@ -748,7 +748,7 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 62. Done. Record predictions before an isolated Helm install, upgrade and rollback. Compare exit status, PVC identity, data markers, hook outcomes and configuration. Distinguish successful rollback from application recovery. Preserve the observations and verify deletion.
 
 63. Done. Freeze an [independent incident sample](testing/accuracy.md) and paired PostgreSQL experiments before evaluation. Keep exclusions, unsupported cases and unknowns visible.
-64. Planned. Score the built checker against the frozen inputs. Distinguish default gate misses, incorrect blocks, attribution, unknowns and tool errors without adjusting checks to the sample.
+64. Done. Score the built checker against the frozen inputs. Distinguish default gate misses, incorrect blocks, attribution, unknowns and tool errors without adjusting checks to the sample.
 65. Planned. Observe real PostgreSQL upgrades and recovery in the disposable offline guest. Seal predictions before boot, verify deletion and report separate denominators and limitations.
 
 ### Upgrade lab acceptance
