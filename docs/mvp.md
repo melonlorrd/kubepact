@@ -753,7 +753,7 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 65. Done. Observe real PostgreSQL upgrades and recovery in the disposable offline guest. Seal predictions before boot, verify deletion and report separate denominators and limitations.
 
 66. Done. Resolve the declared baseline writer and candidate reader on a continuing PVC for [forward data compatibility](#forward-data-compatibility). Preserve the reverse comparison.
-67. Planned. Evaluate both directions independently in Rego, update report contracts and guidance, and exercise failures, healthy controls and missing evidence with the built CLI.
+67. Done. Evaluate both directions independently in Rego, update report contracts and guidance, and exercise failures, healthy controls and missing evidence with the built CLI.
 68. Planned. Recheck the frozen PostgreSQL transitions with digest-specific evidence in an offline disposable guest. Retain the original study, seal predictions before boot, score the forward assertion separately and record limitations.
 
 ### Upgrade lab acceptance
@@ -807,7 +807,7 @@ Evaluator 0.9.0 adds [rollback prerequisites](spec/checks.md#rollback-prerequisi
 
 ### Forward data compatibility
 
-Planned for evaluator 0.10.0. Under `--upgrade`, `data.upgrade` checks whether the candidate can read the baseline writer's declared format. Use the existing trusted `dataFormats` records for exact subject, mount and image index digests. The baseline is healthy and has written its declared format. The candidate opens that directory directly, without a separate conversion or restore.
+Evaluator 0.10.0 adds forward data compatibility. Under `--upgrade`, `data.upgrade` checks whether the candidate can read the baseline writer's declared format. Use the existing trusted `dataFormats` records for exact subject, mount and image index digests. The baseline is healthy and has written its declared format. The candidate opens that directory directly, without a separate conversion or restore.
 
 - Require independent baseline image evidence, unambiguous platform selection, unchanged image and volume admission, a writable baseline mount and the same resolved folder on the same PVC. A read-only candidate can still be evaluated as a reader.
 - For a configured subject seen in either ordinary release, absent or insufficient evidence gives `unknown`. Undeclared subjects get no format check. Never infer a format from names, versions or SQL.

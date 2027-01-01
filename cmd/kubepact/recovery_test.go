@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/melonlorrd/kubepact/internal/imageref"
+	"github.com/melonlorrd/kubepact/internal/model"
 )
 
 func TestRollbackPrerequisites(t *testing.T) {
@@ -61,7 +62,7 @@ func TestRollbackPrerequisites(t *testing.T) {
 	}
 }
 
-func TestFormatRollback(t *testing.T) {
+func TestDataFormats(t *testing.T) {
 	const initial = `{"config":{"User":"1000"}}`
 	const changed = `{"config":{"User":"1001"}}`
 	old := imageSnapshot(t, map[string]string{"old": initial})
@@ -85,30 +86,92 @@ func TestFormatRollback(t *testing.T) {
  {"digest":%q,"reads":["v1"],"writes":"v1"},
  {"digest":%q,"reads":["v1","v2"],"writes":"v2"}]}]`, hashes["example.invalid/db:old"], hashes["example.invalid/db:new"])
 	candidate := strings.Replace(database, ":old", ":new", 1)
+	compatible := strings.Replace(entry, `["v1"]`, `["v1","v2"]`, 1)
+	noV1 := strings.Replace(entry, `["v1","v2"]`, `["v2"]`, 1)
+	upgradeFailure := strings.Replace(noV1, `["v1"]`, `["v1","v2"]`, 1)
+	readOnly := func(doc string) string { return strings.Replace(doc, "mountPath:", "readOnly: true, mountPath:", 1) }
+	claimReadOnly := func(doc string) string { return strings.Replace(doc, "claimName:", "readOnly: true, claimName:", 1) }
+	unlisted := func(tag string) string {
+		return strings.Replace(compatible, hashes["example.invalid/db:"+tag], "sha256:"+strings.Repeat("c", 64), 1)
+	}
+	const pass, fail, unknown = "READABLE", "INCOMPATIBLE", "UNRESOLVED"
 	for _, tc := range []struct {
-		name, metadata, manifest, reason string
-		code                             int
+		name, metadata, baseline, manifest, forward, rollback string
+		code                                                  int
 	}{
-		{"incompatible", entry, candidate, "ROLLBACK_FORMAT_INCOMPATIBLE", 1},
-		{"readable", strings.Replace(entry, `["v1"]`, `["v1","v2"]`, 1), candidate, "ROLLBACK_FORMAT_READABLE", 0},
-		{"unknown digest", strings.Replace(entry, hashes["example.invalid/db:new"], "sha256:"+strings.Repeat("c", 64), 1), candidate, "ROLLBACK_FORMAT_UNRESOLVED", 2},
-		{"read only mount", entry, strings.Replace(candidate, "mountPath:", "readOnly: true, mountPath:", 1), "ROLLBACK_FORMAT_UNRESOLVED", 2},
-		{"read only source", entry, strings.Replace(candidate, "claimName:", "readOnly: true, claimName:", 1), "ROLLBACK_FORMAT_UNRESOLVED", 2},
-		{"moved", entry, strings.Replace(candidate, "claimName: data", "claimName: different", 1), "ROLLBACK_FORMAT_UNRESOLVED", 1},
+		{"both readable", compatible, database, candidate, pass, pass, 0},
+		{"rollback fails", entry, database, candidate, pass, fail, 1},
+		{"upgrade fails", upgradeFailure, database, candidate, fail, pass, 1},
+		{"both fail", noV1, database, candidate, fail, fail, 1},
+		{"same image", entry, database, database, pass, pass, 0},
+		{"unknown baseline", unlisted("old"), database, candidate, unknown, unknown, 2},
+		{"unknown candidate", unlisted("new"), database, candidate, unknown, unknown, 2},
+		{"baseline mount read only", compatible, readOnly(database), candidate, unknown, pass, 2},
+		{"baseline claim read only", compatible, claimReadOnly(database), candidate, unknown, pass, 2},
+		{"candidate mount read only", entry, database, readOnly(candidate), pass, unknown, 2},
+		{"candidate claim read only", entry, database, claimReadOnly(candidate), pass, unknown, 2},
+		{"read only reader fails", noV1, database, readOnly(candidate), fail, unknown, 1},
+		{"moved", entry, database, strings.Replace(candidate, "claimName: data", "claimName: different", 1), unknown, unknown, 1},
+		{"different folder", entry, database, strings.Replace(candidate, "mountPath:", "subPath: new, mountPath:", 1), unknown, unknown, 1},
+		{"expression", entry, database, strings.Replace(candidate, "mountPath:", "subPathExpr: $(FOLDER), mountPath:", 1), unknown, unknown, 2},
+		{"wrong mount", strings.Replace(entry, "/var/lib", "/other", 1), database, candidate, unknown, unknown, 2},
+		{"other subject", strings.Replace(entry, "apps/Pod", "other/Pod", 1), database, candidate, "", "", 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			profile := exampleFile(t, t.TempDir(), "site.json", strings.Replace(string(site), "{", "{"+tc.metadata+",", 1))
-			code, out := exampleProfileCheck(t, profile, database, tc.manifest, "--strict", "--baseline-images", old, "--images", next)
-			if code != tc.code || !strings.Contains(out, tc.reason) {
-				t.Fatalf("exit %d, expected %s", code, tc.reason)
+			code, out := exampleProfileCheck(t, profile, tc.baseline, tc.manifest, "--strict", "--baseline-images", old, "--images", next)
+			if code != tc.code {
+				t.Errorf("exit %d, want %d", code, tc.code)
 			}
-			if tc.name == "incompatible" {
-				code, out = exampleProfileCheck(t, profile, database, tc.manifest, "--strict", "--images", next)
-				if code != 2 || !strings.Contains(out, "ROLLBACK_FORMAT_UNRESOLVED") {
-					t.Fatal("shared snapshots inferred history", code)
-				}
-			}
+			checkFormats(t, out, tc.forward, tc.rollback)
 		})
+	}
+	t.Run("history and admission", func(t *testing.T) {
+		profile := strings.Replace(string(site), "{", "{"+noV1+",", 1)
+		for _, item := range []struct {
+			profile string
+			flags   []string
+		}{
+			{profile, []string{"--images", next}},
+			{profile, []string{"--baseline-images", old}},
+			{strings.Replace(profile, `"image",`, "", 1), []string{"--baseline-images", old, "--images", next}},
+			{strings.Replace(profile, ",\n    \"volumes\"", "", 1), []string{"--baseline-images", old, "--images", next}},
+		} {
+			file := exampleFile(t, t.TempDir(), "site.json", item.profile)
+			code, out := exampleProfileCheck(t, file, database, candidate, item.flags...)
+			strict, review := exampleProfileCheck(t, file, database, candidate, append(item.flags, "--strict")...)
+			if code != 0 || strict != 2 {
+				t.Fatalf("missing evidence default %d strict %d", code, strict)
+			}
+			checkFormats(t, out, unknown, unknown)
+			checkFormats(t, review, unknown, unknown)
+		}
+	})
+}
+
+func checkFormats(t *testing.T, out, forward, reverse string) {
+	t.Helper()
+	report, err := model.Decode([]byte(out))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{}
+	if forward != "" {
+		want["data.upgrade"] = "UPGRADE_FORMAT_" + forward
+		want["data.rollback"] = "ROLLBACK_FORMAT_" + reverse
+	}
+	for _, result := range report.Results {
+		key := result.Key
+		if key.Assertion != "data.upgrade" && key.Assertion != "data.rollback" {
+			continue
+		}
+		if result.ReasonCode.String() != want[key.Assertion] || key.Subject.String() != "apps/Pod/db/app/db" || key.Pool != "_" || len(result.EvidenceRefs) != 8 {
+			t.Errorf("unexpected %v %s, want %s", key, result.ReasonCode, want[key.Assertion])
+		}
+		delete(want, key.Assertion)
+	}
+	if len(want) > 0 {
+		t.Errorf("missing %v", want)
 	}
 }
 

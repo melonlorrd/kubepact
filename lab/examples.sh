@@ -101,10 +101,26 @@ jq --slurpfile snapshot "$tmp/migrated/images.json" '
 profile=$tmp/format.json
 check_case migration 1 ROLLBACK_FORMAT_INCOMPATIBLE "$tmp/db.yaml" "$tmp/candidate.yaml" --baseline-images "$tmp/historical" --images "$tmp/migrated"
 jq -e 'any(.results[]; .reasonCode=="ROLLBACK_DIGEST_MATCH")' "$tmp/report.json" >/dev/null
+jq -e 'any(.results[]; .reasonCode=="UPGRADE_FORMAT_READABLE")' "$tmp/report.json" >/dev/null
 check_case no-history 2 ROLLBACK_FORMAT_UNRESOLVED "$tmp/db.yaml" "$tmp/candidate.yaml" --images "$tmp/migrated"
+jq -e 'any(.results[]; .reasonCode=="UPGRADE_FORMAT_UNRESOLVED")' "$tmp/report.json" >/dev/null
 jq '.dataFormats[0].images[0].reads+=["v2"]' "$profile" >"$tmp/compatible.json"
 profile=$tmp/compatible.json
 check_case compatible-format 0 ROLLBACK_FORMAT_READABLE "$tmp/db.yaml" "$tmp/candidate.yaml" --baseline-images "$tmp/historical" --images "$tmp/migrated"
+jq '.dataFormats[0].images[1].reads=["v2"]' "$profile" > "$tmp/forward.json"
+profile=$tmp/forward.json
+check_case new-reader 1 UPGRADE_FORMAT_INCOMPATIBLE "$tmp/db.yaml" "$tmp/candidate.yaml" --baseline-images "$tmp/historical" --images "$tmp/migrated"
+jq -e '.coverage.fail==1 and any(.results[]; .reasonCode=="ROLLBACK_FORMAT_READABLE") and
+  any(.facts[]; (.id|endswith("#data.upgrade[/var/lib/db].baselineWrites")) and .value=="v1")' "$tmp/report.json" >/dev/null
+for style in terminal markdown; do
+  status=0
+  "$tmp/kubepact" check "$tmp/candidate.yaml" --baseline "$tmp/db.yaml" --namespace apps --profile "$profile" \
+    --upgrade --baseline-images "$tmp/historical" --images "$tmp/migrated" --format "$style" > "$tmp/$style" || status=$?
+  [ "$status" = 1 ]
+  grep -q UPGRADE_FORMAT_INCOMPATIBLE "$tmp/$style"
+  grep -q 'supported conversion' "$tmp/$style"
+done
+grep -q 'baseline writes `v1`' "$tmp/markdown"
 profile=$root/testdata/storage/profiles/arm64.json
 
 placement=$root/testdata/upgrade/same-node.yaml
