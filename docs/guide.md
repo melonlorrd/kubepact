@@ -87,7 +87,7 @@ The result is written to `site.json`:
 - For a mounted PVC, add verified StorageClass settings under `storageClassExpansion`, for example `{"local-path":false}`. Leave unverified classes out. Enabling expansion alone cannot guarantee that the driver completes a resize.
 - For a same-node init wait, supply `nodeLabelSets` only with a complete inventory of relevant labels for the pool. A missing key means that label is absent.
 - For a Deployment writer, add a claim to `exclusiveClaims` only if both versions must acquire the same exclusive lock before readiness and hold it for their lifetime. Confirm that the replacement's readiness probe requires that lock. Without a probe, a rolling replacement can appear ready early. For example, `["apps/database"]` covers the claim `database` in namespace `apps`. The [example profile](../testdata/upgrade/profile.json) includes both options.
-- The non-root check supports kubelet `1.37` with containerd. For other versions it returns unknown for each container that requires a non-root user.
+- The non-root and [PostgreSQL remount](#review-postgresql-remounts) checks support kubelet `1.37` with containerd. Other versions leave those decisions unknown for containers that require a non-root user or have a configured remount check.
 - [Inputs](spec/inputs.md#profile-for-an-existing-cluster) describes every field.
 
 ## 5. Collect image data

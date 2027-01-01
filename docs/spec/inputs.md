@@ -14,7 +14,7 @@ kubepact check candidate/ --baseline healthy/ --profile site.json \
 | Option | Effect when supplied | When omitted |
 |---|---|---|
 | `--baseline` | Evaluate a previously healthy release against the same target | Current assertions only |
-| `--profile` | Select local target evidence | Run available manifest checks and list missing target evidence |
+| `--profile` | Select local target evidence | The [current CLI](../mvp.md#command) exits 3. Running without a profile is planned. |
 | `--config` | Apply explicit trusted policy and pinned packs | Bundled defaults, no pack discovery |
 | `--namespace` | Namespace of workloads in a [plain file](#plain-rendered-file) that set none | Such a workload is a tool error |
 | `--as-of` | Freeze evidence freshness at a UTC instant for replay | Capture the start time once |
@@ -280,7 +280,7 @@ The target owner writes the profile once per cluster and updates it when the clu
 | `admissionUnchanged` | A field is listed only when no mutating webhook or mutating admission policy of the cluster changes it. `kubectl get mutatingwebhookconfigurations` lists the webhooks. |
 
 - An omitted `admissionUnchanged` value makes the affected checks unknown.
-- `kubelet.nonroot` supports kubelet `1.37` with containerd. For any other version it returns unknown when `runAsNonRoot` is true. The other checks do not read the kubelet version.
+- `kubelet.nonroot` and [`storage.permissions`](checks.md#postgresql-remount-permissions) support kubelet `1.37` with containerd. Outside that combination, the non-root check returns unknown when `runAsNonRoot` is true and the permission check returns unknown for configured subjects.
 - The profile describes one pool. A cluster with nodes of both architectures is not supported.
 
 ## Application contract
