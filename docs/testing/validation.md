@@ -20,6 +20,8 @@ flowchart TD
 
 Record the sanitized case ID, input revisions, expected stage, predicted and observed results, mismatch classification and evidence references. Include the exact evaluator and rule revisions.
 
+The [upgrade accuracy study](accuracy.md) fixes the public selection rule, incident reductions, controls and attribution criteria before evaluation. Unsupported failure modes stay in the operational results. The narrower supported suite remains a separate release criterion.
+
 ## Test matrix
 
 | Area | Required controls |

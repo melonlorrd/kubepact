@@ -35,3 +35,22 @@ The [selection register](../../lab/accuracy/incidents.tsv) contains the 29 retur
 The [PostgreSQL plan](../../lab/accuracy/postgres.tsv) starts each case from 17.6 with an externally managed claim. The claim pair stays on 17.6. The migration pair upgrades to 17.7 before returning to 17.6. The [image lock](../../lab/accuracy/postgres.lock) pins Linux ARM64 child manifests. All versions use the same explicit PGDATA. This isolates the [server upgrade requirement](https://www.postgresql.org/docs/18/upgrading.html) from changes to image defaults.
 
 [Attribution targets](../../lab/accuracy/targets.tsv) require an exact assertion, subject, requirement and failure reason. A missing target indicates no matching cause in this input mode. A generic storage comparison cannot establish PostgreSQL compatibility. No format declarations are supplied. The sample is frozen before running the checker.
+
+## Public results
+
+Run `sh lab/accuracy.sh incidents [new-output-directory]` from the repository root with Go and jq. Once the Go dependencies are available the replay needs no network. The source links are for review. The script builds the checker and scorer, generates the frozen pairs locally and records both exit status and JSON. The evaluation time is fixed at 2027-01-01 00:00 UTC.
+
+| Public reductions | Count |
+|---|---:|
+| Default blocks matching the reported cause | 1/13 |
+| Unrelated blocks | 0/13 |
+| Non-blocked failure reports | 12/13 |
+| Releases with unknown results | 13/13 |
+| Tool errors | 0/13 |
+| False positives | Unavailable, no healthy controls |
+
+In the [recorded replay](../../lab/results/20270101T032435Z-incidents/results.tsv), the [Keycloak upgrade](https://github.com/bitnami/charts/issues/36238) produced [STATEFULSET_IMMUTABLE](../../lab/results/20270101T032435Z-incidents/predictions/keycloak.json) on the selector. This was the only attributed block. All 13 reports had `INDEX_MISSING`. Thanos, Kafka and ClickHouse also had `DATA_PATH_UNRESOLVED`. These warnings do not identify the reported failures.
+
+The 12 misses measure what a default gate would let through on these reductions. Five are revision proxies. Removing those five leaves seven misses among eight reductions. No missed report is a demonstrated false pass by a specific supported check. For example, the [Thanos report](https://github.com/bitnami/charts/issues/36248) describes a change to a live binding. A stable rendered request and storage class cannot establish what Helm will patch on the bound object. The study does not estimate full-chart sensitivity.
+
+Selection was committed in `476eb51`, the inputs in `a67cf9f` and the [public predictions](../../lab/results/20270101T032435Z-incidents/predictions.sha256) in `41c41b8`. The checker and its policies stayed at evaluator 0.9.0, OPA 1.23.3 and policy ID `builtin`. A second run reproduced all JSON reports and exit codes byte for byte.
