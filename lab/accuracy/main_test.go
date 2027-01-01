@@ -16,7 +16,7 @@ func TestIncidentScoring(t *testing.T) {
 		t.Fatal(cases, err)
 	}
 	var out bytes.Buffer
-	if err := score(&out, sample, cases); err != nil {
+	if err := score(&out, sample, cases, false); err != nil {
 		t.Fatal(err)
 	}
 	want, err := os.ReadFile(filepath.Join(sample, "results.tsv"))
@@ -27,13 +27,13 @@ func TestIncidentScoring(t *testing.T) {
 
 func TestControlsAndAttribution(t *testing.T) {
 	var out bytes.Buffer
-	if err := score(&out, sample, []transition{{"keycloak", "visible"}, {"tempo", "visible"}}); err != nil {
+	if err := score(&out, sample, []transition{{"keycloak", "visible"}, {"tempo", "visible"}}, false); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(out.String(), "1\tFP\tmatched") || !strings.Contains(out.String(), "0\tTN\tno-check\t-\tINDEX_MISSING") {
 		t.Fatal(out.String())
 	}
-	r, err := prediction(sample, "keycloak")
+	r, err := prediction(sample, "keycloak", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -68,7 +68,7 @@ func TestInvalidInputsAreNotGateDecisions(t *testing.T) {
 			}
 		}
 		var out bytes.Buffer
-		if err := score(&out, dir, []transition{{"keycloak", "reported"}}); err == nil || !strings.Contains(out.String(), "\terror\t") {
+		if err := score(&out, dir, []transition{{"keycloak", "reported"}}, false); err == nil || !strings.Contains(out.String(), "\terror\t") {
 			t.Fatal(out.String())
 		}
 	}

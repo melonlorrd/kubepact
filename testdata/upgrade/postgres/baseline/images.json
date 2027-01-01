@@ -1,0 +1,10 @@
+{
+  "apiVersion": "kubepact.dev/v1alpha1",
+  "images": [
+    {
+      "reference": "docker.io/library/postgres:17.6-alpine",
+      "index": "postgres-17.6.json",
+      "digest": "sha256:ef257d85f76e48da1c64832459b59fcaba1a4dac97bf5d7450c77753542eee94"
+    }
+  ]
+}

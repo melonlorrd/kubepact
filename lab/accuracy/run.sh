@@ -5,13 +5,34 @@ pod() {
 
 cp "$suite/observe.sh" "$suite/postgres.lock" "$suite/claim.yaml" .
 tail -n +2 "$suite/postgres.tsv" | cut -f1-4 > cases
+if [ "$mode" = formats ]; then
+  evidence=$root/testdata/upgrade/postgres
+  mkdir "$tmp/profiles"
+  while read -r version digest; do
+    for snapshot in baseline current; do
+      if [ "$snapshot" = baseline ] && [ "$version" != 17.6 ]; then continue; fi
+      index=postgres-$version.json
+      jq -e --arg index "$index" --arg ref "docker.io/library/postgres:$version-alpine" '
+        any(.images[]; .index==$index and .reference==$ref)' "$evidence/$snapshot/images.json" >/dev/null
+      jq -e --arg digest "$digest" '
+        [.manifests[]|select(.platform.os=="linux" and .platform.architecture=="arm64")|.digest]==[$digest]' \
+        "$evidence/$snapshot/$index" >/dev/null || die "index differs from pinned ARM64 manifest"
+    done
+  done < postgres.lock
+fi
 while read -r name version claim migration; do
   mkdir "$name"
   pod 17.6 records none > "$name/old.yaml"
   pod "$version" "$claim" "$migration" > "$name/new.yaml"
-  predict "$name" "$name"
+  if [ "$mode" = formats ]; then
+    profile=$tmp/profiles/$name.json
+    jq --arg name "$name" '.dataFormats[0].subject=($name+"/Pod/db/app/db")' "$evidence/profile.json" > "$profile"
+    predict "$name" "$name" --baseline-images "$evidence/baseline" --images "$evidence/current"
+  else
+    predict "$name" "$name"
+  fi
 done < cases
-"$tmp/score" verify-postgres "$out"
+"$tmp/score" "verify-$mode" "$out"
 export DOCKER_CONFIG=$tmp/docker REGISTRY_AUTH_FILE=$tmp/auth.json
 mkdir "$DOCKER_CONFIG"
 printf '{"auths":{}}\n' > "$REGISTRY_AUTH_FILE"

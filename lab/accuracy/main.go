@@ -85,7 +85,7 @@ func postgres(data []byte) ([]transition, error) {
 	return cases, nil
 }
 
-func prediction(dir, name string) (model.Report, error) {
+func prediction(dir, name string, formats bool) (model.Report, error) {
 	path := filepath.Join(dir, "predictions", name)
 	code, err := os.ReadFile(path + ".exit")
 	if err != nil {
@@ -98,12 +98,30 @@ func prediction(dir, name string) (model.Report, error) {
 	r, err := model.Decode(data)
 	if err != nil || len(r.Errors) != 0 || r.Gate.Strict || r.Gate.ExitCode > 1 ||
 		string(code) != fmt.Sprintln(r.Gate.ExitCode) || (r.Gate.ExitCode == 1) != (r.Coverage.Fail > 0) ||
-		r.Run.ProfileRevision != "1" || r.Run.PolicyID != "builtin" ||
+		r.Run.PolicyID != "builtin" ||
 		(!strings.HasPrefix(r.Run.EvaluatorID, "kubepact/0.9.0 opa/") && !strings.HasPrefix(r.Run.EvaluatorID, "kubepact/0.10.0 opa/")) ||
 		r.Run.ProfileID != "lab-arm64" || r.Run.BaselineID != "old.yaml" || r.Run.ReleaseID != "new.yaml" {
 		return model.Report{}, errors.New("invalid prediction")
 	}
+	if formats {
+		if r.Run.ProfileRevision != "2" || !strings.HasPrefix(r.Run.EvaluatorID, "kubepact/0.10.0 opa/") ||
+			formatReason(r, name, "data.upgrade") == "" || formatReason(r, name, "data.rollback") == "" {
+			return model.Report{}, errors.New("missing format prediction")
+		}
+	} else if r.Run.ProfileRevision != "1" {
+		return model.Report{}, errors.New("unexpected profile revision")
+	}
 	return r, nil
+}
+
+func formatReason(r model.Report, name, assertion string) string {
+	for _, result := range r.Results {
+		k := result.Key
+		if k.Assertion == assertion && k.Subject.String() == name+"/Pod/db/app/db" && k.Requirement == "/data" && k.Pool == "_" && result.Disposition == model.DispositionEvaluated {
+			return result.ReasonCode.String()
+		}
+	}
+	return ""
 }
 
 func attribute(r model.Report, t target) string {
@@ -141,7 +159,7 @@ func reasons(r model.Report, verdict model.Verdict) string {
 	return strings.Join(list, ",")
 }
 
-func score(out io.Writer, dir string, cases []transition) error {
+func score(out io.Writer, dir string, cases []transition, formats bool) error {
 	table, err := planned("targets.tsv", "case assertion subject requirement reason")
 	if err != nil {
 		return err
@@ -150,7 +168,12 @@ func score(out io.Writer, dir string, cases []transition) error {
 	for _, row := range table {
 		targets[row[0]] = target{row[1], row[2], row[3], row[4]}
 	}
-	fmt.Fprintln(out, "case\tobserved\texit\tgate\ttarget\tfailures\twarnings")
+	header := "case\tobserved\texit\tgate\ttarget\tfailures\twarnings"
+	if formats {
+		targets["major"] = target{"data.upgrade", "major/Pod/db/app/db", "/data", "UPGRADE_FORMAT_INCOMPATIBLE"}
+		header += "\tdata.upgrade\tdata.rollback"
+	}
+	fmt.Fprintln(out, header)
 	seen := map[string]bool{}
 	toolErrors := 0
 	for _, c := range cases {
@@ -158,18 +181,22 @@ func score(out io.Writer, dir string, cases []transition) error {
 			return fmt.Errorf("duplicate case %s", c.name)
 		}
 		seen[c.name] = true
-		r, err := prediction(dir, c.name)
+		r, err := prediction(dir, c.name, formats)
 		if err != nil {
 			toolErrors++
-			fmt.Fprintf(out, "%s\t%s\t-\terror\t-\t-\t-\n", c.name, c.outcome)
+			fmt.Fprintf(out, "%s\t%s\t-\terror%s\n", c.name, c.outcome, strings.Repeat("\t-", strings.Count(header, "\t")-3))
 			continue
 		}
 		label := [2]string{"FN", "TP"}
 		if c.outcome == "visible" {
 			label = [2]string{"TN", "FP"}
 		}
-		fmt.Fprintf(out, "%s\t%s\t%d\t%s\t%s\t%s\t%s\n", c.name, c.outcome, r.Gate.ExitCode,
+		fmt.Fprintf(out, "%s\t%s\t%d\t%s\t%s\t%s\t%s", c.name, c.outcome, r.Gate.ExitCode,
 			label[r.Gate.ExitCode], attribute(r, targets[c.name]), reasons(r, model.VerdictFail), reasons(r, model.VerdictUnknown))
+		if formats {
+			fmt.Fprintf(out, "\t%s\t%s", formatReason(r, c.name, "data.upgrade"), formatReason(r, c.name, "data.rollback"))
+		}
+		fmt.Fprintln(out)
 	}
 	if toolErrors != 0 {
 		return fmt.Errorf("%d tool errors", toolErrors)
@@ -177,13 +204,13 @@ func score(out io.Writer, dir string, cases []transition) error {
 	return nil
 }
 
-func verifyPostgres(dir string) error {
+func verifyPostgres(dir string, formats bool) error {
 	table, err := planned("postgres.tsv", "case version claim migration transition")
 	if err != nil {
 		return err
 	}
 	for _, row := range table {
-		if _, err := prediction(dir, row[0]); err != nil {
+		if _, err := prediction(dir, row[0], formats); err != nil {
 			return fmt.Errorf("%s: %w", row[0], err)
 		}
 	}
@@ -191,15 +218,15 @@ func verifyPostgres(dir string) error {
 }
 
 func run(args []string) error {
-	if len(args) == 2 && args[0] == "verify-postgres" {
-		return verifyPostgres(args[1])
+	if len(args) == 2 && (args[0] == "verify-postgres" || args[0] == "verify-formats") {
+		return verifyPostgres(args[1], args[0] == "verify-formats")
 	}
-	if len(args) != 2 || (args[0] != "incidents" && args[0] != "postgres") {
-		return errors.New("expected incidents|postgres RESULT_DIRECTORY")
+	if len(args) != 2 || (args[0] != "incidents" && args[0] != "postgres" && args[0] != "formats") {
+		return errors.New("expected incidents|postgres|formats RESULT_DIRECTORY")
 	}
 	var cases []transition
 	var err error
-	if args[0] == "postgres" {
+	if args[0] != "incidents" {
 		data, readErr := os.ReadFile(filepath.Join(args[1], "observations.tsv"))
 		if readErr != nil {
 			return readErr
@@ -211,7 +238,7 @@ func run(args []string) error {
 	if err != nil {
 		return err
 	}
-	return score(os.Stdout, args[1], cases)
+	return score(os.Stdout, args[1], cases, args[0] == "formats")
 }
 
 func main() {

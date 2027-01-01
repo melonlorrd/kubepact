@@ -1,0 +1,49 @@
+{
+  "apiVersion": "kubepact.dev/v1alpha1",
+  "site": "lab-arm64",
+  "revision": "2",
+  "inventory": "complete",
+  "admissionUnchanged": [
+    "image",
+    "securityContext",
+    "volumes"
+  ],
+  "pools": [
+    {
+      "id": "general",
+      "platform": "linux/arm64",
+      "necessity": "required",
+      "kubelet": "1.37.0",
+      "runtime": "containerd"
+    }
+  ],
+  "dataFormats": [
+    {
+      "subject": "major/Pod/db/app/db",
+      "mountPath": "/data",
+      "images": [
+        {
+          "digest": "sha256:ef257d85f76e48da1c64832459b59fcaba1a4dac97bf5d7450c77753542eee94",
+          "reads": [
+            "pg17"
+          ],
+          "writes": "pg17"
+        },
+        {
+          "digest": "sha256:bb377b7239d2774ac8cc76f481596ce96c5a6b5e9d141f6d0a0ee371a6e7c0f2",
+          "reads": [
+            "pg17"
+          ],
+          "writes": "pg17"
+        },
+        {
+          "digest": "sha256:aa6eb304ddb6dd26df23d05db4e5cb05af8951cda3e0dc57731b771e0ef4ab29",
+          "reads": [
+            "pg18"
+          ],
+          "writes": "pg18"
+        }
+      ]
+    }
+  ]
+}

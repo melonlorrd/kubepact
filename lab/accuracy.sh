@@ -3,8 +3,8 @@ set -eu
 prog=accuracy
 die() { echo "$prog: $*" >&2; exit 3; }
 case "$#:${1:-}" in
-  1:incidents|2:incidents|1:postgres|2:postgres) mode=$1 ;;
-  *) die "expected incidents|postgres [new-output-directory]" ;;
+  1:incidents|2:incidents|1:postgres|2:postgres|1:formats|2:formats) mode=$1 ;;
+  *) die "expected incidents|postgres|formats [new-output-directory]" ;;
 esac
 umask 077
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -15,7 +15,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 vf_home='' live='' leftover='' finished=''
 . "$root/lab/common.sh"
-if [ "$mode" = postgres ]; then
+if [ "$mode" != incidents ]; then
   . "$root/lab/vm.sh"
   host_checks awk jq go nix skopeo tar
   build_vf
@@ -31,18 +31,26 @@ cd "$tmp/bundle"
 
 predict() {
   code=0
-  "$tmp/kubepact" check "$1/new.yaml" --baseline "$1/old.yaml" --upgrade --namespace "$2" \
-    --profile "$profile" --format json --as-of 2027-01-01T00:00:00Z > "$out/predictions/$1.json" || code=$?
-  echo "$code" > "$out/predictions/$1.exit"
+  pair=$1 namespace=$2
+  shift 2
+  "$tmp/kubepact" check "$pair/new.yaml" --baseline "$pair/old.yaml" --upgrade --namespace "$namespace" \
+    --profile "$profile" --format json --as-of 2027-01-01T00:00:00Z "$@" > "$out/predictions/$pair.json" || code=$?
+  echo "$code" > "$out/predictions/$pair.exit"
 }
 
 hashes() {
   (cd "$root" && for f in lab/accuracy.sh lab/accuracy/* lab/common.sh lab/vm.sh lab/isolate.sh lab/vf.nix \
     testdata/storage/profiles/arm64.json; do echo "$(sha "$f")  $f"; done)
+  if [ "$mode" = formats ]; then
+    (cd "$root" && for f in testdata/upgrade/postgres/*.json testdata/upgrade/postgres/*/*.json; do
+      echo "$(sha "$f")  $f"
+    done)
+    (cd "$tmp" && for f in profiles/*.json; do echo "$(sha "$f")  $f"; done)
+  fi
   (cd "$out" && for f in predictions/*; do echo "$(sha "$f")  $f"; done)
   (cd "$tmp" && { printf '%s\n' kubepact score; find bundle -type f; } | LC_ALL=C sort |
     while read -r f; do echo "$(sha "$f")  $f"; done)
-  if [ "$mode" = postgres ]; then echo "$tool_commit  vfkit-nix"; fi
+  if [ "$mode" != incidents ]; then echo "$tool_commit  vfkit-nix"; fi
 }
 
 seal() {
