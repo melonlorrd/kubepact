@@ -757,6 +757,10 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 67. Done. Evaluate both directions independently in Rego, update report contracts and guidance, and exercise failures, healthy controls and missing evidence with the built CLI.
 68. Done. Recheck the frozen PostgreSQL transitions with digest-specific evidence in an offline disposable guest. Retain the original study, seal predictions before boot, score the forward assertion separately and record limitations.
 
+69. Planned. Validate trusted migration evidence and bind it to the two image indexes, Pod template schema revisions and continuing PVC folder without retaining untrusted annotation contents or SQL.
+70. Planned. Check both candidate and rollback reader requirements against the declared post-migration schema in Rego. Test independent failures, controls, missing evidence, redaction, report formats and enforcement with the built CLI.
+71. Planned. Repeat the six PostgreSQL transitions with explicit evidence for the two SQL changes. Seal predictions before boot, verify candidate and restored reads and guest deletion, and report limitations separately from the frozen study.
+
 ### Upgrade lab acceptance
 
 - Use a fresh, egress-blocked single-node guest for the synthetic upgrade suite. Record the predictions, inputs, checker and harness hashes before boot. Verify those hashes after confirmed deletion.
@@ -813,6 +817,14 @@ Evaluator 0.10.0 adds forward data compatibility. Under `--upgrade`, `data.upgra
 - Require independent baseline image evidence, unambiguous platform selection, unchanged image and volume admission, a writable baseline mount and the same resolved folder on the same PVC. A read-only candidate can still be evaluated as a reader.
 - For a configured subject seen in either ordinary release, absent or insufficient evidence gives `unknown`. Undeclared subjects get no format check. Never infer a format from names, versions or SQL.
 - Keep `data.rollback` independent. A candidate's ability to read old data does not establish that the original application will read new writes. Neither verdict establishes schema compatibility or recovery.
+
+### Database schema migrations
+
+Planned for evaluator 0.11.0. Under `--upgrade`, an optional trusted profile field `schemaMigrations` identifies a continuing database mount, the baseline and candidate reader requirements and the complete set of features available after a reviewed migration. A feature is a public identifier for a required schema property. Compare each required feature with Rego. `schema.upgrade` checks the candidate after migration and `schema.rollback` checks the previous reader after restoration without reversing the migration.
+
+- Scope each entry to a regular application container and absolute PVC mount. Require independent baseline image evidence, two declared index digests with unambiguous platform selections, and the exact reviewed `kubepact.dev/schema-revision` annotation on both Pod templates. Require unchanged image and volume admission and a writable candidate on the same resolved PVC folder.
+- Missing prerequisites or an omitted feature inventory give `unknown` on configured subjects. No declaration means no schema check. The checker never infers effects from SQL, annotations, tags or command lines.
+- The application owner attests the migration plan and requirements. An annotation alone cannot attest the actual schema. Schema checks remain independent of the physical format checks and assume a completed migration.
 
 ## Demonstrated usefulness
 
