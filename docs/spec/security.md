@@ -48,6 +48,8 @@ Use `kubepact-images --list` to review references offline. Untrusted artifacts c
 4. Treat profiles and detailed reports as confidential. Use restrictive permissions. Export only operator-approved sanitized evidence.
 5. Exercise errors as well as the success path with synthetic markers. Check stdout, stderr, caches, reports and temporary files for leaks.
 
+Schema revision annotations are untrusted. Match them against the reviewed profile inside the input reader and discard unmatched contents. Keep migration declarations under operator control. A candidate can reuse an approved annotation while changing SQL or configuration. Bind the reviewed plan to the actual release in the delivery process. Never derive approval from the annotation alone.
+
 A declared external secret identifies intent. It cannot prove that the correct credential exists or works.
 
 ## Delivery identity

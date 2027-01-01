@@ -144,6 +144,16 @@ Use the [PostgreSQL example](../testdata/upgrade/postgres/profile.json) as a mod
 - For `UPGRADE_FORMAT_UNRESOLVED`, check the original image snapshot, admission assumptions, the baseline writer and the mount and subpath on both sides. Withhold an image declaration if the actual written format or complete reader list is unknown.
 - For `UPGRADE_FORMAT_READABLE`, test schema migrations and application queries separately. A physical format declaration only covers access to that format.
 
+### Check a schema migration
+
+Record the [features needed by both readers](spec/inputs.md#schema-migration-evidence) and the features the reviewed migration leaves in place. For the [rename example](../testdata/upgrade/postgres/schema/profile.json), the new reader needs `records.body` and the previous reader needs `records.payload`. Renaming the column breaks the previous reader. Adding the new column while retaining the original satisfies both declared reads.
+
+- For `UPGRADE_SCHEMA_MISSING`, make the required feature available before starting the new reader.
+- For `ROLLBACK_SCHEMA_MISSING`, preserve the previous reader's features until its rollback window closes or test a reverse migration with the earlier application.
+- For `SCHEMA_UNRESOLVED`, check the profile against the reviewed migration, Pod template revisions, snapshots and shared writable mount. Verify both reader queries on a disposable copy before promoting the change.
+
+A feature ID covers only the behavior attested by the application owner. Check data backfills, writes and transaction safety separately.
+
 ### Review rollback safety
 
 Use the release that actually ran as the baseline, including its hooks. The checker assumes that Helm restores that revision after a completed upgrade. See the [recovery lab](testing/lab.md#rollback-recovery) for the differences between restoring a release, mounting the original volume and reading its contents.

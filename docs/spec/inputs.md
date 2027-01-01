@@ -223,6 +223,20 @@ This illustrative profile assumes only the security context remains unchanged at
 }
 ```
 
+### Schema migration evidence
+
+The optional `schemaMigrations` array has 1 to 64 entries. Each identifies a unique application container and PVC mount. This field can be supplied independently of `dataFormats`. See the [PostgreSQL profile](../../testdata/upgrade/postgres/schema/profile.json) and [reader decisions](checks.md#schema-readers).
+
+| Field | Contract |
+|---|---|
+| `subject`, `mountPath` | Regular application container subject, at most 1024 bytes, and clean absolute mount path, at most 512 bytes. |
+| `baseline`, `candidate` | Each contains the reviewed image index SHA-256 `digest`, a `revision` ID and 1 to 16 unique feature IDs in `requires`. The baseline describes the previous reader. The candidate describes the new reader. |
+| `provides` | Complete inventory of relevant features after applying the migration, at most 32 unique IDs. Omit when incomplete. An empty list confirms that none of the required features exist. |
+
+Revision and feature IDs use 1 to 63 ASCII letters, digits, periods, underscores or hyphens, starting with a letter or digit. Use public IDs for reviewed properties, such as `records.payload`. Keep queries, credentials, data and private definitions out of these fields. A changed type or constraint needs a distinct ID if it affects a reader.
+
+Set `kubepact.dev/schema-revision` under `metadata.annotations` on the Pod or on the workload's Pod template. All declarations for the same template share one baseline and candidate revision pair. Change the revision whenever the effective migration or reader requirements change, including when reusing the same image. The input reader keeps only a revision that matches the trusted profile. The annotation alone supplies no features or reader requirements.
+
 ### Profile for an existing cluster
 
 The target owner writes the profile once per cluster and updates it when the cluster changes.

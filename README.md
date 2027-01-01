@@ -57,6 +57,19 @@ pg=testdata/upgrade/postgres
 
 Expect exit **1**. `UPGRADE_FORMAT_INCOMPATIBLE` identifies the immediate startup risk. `ROLLBACK_FORMAT_INCOMPATIBLE` applies if the new server writes its own format and the previous version must read it. Test a [supported PostgreSQL upgrade path](https://www.postgresql.org/docs/18/upgrading.html) before switching. The snapshots omit image configs, so data path and image rollback warnings remain.
 
+## Check a database migration
+
+An old query needs `records.payload`. The new query reads `records.body`. Compare a column rename and an additive change with the same database images.
+
+```sh
+pg=testdata/upgrade/postgres
+./kubepact check "$pg/schema/rename.yaml" --baseline "$pg/schema/old.yaml" --upgrade \
+  --namespace rename --profile "$pg/schema/profile.json" \
+  --baseline-images "$pg/baseline" --images "$pg/current"
+```
+
+Expect exit **1** and `ROLLBACK_SCHEMA_MISSING` for `/data#records.payload`. Use `additive.yaml` and `--namespace additive` for the control, which exits **0** with image warnings. The [trusted profile](docs/spec/inputs.md#schema-migration-evidence) declares what remains available after migration. The checker does not parse or execute SQL.
+
 ## Check rollback safety
 
 In the [rollback lab](docs/testing/lab.md#rollback-recovery), Helm restored the original image and the same PVC. The old reader could no longer read the upgraded data. KubePact predicted the incompatibility using [declared formats](docs/spec/inputs.md#target-profile) and independent image snapshots.

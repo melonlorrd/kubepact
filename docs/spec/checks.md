@@ -8,6 +8,7 @@ No assertion predicts the success of an entire rollout.
 | `storage.continuity` | Implemented in the [MVP](../mvp.md#storage-continuity) |
 | `service.transition`, `helm.dependency`, `deployment.selector`, `config.refresh`, `storage.data-path`, `image.rollback`, `placement.same-node`, `storage.writer-overlap` | Implemented for [rendered upgrades](#rendered-upgrades) |
 | `statefulset.update`, `storage.retention`, `storage.pvc-update` | Implemented for [stateful upgrades](#statefulset-updates) |
+| `schema.upgrade`, `schema.rollback` | Implemented for [schema readers](#schema-readers) |
 | `data.upgrade` | Implemented for [forward data compatibility](#forward-data-compatibility) |
 | `storage.rollback`, `helm.rollback`, `config.rollback`, `data.rollback` | Implemented for [rollback prerequisites](#rollback-prerequisites) |
 | `linux.dac.read` | Not scheduled |
@@ -218,6 +219,21 @@ Require independent baseline image evidence and two unambiguous platform selecti
 | The candidate's complete reader list excludes that format | fail | `UPGRADE_FORMAT_INCOMPATIBLE` |
 
 This models opening existing data directly. It assumes the baseline actually wrote the declared format. It cannot verify volume contents or the success of a conversion job. The [reverse check](#persistent-data-formats) evaluates a different reader and writer. A failure in either direction blocks the default gate.
+
+### Schema readers
+
+Under `--upgrade`, compare [trusted migration evidence](inputs.md#schema-migration-evidence) for a regular application container present in either release. Each result uses the subject, pool `_` and requirement `<mountPath>#<feature>`. `schema.upgrade` tests the new reader after migration. `schema.rollback` tests the previous reader after restoring the earlier workload while leaving the migrated schema in place.
+
+Require the declared image indexes, independent baseline evidence, unambiguous platform selections, both reviewed Pod template revisions and unchanged admission for images and volumes. Require the same resolved PVC folder on both sides and a writable candidate mount. Hooks and undeclared subjects contribute no schema results.
+
+| Condition | Verdict | Reason |
+|---|---|---|
+| Any prerequisite missing, mismatched or unresolved, or no complete feature inventory | unknown | `SCHEMA_UNRESOLVED` |
+| The required feature is provided | pass | `SCHEMA_FEATURE_PRESENT` |
+| The candidate requires a missing feature | fail | `UPGRADE_SCHEMA_MISSING` |
+| The previous reader requires a missing feature | fail | `ROLLBACK_SCHEMA_MISSING` |
+
+This comparison assumes the reviewed migration completes. KubePact cannot verify its implementation, execution order, a down migration or a remote database. A physical format can remain readable after a required column disappears.
 
 ### Rollback prerequisites
 
