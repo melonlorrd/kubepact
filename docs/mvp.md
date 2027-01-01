@@ -752,6 +752,10 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 64. Done. Score the built checker against the frozen inputs. Distinguish default gate misses, incorrect blocks, attribution, unknowns and tool errors without adjusting checks to the sample.
 65. Done. Observe real PostgreSQL upgrades and recovery in the disposable offline guest. Seal predictions before boot, verify deletion and report separate denominators and limitations.
 
+66. Planned. Resolve the declared baseline writer and candidate reader on a continuing PVC for [forward data compatibility](#forward-data-compatibility). Preserve the reverse comparison.
+67. Planned. Evaluate both directions independently in Rego, update report contracts and guidance, and exercise failures, healthy controls and missing evidence with the built CLI.
+68. Planned. Recheck the frozen PostgreSQL transitions with digest-specific evidence in an offline disposable guest. Retain the original study, seal predictions before boot, score the forward assertion separately and record limitations.
+
 ### Upgrade lab acceptance
 
 - Use a fresh, egress-blocked single-node guest for the synthetic upgrade suite. Record the predictions, inputs, checker and harness hashes before boot. Verify those hashes after confirmed deletion.
@@ -800,6 +804,14 @@ Evaluator 0.9.0 adds [rollback prerequisites](spec/checks.md#rollback-prerequisi
 - `config.rollback` checks whether a newly immutable ConfigMap or Secret prevents restoring its earlier configuration. Compare only key names for Secrets. Do not retain any Secret content.
 - `data.rollback` compares the candidate writer format on an unchanged PVC mount to the formats the previous application reads. Use explicit site evidence tied to exact image digests, subject and path. Missing evidence for a configured mount stays unknown. Never infer migrations from names, SQL, command lines or version numbers.
 - `image.rollback` retains its digest comparison. Surface the exact stage of a failed current collection attempt in the advisory review. Anonymous lookup failures remain unknown.
+
+### Forward data compatibility
+
+Planned for evaluator 0.10.0. Under `--upgrade`, `data.upgrade` checks whether the candidate can read the baseline writer's declared format. Use the existing trusted `dataFormats` records for exact subject, mount and image index digests. The baseline is healthy and has written its declared format. The candidate opens that directory directly, without a separate conversion or restore.
+
+- Require independent baseline image evidence, unambiguous platform selection, unchanged image and volume admission, a writable baseline mount and the same resolved folder on the same PVC. A read-only candidate can still be evaluated as a reader.
+- For a configured subject seen in either ordinary release, absent or insufficient evidence gives `unknown`. Undeclared subjects get no format check. Never infer a format from names, versions or SQL.
+- Keep `data.rollback` independent. A candidate's ability to read old data does not establish that the original application will read new writes. Neither verdict establishes schema compatibility or recovery.
 
 ## Demonstrated usefulness
 
