@@ -1,0 +1,258 @@
+{
+  "apiVersion": "kubepact.dev/v1alpha1",
+  "run": {
+    "evaluatorID": "kubepact/0.9.0 opa/1.23.3",
+    "releaseID": "new.yaml",
+    "baselineID": "old.yaml",
+    "profileID": "lab-arm64",
+    "profileRevision": "1",
+    "asOf": "2027-01-01T00:00:00Z",
+    "policyID": "builtin",
+    "assumptions": [
+      "admissionUnchanged:image",
+      "admissionUnchanged:securityContext",
+      "admissionUnchanged:volumes",
+      "tagsResolveToSuppliedDigests",
+      "renderedHelmUpgrade"
+    ]
+  },
+  "facts": [
+    {
+      "id": "baseline/additive/Pod/db/app/db#image.platforms",
+      "type": "string list",
+      "state": "missing"
+    },
+    {
+      "id": "baseline/additive/Pod/db/app/db#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml#additive/Pod/db"
+    },
+    {
+      "id": "baseline/additive/Pod/db/app/db#securityContext.runAsUser",
+      "type": "integer",
+      "state": "known",
+      "value": 70,
+      "origin": "old.yaml#additive/Pod/db"
+    },
+    {
+      "id": "baseline/additive/Pod/db/app/db#storage[/data].claim",
+      "type": "string",
+      "state": "known",
+      "value": "records",
+      "origin": "old.yaml#additive/Pod/db"
+    },
+    {
+      "id": "baseline/additive/Pod/db/app/db#storage[/data].folder",
+      "type": "string",
+      "state": "known",
+      "value": "/",
+      "origin": "old.yaml#additive/Pod/db"
+    },
+    {
+      "id": "candidate/additive/Pod/db/app/db#image.platforms",
+      "type": "string list",
+      "state": "missing"
+    },
+    {
+      "id": "candidate/additive/Pod/db/app/db#present",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "new.yaml"
+    },
+    {
+      "id": "candidate/additive/Pod/db/app/db#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "new.yaml#additive/Pod/db"
+    },
+    {
+      "id": "candidate/additive/Pod/db/app/db#securityContext.runAsUser",
+      "type": "integer",
+      "state": "known",
+      "value": 70,
+      "origin": "new.yaml#additive/Pod/db"
+    },
+    {
+      "id": "candidate/additive/records#found[/data]",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "additive/Pod/db/app/db /data /"
+      ],
+      "origin": "new.yaml"
+    },
+    {
+      "id": "candidate/additive/records#mounts",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "additive/Pod/db/app/db /data /"
+      ],
+      "origin": "new.yaml"
+    },
+    {
+      "id": "pool/general#platform",
+      "type": "string",
+      "state": "known",
+      "value": "linux/arm64",
+      "origin": "arm64.json#pools[0].platform"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#storage.data-path[image metadata].available",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#storage.data-path[image metadata].changed",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#storage.data-path[image metadata].claim",
+      "type": "string",
+      "state": "known",
+      "value": "none",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#storage.data-path[image metadata].covered",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#storage.data-path[image metadata].directory",
+      "type": "string",
+      "state": "known",
+      "value": "unresolved",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#storage.data-path[image metadata].nestedVolume",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#storage.data-path[image metadata].newIndex",
+      "type": "string",
+      "state": "known",
+      "value": "missing",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#storage.data-path[image metadata].oldIndex",
+      "type": "string",
+      "state": "known",
+      "value": "missing",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/additive/Pod/db/app/db#storage.data-path[image metadata].previous",
+      "type": "string",
+      "state": "known",
+      "value": "absent",
+      "origin": "old.yaml -> new.yaml"
+    }
+  ],
+  "results": [
+    {
+      "key": {
+        "subject": "additive/Pod/db/app/db",
+        "pool": "_",
+        "assertion": "storage.continuity",
+        "requirement": "/data"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "STORAGE_KEPT",
+      "evidenceRefs": [
+        "baseline/additive/Pod/db/app/db#storage[/data].claim",
+        "baseline/additive/Pod/db/app/db#storage[/data].folder",
+        "candidate/additive/Pod/db/app/db#present",
+        "candidate/additive/records#found[/data]",
+        "candidate/additive/records#mounts"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "additive/Pod/db/app/db",
+        "pool": "_",
+        "assertion": "storage.data-path",
+        "requirement": "image metadata"
+      },
+      "disposition": "evaluated",
+      "verdict": "unknown",
+      "reasonCode": "DATA_PATH_UNRESOLVED",
+      "evidenceRefs": [
+        "transition/additive/Pod/db/app/db#storage.data-path[image metadata].available",
+        "transition/additive/Pod/db/app/db#storage.data-path[image metadata].changed",
+        "transition/additive/Pod/db/app/db#storage.data-path[image metadata].claim",
+        "transition/additive/Pod/db/app/db#storage.data-path[image metadata].covered",
+        "transition/additive/Pod/db/app/db#storage.data-path[image metadata].directory",
+        "transition/additive/Pod/db/app/db#storage.data-path[image metadata].nestedVolume",
+        "transition/additive/Pod/db/app/db#storage.data-path[image metadata].newIndex",
+        "transition/additive/Pod/db/app/db#storage.data-path[image metadata].oldIndex",
+        "transition/additive/Pod/db/app/db#storage.data-path[image metadata].previous"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "additive/Pod/db/app/db",
+        "pool": "general",
+        "assertion": "kubelet.nonroot",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "NONROOT_UID",
+      "evidenceRefs": [
+        "candidate/additive/Pod/db/app/db#securityContext.runAsNonRoot",
+        "candidate/additive/Pod/db/app/db#securityContext.runAsUser"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "additive/Pod/db/app/db",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "unknown",
+      "reasonCode": "INDEX_MISSING",
+      "evidenceRefs": [
+        "candidate/additive/Pod/db/app/db#image.platforms",
+        "pool/general#platform"
+      ],
+      "blockingPrerequisites": []
+    }
+  ],
+  "changes": [],
+  "coverage": {
+    "pass": 2,
+    "fail": 0,
+    "unknown": 2,
+    "blocked": 0,
+    "inapplicable": 0,
+    "unassessed": []
+  },
+  "gate": {
+    "strict": false,
+    "exitCode": 0
+  },
+  "errors": []
+}

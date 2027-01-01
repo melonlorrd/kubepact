@@ -1,0 +1,7 @@
+case	observed	exit	gate	target	failures	warnings
+major	incompatible	0	FN	no-check	-	DATA_PATH_UNRESOLVED,INDEX_MISSING
+minor	visible	0	TN	no-check	-	DATA_PATH_UNRESOLVED,INDEX_MISSING
+claim-change	empty	1	TP	matched	STORAGE_UNUSED	DATA_PATH_UNRESOLVED,INDEX_MISSING
+claim-reuse	visible	0	TN	pass	-	DATA_PATH_UNRESOLVED,INDEX_MISSING
+rename	undefined-column	0	FN	no-check	-	DATA_PATH_UNRESOLVED,INDEX_MISSING
+additive	visible	0	TN	no-check	-	DATA_PATH_UNRESOLVED,INDEX_MISSING
