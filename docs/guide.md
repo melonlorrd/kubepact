@@ -154,6 +154,16 @@ Record the [features needed by both readers](spec/inputs.md#schema-migration-evi
 
 A feature ID covers only the behavior attested by the application owner. Check data backfills, writes and transaction safety separately.
 
+### Review PostgreSQL remounts
+
+A container command override can bypass a directory permission repair. Review [the exact image, claim and startup path](spec/inputs.md#postgresql-permission-evidence) when replacing a Pod on a previously initialized database. Use independent image snapshots.
+
+- For `VOLUME_MODE_CONFLICT`, compare the image entrypoint with the rendered command. Exercise both paths on a disposable copy. Verify the effective UID and inspect the directory mode immediately before the server opens it.
+- For `VOLUME_MODE_UNRESOLVED`, verify who manages volume permissions. For `OnRootMismatch`, check the volume root's GID, setgid bit and owner and group permissions. A matching `PGDATA` directory alone is insufficient.
+- For `VOLUME_MODE_RESTORED`, confirm the entrypoint can still restore the mode with the chosen UID and storage implementation. `VOLUME_MODE_PRESERVED` covers a remount that leaves the previous mode acceptable.
+
+Retain required access controls. Changing `fsGroup` can affect other files or containers sharing the volume. Verify a real read and recovery before rollout.
+
 ### Review rollback safety
 
 Use the release that actually ran as the baseline, including its hooks. The checker assumes that Helm restores that revision after a completed upgrade. See the [recovery lab](testing/lab.md#rollback-recovery) for the differences between restoring a release, mounting the original volume and reading its contents.

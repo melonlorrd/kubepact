@@ -202,7 +202,7 @@ Optional `exclusiveClaims` lists 1 to 1024 unique `namespace/claim` names. Inclu
 
 The MVP requires `"inventory": "complete"`. Without it, pools missing from the profile would go unnoticed.
 
-`admissionUnchanged` lists the fields that admission does not change. The recognized values are `image`, `securityContext` and `volumes` for storage checks.
+`admissionUnchanged` lists the fields that admission does not change. Storage checks use `image`, `securityContext` and `volumes`. The PostgreSQL permission check also requires `startup` for commands, arguments, environment and startup containers.
 
 This illustrative profile assumes only the security context remains unchanged at admission. A file check may still need mount evidence and a precise runtime version.
 
@@ -236,6 +236,21 @@ The optional `schemaMigrations` array has 1 to 64 entries. Each identifies a uni
 Revision and feature IDs use 1 to 63 ASCII letters, digits, periods, underscores or hyphens, starting with a letter or digit. Use public IDs for reviewed properties, such as `records.payload`. Keep queries, credentials, data and private definitions out of these fields. A changed type or constraint needs a distinct ID if it affects a reader.
 
 Set `kubepact.dev/schema-revision` under `metadata.annotations` on the Pod or on the workload's Pod template. All declarations for the same template share one baseline and candidate revision pair. Change the revision whenever the effective migration or reader requirements change, including when reusing the same image. The input reader keeps only a revision that matches the trusted profile. The annotation alone supplies no features or reader requirements.
+
+### PostgreSQL permission evidence
+
+The optional `postgresPermissions` array has 1 to 64 [reviewed entries](../../testdata/upgrade/postgres/permissions/profile.json). Each entry describes an existing healthy PostgreSQL directory on a PVC that the replacement mounts after the previous Pod has released it. The owner attests to directory identity, the absence of concurrent users and the effective server configuration. The check does not read a live filesystem.
+
+| Field | Contract |
+|---|---|
+| `subject`, `claim` | Unique regular application container subject, at most 1024 bytes, and the exact PVC name in its namespace. |
+| `mountPath`, `dataDirectory` | Clean absolute paths. The data directory must be a child of the mount, at most 512 bytes, with no substitutions. Only approved public paths belong in the profile. |
+| `baselineDigest`, `candidateDigest` | SHA-256 index digests of the reviewed PostgreSQL images. Use independent image evidence for the two releases. |
+| `fsGroupHandling` | `kubelet` for kubelet-managed recursive changes on this fresh writable mount. `unchanged` for verified preservation of directory permissions. Omit for unsupported or unknown behavior, including unverified CSI delegation. |
+| `rootGroup`, `rootMode` | Optional pair for `OnRootMismatch`. Provide the volume root GID from 0 to 2147483647 and four octal digits such as `"2770"` immediately before remount. The server data directory may have a different mode. |
+| `entrypointRestoresMode` | Optional boolean. True attests that the candidate's normal entrypoint restores a compatible mode before starting the server. False attests that it leaves the changed mode intact. Omit if unverified. A direct server command bypasses the entrypoint. |
+
+Use `admissionUnchanged` values `image`, `securityContext`, `volumes` and `startup` only when verified. The [permission decisions](checks.md#postgresql-remount-permissions) cover the mode restriction on the declared directory. Other access checks remain separate.
 
 ### Profile for an existing cluster
 

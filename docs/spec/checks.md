@@ -10,6 +10,7 @@ No assertion predicts the success of an entire rollout.
 | `statefulset.update`, `storage.retention`, `storage.pvc-update` | Implemented for [stateful upgrades](#statefulset-updates) |
 | `schema.upgrade`, `schema.rollback` | Implemented for [schema readers](#schema-readers) |
 | `data.upgrade` | Implemented for [forward data compatibility](#forward-data-compatibility) |
+| `storage.permissions` | Implemented for [PostgreSQL remount permissions](#postgresql-remount-permissions) |
 | `storage.rollback`, `helm.rollback`, `config.rollback`, `data.rollback` | Implemented for [rollback prerequisites](#rollback-prerequisites) |
 | `linux.dac.read` | Not scheduled |
 
@@ -122,7 +123,7 @@ A template revision can cause replacement without guaranteeing that every replic
 - A file owned by UID 1000 with mode `0400` is readable by UID 1000 and denied to UID 1001 under the stated assumptions.
 - Unresolved file metadata, ACLs, user mapping, bypass capabilities or unsupported path semantics make the affected prediction unknown.
 - Keep additional Linux security module restrictions outside the DAC verdict. See [path resolution](https://man7.org/linux/man-pages/man7/path_resolution.7.html) and [capability transitions](https://man7.org/linux/man-pages/man7/capabilities.7.html).
-- Volume ownership, directory creation, writes, renames and application-specific mode restrictions require separate controls before support.
+- Volume ownership, directory creation, writes and renames are outside the proposed file read check. PostgreSQL has a separate [remount check](#postgresql-remount-permissions).
 
 ## Rendered upgrades
 
@@ -219,6 +220,26 @@ Require independent baseline image evidence and two unambiguous platform selecti
 | The candidate's complete reader list excludes that format | fail | `UPGRADE_FORMAT_INCOMPATIBLE` |
 
 This models opening existing data directly. It assumes the baseline actually wrote the declared format. It cannot verify volume contents or the success of a conversion job. The [reverse check](#persistent-data-formats) evaluates a different reader and writer. A failure in either direction blocks the default gate.
+
+### PostgreSQL remount permissions
+
+Under `--upgrade`, `storage.permissions` uses [profile evidence](inputs.md#postgresql-permission-evidence) for an application container present in either ordinary release. The requirement is the declared data directory and the pool is `_`. Undeclared subjects and hooks produce no result.
+
+Require a supported kubelet and runtime, unchanged admission, both reviewed index digests with independent history and unambiguous platform selections, the same explicit non-root UID and one literal matching `PGDATA` in each release. The same writable PVC root must cover the directory. A subpath, intervening mount, additional writer in the Pod or `envFrom` leaves the check unknown.
+
+A direct launch sets `command` to `["postgres"]`. The normal image entrypoint has no command override and uses the default arguments or an explicit `postgres` argument. Supported server options are pairs for `-k`, `-p` or `-c` with `listen_addresses`, `port` or `unix_socket_directories`. Other commands, directory overrides and unresolved startup evidence remain unknown.
+
+| First matching condition | Verdict | Reason |
+|---|---|---|
+| Missing prerequisite, unsupported startup or unknown group handling | unknown | `VOLUME_MODE_UNRESOLVED` |
+| No Pod `fsGroup` or verified unchanged storage behavior | pass | `VOLUME_MODE_PRESERVED` |
+| `OnRootMismatch` with missing root evidence | unknown | `VOLUME_MODE_UNRESOLVED` |
+| `OnRootMismatch` with matching root GID, setgid and all owner and group access bits | pass | `VOLUME_MODE_PRESERVED` |
+| Recursive change and direct server launch or verified absence of a repair | fail | `VOLUME_MODE_CONFLICT` |
+| Recursive change and verified entrypoint repair | pass | `VOLUME_MODE_RESTORED` |
+| Recursive change and unknown entrypoint behavior | unknown | `VOLUME_MODE_UNRESOLVED` |
+
+For a kubelet-managed remount, an omitted change policy defaults to `Always`. The [Linux implementation](https://github.com/kubernetes/kubernetes/blob/master/pkg/volume/volume_linux.go) adds group write permission to directories on a recursive writable mount. The rule assumes these operations succeed. It does not predict ownership failures, initial database creation, general file access or concurrent mounts. See the [lab observations](../testing/accuracy.md#observed-modes).
 
 ### Schema readers
 

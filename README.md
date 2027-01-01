@@ -70,6 +70,19 @@ pg=testdata/upgrade/postgres
 
 Expect exit **1** and `ROLLBACK_SCHEMA_MISSING` for `/data#records.payload`. Use `additive.yaml` and `--namespace additive` for the control, which exits **0** with image warnings. The [trusted profile](docs/spec/inputs.md#schema-migration-evidence) declares what remains available after migration. The checker does not parse or execute SQL.
 
+## Check a PostgreSQL remount
+
+The example replaces PostgreSQL 17.6 with 17.7 on a PVC containing an initialized database. The new Pod starts `postgres` directly. The [profile](testdata/upgrade/postgres/permissions/profile.json) declares that the volume supports recursive permission changes and the reviewed image entrypoint restores the directory mode.
+
+```sh
+pg=testdata/upgrade/postgres
+./kubepact check "$pg/permissions/direct.yaml" --baseline "$pg/permissions/old.yaml" \
+  --upgrade --namespace apps --profile "$pg/permissions/profile.json" \
+  --baseline-images "$pg/baseline" --images "$pg/current"
+```
+
+Expect exit **1**. `VOLUME_MODE_CONFLICT` identifies `/data/pg`. The remount adds group write permission and the command bypasses the entrypoint. Substitute `entrypoint.yaml` for `direct.yaml` to get `VOLUME_MODE_RESTORED` and exit **0** with separate image warnings. Review the [storage and startup assumptions](docs/guide.md#review-postgresql-remounts) before using this check.
+
 ## Check rollback safety
 
 In the [rollback lab](docs/testing/lab.md#rollback-recovery), Helm restored the original image and the same PVC. The old reader could no longer read the upgraded data. KubePact predicted the incompatibility using [declared formats](docs/spec/inputs.md#target-profile) and independent image snapshots.
@@ -105,11 +118,11 @@ In a [survey of 100 major chart upgrades](docs/testing/use-cases.md#stateful-upg
 
 ## Coverage and limits
 
-In the [accuracy study](docs/testing/accuracy.md), the default gate caught one of 13 reduced incident reports. In a separate PostgreSQL lab, plain manifests exposed a changed claim. [Declared physical formats](docs/testing/accuracy.md#observed-results-with-declarations) exposed a major-version startup failure. Adding [reviewed schema evidence](docs/testing/accuracy.md#schema-evidence-follow-up) caught an old query broken by a column rename. The gate allowed all three working controls. The lab had to repair a separate remount permission issue that KubePact missed. These results cover six known transitions.
+In the [accuracy study](docs/testing/accuracy.md), the default gate caught one of 13 reduced incident reports. In a separate PostgreSQL lab, plain manifests exposed a changed claim. [Declared physical formats](docs/testing/accuracy.md#observed-results-with-declarations) exposed a major-version startup failure. Adding [reviewed schema evidence](docs/testing/accuracy.md#schema-evidence-follow-up) caught an old query broken by a column rename. The gate allowed all three working controls. Those six cases required the lab to repair a remount issue that the earlier checks missed. A [separate experiment](docs/testing/accuracy.md#postgresql-remount-experiment) isolates that failure.
 
 - [Upgrade checks](docs/mvp.md#upgrade-checks) also cover Helm hook dependencies, stale configuration, image data paths, rollback evidence, same-node dependencies and exclusive writers.
 - [Image checks](docs/mvp.md#reference-incident) cover platform availability and kubelet non-root enforcement. The non-root predictions matched a [real Dex upgrade](docs/testing/lab.md#recorded-run). Platform predictions remain unconfirmed on a cluster.
 - `kubepact-images` is a separate registry collector. Pass partial results to `kubepact check --images` to see which [image lookups failed](testdata/collection/report.json).
-- `sh lab/examples.sh` builds both commands and runs 37 offline cases with local evidence. It requires Go, a POSIX shell and jq.
+- `sh lab/examples.sh` builds both commands and runs 42 offline cases with local evidence. It requires Go, a POSIX shell and jq.
 
 Use the report for advisory review. A successful check cannot establish application readiness, data integrity or uninterrupted service. The [MVP](docs/mvp.md) defines supported inputs and acceptance criteria. The [documentation index](docs/README.md) covers the specification, testing and design decisions.
