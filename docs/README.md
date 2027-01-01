@@ -4,6 +4,7 @@ KubePact v1alpha1 is a design. The [MVP](mvp.md) subset is implemented. The `kub
 
 | Page | Contents |
 |---|---|
+| [KubePact FAQ](faq.md) | Tool comparisons, setup, evidence, accuracy, GitOps integration and access requirements |
 | [Check a Helm upgrade](guide.md) | Steps for checking an installed release |
 | [Advisory upgrade reviews](ci.md) | GitHub Actions and GitLab CI examples, inputs and exit handling |
 | [MVP](mvp.md) | Current scope, contracts, tasks and exit criteria |

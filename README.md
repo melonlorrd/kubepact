@@ -4,6 +4,8 @@ KubePact is an **offline Kubernetes upgrade safety checker**. It compares the la
 
 The checker reads rendered manifests, a target cluster profile and optional image evidence. It never connects to a cluster or registry. Each finding includes its evidence. Missing evidence stays `unknown`.
 
+The [FAQ](docs/faq.md) covers setup, comparisons with existing tools, GitOps workflows and accuracy limits.
+
 ## Try an upgrade
 
 In the [ARM64 storage lab](docs/testing/lab.md#recorded-storage-run), Helm reported success and Pods became ready for both Nexus and pgAdmin. Only pgAdmin retained access to the test data. KubePact predicted the difference from the manifests.
