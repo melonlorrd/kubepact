@@ -10,6 +10,7 @@ The MVP predicts published upgrade failures from release artifacts, before rollo
 | [Image data](#image-data) for plain files | Implemented. The [original trial](background/image-trial.md) had one wrong storage failure. The [33-pair repeat](testing/upgrade-trial.md#recorded-33-pair-repeat) passed its review. |
 | [Upgrade checks](#upgrade-checks) | Implemented. [Artifact trial](testing/upgrade-trial.md) and [27 synthetic ARM64 runtime cases](testing/lab.md#recorded-stateful-run) completed. |
 | [Rollback safety](#rollback-safety) | Implemented. [Eight ARM64 recovery cases](testing/lab.md#rollback-recovery) recorded. |
+| [Upgrade accuracy](testing/accuracy.md) | Evaluator 0.9.0 measured on 13 public incident reductions and six PostgreSQL transitions. |
 | Lab harness | Implemented. One [non-root run](testing/lab.md#recorded-run) and one [storage run](testing/lab.md#recorded-storage-run) recorded. |
 
 ## Reference incident
@@ -749,7 +750,7 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 
 63. Done. Freeze an [independent incident sample](testing/accuracy.md) and paired PostgreSQL experiments before evaluation. Keep exclusions, unsupported cases and unknowns visible.
 64. Done. Score the built checker against the frozen inputs. Distinguish default gate misses, incorrect blocks, attribution, unknowns and tool errors without adjusting checks to the sample.
-65. Planned. Observe real PostgreSQL upgrades and recovery in the disposable offline guest. Seal predictions before boot, verify deletion and report separate denominators and limitations.
+65. Done. Observe real PostgreSQL upgrades and recovery in the disposable offline guest. Seal predictions before boot, verify deletion and report separate denominators and limitations.
 
 ### Upgrade lab acceptance
 
@@ -803,6 +804,8 @@ Evaluator 0.9.0 adds [rollback prerequisites](spec/checks.md#rollback-prerequisi
 ## Demonstrated usefulness
 
 The [operational study](testing/use-cases.md) covers five additional public reports and 100 pinned major upgrades. Of the 80 pairs with verdicts, five had concrete failures and four more had mixed-version routing warnings. The [ARM64 observations](testing/use-cases.md#lab-observations) confirm specific decisions about Deployment replacement, claim reuse, configuration refresh and Service rollout order. The evidence supports advisory review of these transitions. The separate coverage criterion below remains unmet.
+
+The [accuracy study](testing/accuracy.md) identified one cause in 13 reduced public reports. The [PostgreSQL experiment](testing/accuracy.md#postgresql-results) found two missed failures among three broken cases and no incorrect blocks among three working controls after permission repair. Neither sample estimates production error rates. Keep enforcement advisory.
 
 ## Exit criteria
 

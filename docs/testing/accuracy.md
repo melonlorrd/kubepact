@@ -54,3 +54,43 @@ In the [recorded replay](../../lab/results/20270101T032435Z-incidents/results.ts
 The 12 misses measure what a default gate would let through on these reductions. Five are revision proxies. Removing those five leaves seven misses among eight reductions. No missed report is a demonstrated false pass by a specific supported check. For example, the [Thanos report](https://github.com/bitnami/charts/issues/36248) describes a change to a live binding. A stable rendered request and storage class cannot establish what Helm will patch on the bound object. The study does not estimate full-chart sensitivity.
 
 Selection was committed in `476eb51`, the inputs in `a67cf9f` and the [public predictions](../../lab/results/20270101T032435Z-incidents/predictions.sha256) in `41c41b8`. The checker and its policies stayed at evaluator 0.9.0, OPA 1.23.3 and policy ID `builtin`. A second run reproduced all JSON reports and exit codes byte for byte.
+
+## PostgreSQL results
+
+The [diagnostic run](../../lab/results/20270101T032755Z-postgres/observations.tsv) used PostgreSQL 17.6, 17.7 and 18.1 on one ARM64 k3s node. Each case used a new namespace and fresh synthetic row. The gate saw the two Pod manifests and profile only. The observer controlled startup, SQL and recovery independently. See the [lab protocol](lab.md#postgresql-accuracy-run).
+
+### Startup on remount
+
+The first attempt stopped on an unexpected startup error and was excluded. The diagnostic run identified PostgreSQL rejecting the directory mode after remount. The Pod used `fsGroup: 70` with local-path storage. Kubernetes can [change volume permissions on mount](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/#configure-volume-permission-and-ownership-change-policy-for-pods), and [PostgreSQL checks the resulting mode](https://github.com/postgres/postgres/blob/REL_18_1/src/backend/utils/init/miscinit.c). The same-version restart also failed this way.
+
+The [fresh repeat](../../lab/results/20270101T033100Z-postgres/observations.tsv) recorded five permission rejections at candidate startup and six on return to the original Pod. Only the new, empty claim avoided the initial candidate rejection. Without intervention none of the three planned controls could establish a successful upgrade. The default gate did not identify this permission issue.
+
+The observer restored mode `0700` after a verified rejection of `2770` to measure the planned transitions. This intervention limits the interpretation of successful controls. The experiment bypassed the container entrypoint, which may handle permissions in a normal deployment. It did not vary `fsGroup` independently or establish behavior on other volume drivers.
+
+### Transition results after permission repair
+
+| Transition from 17.6 | Default gate | Independent observation | Classification |
+|---|---|---|---|
+| Open existing directory with 18.1 | Continue | Server rejected incompatible files. The old server recovered the row. | False negative |
+| Open existing directory with 17.7 | Continue | Original query returned the row. | True negative |
+| Switch to a new claim on 17.6 | Block | Different PVC UID, initialized database lacked the table. Reattaching the original claim recovered the row. | True positive |
+| Restart on the original claim | Continue | Same PVC UID and row. | True negative |
+| Rename a column on 17.7 and return to 17.6 | Continue | New column readable. Old query failed until the rename was reversed. | False negative |
+| Add a column on 17.7 and return to 17.6 | Continue | Both schema change and old query succeeded. | True negative |
+
+The [scored transitions](../../lab/results/20270101T033100Z-postgres/results.tsv) had **2/3 false negatives** and **0/3 false positives** after permission repair. There was one attributed block (`STORAGE_UNUSED`), no unrelated blocks and no tool errors. Every prediction included both `INDEX_MISSING` and `DATA_PATH_UNRESOLVED`. Strict mode would also block the controls for unresolved evidence. Neither warning tests SQL or server compatibility.
+
+### Reproduction
+
+Both completed runs on 2027-01-01 UTC used [Debian 13, k3s v1.37.0+k3s1 and containerd 2.3.4-k3s1](../../lab/results/20270101T033100Z-postgres/node.json). The upgraded server images ran natively on ARM64. The repeat used harness revision `3bf09e9`. Predictions and exit codes matched the diagnostic run byte for byte. The transition scores matched and the repeat also retained the two permission columns. The harness verified guest deletion and the [sealed inputs](../../lab/results/20270101T033100Z-postgres/predictions.sha256) before scoring. The repeat does not add independent cases to the denominator.
+
+- `sh lab/accuracy_test.sh` replays the public reductions and rescores the recorded PostgreSQL observations offline. It checks invalid observations, missing predictions, existing output directory protection and guest identity.
+- `sh lab/accuracy.sh postgres` starts a new [isolated run](lab.md#postgresql-accuracy-run). Only this command exercises the database.
+- `go run ./lab/accuracy postgres lab/results/20270101T033100Z-postgres` prints the six classifications from the saved evidence. The earlier diagnostic format requires the scorer at `1a81305`.
+
+### Operator decisions
+
+- Treat a changed claim as a data migration until the workload owner establishes otherwise. The experiment recovered the original row by reattaching the original PVC. It did not demonstrate data deletion.
+- Require an upgrade path for an existing database directory and exercise the prior application's queries after a migration. Successful Pod replacement and an unchanged mount establish neither property.
+- Prioritize a future forward-compatibility check for a candidate reader opening the baseline writer's format. Require explicit evidence about formats, image identity and the data path. Preserve unknowns for unsupported or missing declarations. The current [rollback check](../spec/checks.md#persistent-data-formats) tests the opposite direction only when configured.
+- Treat remount permissions as a separate research question. Compare normal image startup, direct server startup and storage drivers before proposing a policy. The local observation alone cannot justify a blanket rule on `fsGroup`.

@@ -79,6 +79,8 @@ In a [survey of 100 major chart upgrades](docs/testing/use-cases.md#stateful-upg
 
 ## Coverage and limits
 
+In the [accuracy study](docs/testing/accuracy.md), the default gate caught one of 13 reduced incident reports. In a separate PostgreSQL lab it identified a changed claim. It missed a server major-version incompatibility and an old query broken by a schema change. All three working controls continued after the lab repaired a separate directory permission issue. These small samples measure specific transitions.
+
 - [Upgrade checks](docs/mvp.md#upgrade-checks) also cover Helm hook dependencies, stale configuration, image data paths, rollback evidence, same-node dependencies and exclusive writers.
 - [Image checks](docs/mvp.md#reference-incident) cover platform availability and kubelet non-root enforcement. The non-root predictions matched a [real Dex upgrade](docs/testing/lab.md#recorded-run). Platform predictions remain unconfirmed on a cluster.
 - `kubepact-images` is a separate registry collector. Pass partial results to `kubepact check --images` to see which [image lookups failed](testdata/collection/report.json).

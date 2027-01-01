@@ -271,3 +271,17 @@ The format test serves two synthetic images on guest loopback. The initial conta
 4. Verify isolation, remove the guest, compare hashes and compare the observations with the [expected record](../../lab/cases/expected). The output includes `predictions.tsv`, `predictions.sha256`, `node.json` and `observations`.
 
 A preparation or observation error prevents confirmation. The synthetic inputs cover only selected fields. Changes to the pinned releases require a fresh comparison of these fields against the renders.
+
+## PostgreSQL accuracy run
+
+`sh lab/accuracy.sh postgres [new-output-directory]` uses the [offline upgrade guest](#guest-safeguards) and requires Skopeo on the Mac. The [study](accuracy.md) defines the frozen inputs and score. The guest only receives the case IDs, versions, claim choices, migration choices, test resources, observer and pinned images. Neither expected outcomes nor predictions go to the VM.
+
+1. Build the CLI and scorer. Generate a baseline and candidate Pod per namespace. Store JSON and process exits for all six predictions at a fixed evaluation time. Reject a strict, malformed or inconsistent report.
+2. Copy the [three ARM64 PostgreSQL images](../../lab/accuracy/postgres.lock) anonymously by manifest digest. Preserve the digests, verify the OCI archives and seal the predictions, generated inputs, archives, binaries and harness hashes before boot.
+3. Check offline isolation and the node profile. Import the local archives into containerd. Require the expected tag binding, running image identity and PostgreSQL binary version. Each Pod runs as UID and GID 70 with service account token mounting disabled. The external local-path PVCs remain outside the release.
+4. Use `initdb` and `pg_ctl` directly. PostgreSQL listens only on a Pod-local Unix socket with local trust authentication. Insert and read a synthetic row, stop the server and replace the Pod. Verify PVC UID equality or inequality and inspect the candidate data directory.
+5. Record a PostgreSQL rejection of directory mode `2770` separately. Only for that exact error and mode, reset the directory to `0700` and retry. Require the server's incompatible-files diagnostic for a version rejection. A new empty cluster must reject the query with [SQLSTATE 42P01](https://www.postgresql.org/docs/18/errcodes-appendix.html).
+6. On the migration paths run the declared SQL and verify the new schema. Replace the candidate with the original Pod on the original claim. After a rename, require the new column to retain the row and the old query to fail with [SQLSTATE 42703](https://www.postgresql.org/docs/18/errcodes-appendix.html). Reverse the rename and read the row. Every case ends with a successful original query.
+7. Recheck isolation, delete the guest, verify hashes and score complete observations. The guest observer has a 20-minute timeout. A failed harness or unrelated error is inconclusive. The runner can exit successfully with missed predictions.
+
+The observer runs controlled Pod replacements. It bypasses the image entrypoint and Helm to isolate database behavior. It does not exercise a production chart, backup restoration, replication, automatic failover, a CSI driver or AMD64.
