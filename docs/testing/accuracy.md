@@ -1,6 +1,6 @@
 # Upgrade accuracy study
 
-This study evaluates the default gate of evaluator 0.9.0 on plain release files with the ARM64 lab profile, without image snapshots or site declarations. Freeze the sample and fixtures before evaluating. Keep the evaluator unchanged. The [original usefulness gate](../background/incidents.md#usefulness-gate) measures a different property.
+This study evaluates the default gate of evaluator 0.9.0 on plain release files with the ARM64 lab profile, without image snapshots or site declarations. Freeze the sample and fixtures before evaluating. Keep the evaluator unchanged. The [format evidence follow-up](#format-evidence-follow-up) is separate from this frozen study. The [original usefulness gate](../background/incidents.md#usefulness-gate) measures a different property.
 
 ## Public selection
 
@@ -85,12 +85,46 @@ The [scored transitions](../../lab/results/20270101T033100Z-postgres/results.tsv
 Both completed runs on 2027-01-01 UTC used [Debian 13, k3s v1.37.0+k3s1 and containerd 2.3.4-k3s1](../../lab/results/20270101T033100Z-postgres/node.json). The upgraded server images ran natively on ARM64. The repeat used harness revision `3bf09e9`. Predictions and exit codes matched the diagnostic run byte for byte. The transition scores matched and the repeat also retained the two permission columns. The harness verified guest deletion and the [sealed inputs](../../lab/results/20270101T033100Z-postgres/predictions.sha256) before scoring. The repeat does not add independent cases to the denominator.
 
 - `sh lab/accuracy_test.sh` replays the public reductions and rescores the recorded PostgreSQL observations offline. It checks invalid observations, missing predictions, existing output directory protection and guest identity.
-- `sh lab/accuracy.sh postgres` starts a new [isolated run](lab.md#postgresql-accuracy-run). Only this command exercises the database.
+- `sh lab/accuracy.sh postgres` starts a new [isolated run](lab.md#postgresql-accuracy-run). This mode uses plain manifests without format evidence.
 - `go run ./lab/accuracy postgres lab/results/20270101T033100Z-postgres` prints the six classifications from the saved evidence. The earlier diagnostic format requires the scorer at `1a81305`.
 
 ### Operator decisions
 
 - Treat a changed claim as a data migration until the workload owner establishes otherwise. The experiment recovered the original row by reattaching the original PVC. It did not demonstrate data deletion.
 - Require an upgrade path for an existing database directory and exercise the prior application's queries after a migration. Successful Pod replacement and an unchanged mount establish neither property.
-- Prioritize a future forward-compatibility check for a candidate reader opening the baseline writer's format. Require explicit evidence about formats, image identity and the data path. Preserve unknowns for unsupported or missing declarations. The current [rollback check](../spec/checks.md#persistent-data-formats) tests the opposite direction only when configured.
+- Use [forward data compatibility](../spec/checks.md#forward-data-compatibility) in evaluator 0.10.0 when the application owner can provide format declarations. Test the [reverse direction](../spec/checks.md#persistent-data-formats) separately.
 - Treat remount permissions as a separate research question. Compare normal image startup, direct server startup and storage drivers before proposing a policy. The local observation alone cannot justify a blanket rule on `fsGroup`.
+
+## Format evidence follow-up
+
+This follow-up reuses all six known PostgreSQL scenarios. It tests a new assertion on an existing failure. It supplies no new independent incidents.
+
+The [trusted profile](../../testdata/upgrade/postgres/profile.json) assigns physical format `pg17` to the exact 17.6 and 17.7 indexes and `pg18` to 18.1, following the [PostgreSQL upgrade documentation](https://www.postgresql.org/docs/18/upgrading.html). These declarations describe direct access to an initialized server directory without conversion. They make no claim about application schemas. The checker has no built-in mapping from image names or versions.
+
+The lab changes only the subject namespace for each case. It checks the [baseline](../../testdata/upgrade/postgres/baseline/images.json) and [current](../../testdata/upgrade/postgres/current/images.json) index selections against the ARM64 [manifest lock](../../lab/accuracy/postgres.lock). The snapshots were prepared for the experiment. They do not reconstruct a production tag history. They omit image configs, so `DATA_PATH_UNRESOLVED` and `ROLLBACK_UNRESOLVED` remain separate warnings.
+
+### Comparison with the earlier evaluator
+
+The built binaries from `af9cb9a` and `536160d` evaluated the same six transitions in each input mode. Without declarations or snapshots their JSON reports differed only in the evaluator ID.
+
+| Evidence | Evaluator | Default gate blocks | Major upgrade finding |
+|---|---|---|---|
+| Plain files | 0.9.0 and 0.10.0 | Claim switch | None |
+| Indexes and declarations | 0.9.0 | Claim switch and major upgrade | Conditional rollback incompatibility |
+| Indexes and declarations | 0.10.0 | Claim switch and major upgrade | Immediate reader incompatibility and conditional rollback incompatibility |
+
+The extra gate block relative to the original study depends on providing evidence. The new check identifies which reader fails first. The 18.1 server cannot start on the old directory, so this experiment cannot confirm what the old reader would do after a successful conversion. A separate [built example](../../lab/examples.sh) named `new-reader` isolates a forward failure with a passing reverse check.
+
+### Observed results with declarations
+
+The [fresh run](../../lab/results/20270101T035216Z-formats/results.tsv) on 2027-01-01 UTC used evaluator 0.10.0 and the [same ARM64 stack](../../lab/results/20270101T035216Z-formats/node.json). The [observations](../../lab/results/20270101T035216Z-formats/observations.tsv) matched the earlier run, including five candidate and six rollback mode rejections. The [permission repair](#startup-on-remount) remains a condition of the comparison. The harness verified deletion and the [sealed inputs](../../lab/results/20270101T035216Z-formats/predictions.sha256).
+
+| Forward decision | Count | Observation |
+|---|---:|---|
+| Incompatible | 1 | PostgreSQL 18.1 rejected the 17.6 data files. |
+| Readable | 4 | The minor upgrade, restart and both migration cases read the original row before any SQL change. |
+| Unresolved | 1 | The replacement PVC had no existing directory. Storage continuity blocked the switch. |
+
+The default gate blocked two of three failed transitions and permitted all three controls. There was **one missed failure in three** and **zero incorrect blocks in three** after permission repair. The missed column rename illustrates the limit of physical formats. PostgreSQL could read the directory, but the old application query failed after rollback. The small, previously observed sample provides no independent estimate of production accuracy.
+
+`sh lab/accuracy_test.sh` rebuilds the CLI and replays the saved format predictions offline. `sh lab/accuracy.sh formats` repeats the [database experiment](lab.md#format-evidence-run) in a fresh guest.

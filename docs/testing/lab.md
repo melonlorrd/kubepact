@@ -285,3 +285,9 @@ A preparation or observation error prevents confirmation. The synthetic inputs c
 7. Recheck isolation, delete the guest, verify hashes and score complete observations. The guest observer has a 20-minute timeout. A failed harness or unrelated error is inconclusive. The runner can exit successfully with missed predictions.
 
 The observer runs controlled Pod replacements. It bypasses the image entrypoint and Helm to isolate database behavior. It does not exercise a production chart, backup restoration, replication, automatic failover, a CSI driver or AMD64.
+
+### Format evidence run
+
+`sh lab/accuracy.sh formats [new-output-directory]` uses the same PostgreSQL guest and six cases with [reviewed physical format declarations](accuracy.md#format-evidence-follow-up). The profile and independent index snapshots stay on the host. The harness checks the selected child manifests against the image lock and adds the snapshot bytes and generated profiles to the preboot hashes. It requires both directional results for each exact Pod, application container and mount. The scorer rejects reports from the plain-file study.
+
+The major case targets the failure to open the old database. An isolated rollback finding cannot satisfy this target. The claim switch still targets `storage.continuity`. Check the last two columns of `results.tsv` for the individual reader decisions. The gate classification uses the entire report.
