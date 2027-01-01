@@ -128,6 +128,9 @@ const (
 	ReasonRollbackFormatReadable
 	ReasonRollbackFormatIncompatible
 	ReasonRollbackFormatUnresolved
+	ReasonUpgradeFormatReadable
+	ReasonUpgradeFormatIncompatible
+	ReasonUpgradeFormatUnresolved
 )
 
 var reasonNames = []string{
@@ -190,6 +193,9 @@ var reasonNames = []string{
 	"ROLLBACK_FORMAT_READABLE",
 	"ROLLBACK_FORMAT_INCOMPATIBLE",
 	"ROLLBACK_FORMAT_UNRESOLVED",
+	"UPGRADE_FORMAT_READABLE",
+	"UPGRADE_FORMAT_INCOMPATIBLE",
+	"UPGRADE_FORMAT_UNRESOLVED",
 }
 
 func enumString(names []string, v int) string {

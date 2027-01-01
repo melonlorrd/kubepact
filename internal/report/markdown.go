@@ -129,8 +129,10 @@ func writeContext(out *strings.Builder, x model.Result, facts []model.Fact) {
 			continue
 		}
 		switch {
+		case x.ReasonCode == model.ReasonUpgradeFormatIncompatible && strings.HasSuffix(ref, "].baselineWrites"):
+			fmt.Fprintf(out, " · baseline writes %s", inline(value))
 		case x.ReasonCode == model.ReasonRollbackFormatIncompatible && strings.HasSuffix(ref, "].candidateWrites"):
-			fmt.Fprintf(out, " · writes %s", inline(value))
+			fmt.Fprintf(out, " · candidate writes %s", inline(value))
 		case x.ReasonCode == model.ReasonStatefulSetImmutable && strings.HasSuffix(ref, "].changedField"):
 			fmt.Fprintf(out, " · changed %s", inline(value))
 		case x.Key.Assertion == resolve.StorageAssertion && strings.HasSuffix(ref, "].claim"):

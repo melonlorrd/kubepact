@@ -99,7 +99,7 @@ func prediction(dir, name string) (model.Report, error) {
 	if err != nil || len(r.Errors) != 0 || r.Gate.Strict || r.Gate.ExitCode > 1 ||
 		string(code) != fmt.Sprintln(r.Gate.ExitCode) || (r.Gate.ExitCode == 1) != (r.Coverage.Fail > 0) ||
 		r.Run.ProfileRevision != "1" || r.Run.PolicyID != "builtin" ||
-		!strings.HasPrefix(r.Run.EvaluatorID, "kubepact/0.9.0 opa/") ||
+		(!strings.HasPrefix(r.Run.EvaluatorID, "kubepact/0.9.0 opa/") && !strings.HasPrefix(r.Run.EvaluatorID, "kubepact/0.10.0 opa/")) ||
 		r.Run.ProfileID != "lab-arm64" || r.Run.BaselineID != "old.yaml" || r.Run.ReleaseID != "new.yaml" {
 		return model.Report{}, errors.New("invalid prediction")
 	}

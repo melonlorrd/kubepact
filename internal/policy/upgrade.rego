@@ -168,6 +168,12 @@ else := ["fail", "ROLLBACK_CONFIG_FROZEN"] if f.changed
 else := ["fail", "ROLLBACK_CONFIG_FROZEN"] if f.baselineImmutable == "false"
 else := ["unknown", "ROLLBACK_CONFIG_UNRESOLVED"]
 
+format_upgrade := ["unknown", "UPGRADE_FORMAT_UNRESOLVED"] if f.available == false
+else := ["unknown", "UPGRADE_FORMAT_UNRESOLVED"] if f.sameFolder == false
+else := ["unknown", "UPGRADE_FORMAT_UNRESOLVED"] if f.baselineWritable == false
+else := ["pass", "UPGRADE_FORMAT_READABLE"] if f.baselineWrites in f.candidateReads
+else := ["fail", "UPGRADE_FORMAT_INCOMPATIBLE"]
+
 format_rollback := ["unknown", "ROLLBACK_FORMAT_UNRESOLVED"] if f.available == false
 else := ["unknown", "ROLLBACK_FORMAT_UNRESOLVED"] if f.sameFolder == false
 else := ["unknown", "ROLLBACK_FORMAT_UNRESOLVED"] if f.writable == false
@@ -177,6 +183,7 @@ else := ["fail", "ROLLBACK_FORMAT_INCOMPATIBLE"]
 outcome := claim_rollback if input.assertion == "storage.rollback"
 else := rollback_hook if input.assertion == "helm.rollback"
 else := config_rollback if input.assertion == "config.rollback"
+else := format_upgrade if input.assertion == "data.upgrade"
 else := format_rollback if input.assertion == "data.rollback"
 else := stateful if input.assertion == "statefulset.update"
 else := retention if input.assertion == "storage.retention"

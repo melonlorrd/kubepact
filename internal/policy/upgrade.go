@@ -29,6 +29,11 @@ var upgradeRules = map[string][]outcome{
 		{model.VerdictFail, model.ReasonRollbackConfigFrozen},
 		{model.VerdictUnknown, model.ReasonRollbackConfigUnresolved},
 	},
+	resolve.FormatUpgradeAssertion: {
+		{model.VerdictPass, model.ReasonUpgradeFormatReadable},
+		{model.VerdictFail, model.ReasonUpgradeFormatIncompatible},
+		{model.VerdictUnknown, model.ReasonUpgradeFormatUnresolved},
+	},
 	resolve.FormatRollbackAssertion: {
 		{model.VerdictPass, model.ReasonRollbackFormatReadable},
 		{model.VerdictFail, model.ReasonRollbackFormatIncompatible},
@@ -108,6 +113,10 @@ var hookEvidence = map[string]string{
 var upgradeFields = map[string]map[string]string{
 	resolve.ClaimRollbackAssertion:  {"admitted": model.TypeBoolean, "keep": model.TypeBoolean, "baseline": model.TypeBoolean, "candidate": model.TypeBoolean},
 	resolve.ConfigRollbackAssertion: {"baselineImmutable": model.TypeString, "candidateImmutable": model.TypeString, "changed": model.TypeBoolean, "keysOnly": model.TypeBoolean},
+	resolve.FormatUpgradeAssertion: {
+		"baselineIndex": model.TypeString, "candidateIndex": model.TypeString, "claim": model.TypeString, "candidateReads": model.TypeStringList,
+		"baselineWrites": model.TypeString, "sameFolder": model.TypeBoolean, "baselineWritable": model.TypeBoolean, "available": model.TypeBoolean,
+	},
 	resolve.FormatRollbackAssertion: {
 		"baselineIndex": model.TypeString, "candidateIndex": model.TypeString, "claim": model.TypeString, "baselineReads": model.TypeStringList,
 		"candidateWrites": model.TypeString, "sameFolder": model.TypeBoolean, "writable": model.TypeBoolean, "available": model.TypeBoolean,

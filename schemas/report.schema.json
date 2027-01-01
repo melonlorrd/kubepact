@@ -260,7 +260,10 @@
             "ROLLBACK_CONFIG_UNRESOLVED",
             "ROLLBACK_FORMAT_READABLE",
             "ROLLBACK_FORMAT_INCOMPATIBLE",
-            "ROLLBACK_FORMAT_UNRESOLVED"
+            "ROLLBACK_FORMAT_UNRESOLVED",
+            "UPGRADE_FORMAT_READABLE",
+            "UPGRADE_FORMAT_INCOMPATIBLE",
+            "UPGRADE_FORMAT_UNRESOLVED"
           ]
         },
         "evidenceRefs": {"type": "array", "items": {"type": "string", "minLength": 1}},

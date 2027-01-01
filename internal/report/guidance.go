@@ -224,6 +224,14 @@ var guidance = map[model.ReasonCode]advice{
 		"Restoring the earlier configuration may require replacing an immutable resource.",
 		"Verify immutable field ownership and the old keys without exporting Secret values.",
 	},
+	model.ReasonUpgradeFormatIncompatible: {
+		"The candidate cannot read the data format written by the baseline.",
+		"Verify a supported conversion on a copy of the data before switching readers.",
+	},
+	model.ReasonUpgradeFormatUnresolved: {
+		"The candidate's ability to read the existing data is unverified.",
+		"Verify the baseline writer, shared folder, admission settings and format declarations for both image digests.",
+	},
 	model.ReasonRollbackFormatIncompatible: {
 		"The previous image cannot read the format written by the upgrade.",
 		"Test restoration from a pre-upgrade backup or verify a backward-compatible migration.",

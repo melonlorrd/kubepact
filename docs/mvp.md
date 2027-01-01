@@ -752,7 +752,7 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 64. Done. Score the built checker against the frozen inputs. Distinguish default gate misses, incorrect blocks, attribution, unknowns and tool errors without adjusting checks to the sample.
 65. Done. Observe real PostgreSQL upgrades and recovery in the disposable offline guest. Seal predictions before boot, verify deletion and report separate denominators and limitations.
 
-66. Planned. Resolve the declared baseline writer and candidate reader on a continuing PVC for [forward data compatibility](#forward-data-compatibility). Preserve the reverse comparison.
+66. Done. Resolve the declared baseline writer and candidate reader on a continuing PVC for [forward data compatibility](#forward-data-compatibility). Preserve the reverse comparison.
 67. Planned. Evaluate both directions independently in Rego, update report contracts and guidance, and exercise failures, healthy controls and missing evidence with the built CLI.
 68. Planned. Recheck the frozen PostgreSQL transitions with digest-specific evidence in an offline disposable guest. Retain the original study, seal predictions before boot, score the forward assertion separately and record limitations.
 

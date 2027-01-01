@@ -48,7 +48,10 @@ func (t *transition) manifests(in input.Inputs) error {
 	if err := t.dataPaths(slices.Contains(in.Profile.AdmissionUnchanged, "volumes")); err != nil {
 		return err
 	}
-	if err := t.recovery(in); err != nil {
+	if err := t.formats(in); err != nil {
+		return err
+	}
+	if err := t.recovery(); err != nil {
 		return err
 	}
 	if err := t.stateful(in.Profile); err != nil {
@@ -106,7 +109,7 @@ func (t *transition) add(subject model.Subject, assertion, requirement string, f
 	t.seen[c.Key] = true
 	origin := t.old.Manifests + " -> " + t.next.Manifests
 	switch assertion {
-	case FormatRollbackAssertion:
+	case FormatUpgradeAssertion, FormatRollbackAssertion:
 		origin += " + " + t.profileFile + "#dataFormats,admissionUnchanged + baseline and candidate image indexes"
 	case ClaimRollbackAssertion:
 		origin += " + " + t.profileFile + "#admissionUnchanged"

@@ -61,7 +61,7 @@ func TestBuild(t *testing.T) {
 	r := build(t, inputs(true), res, []model.Result{result("a", model.OutcomeFail)}, cand, false)
 
 	want := model.Run{
-		EvaluatorID: "kubepact/0.9.0 opa/" + version.Version, ReleaseID: "2.0.0", BaselineID: "1.0.0",
+		EvaluatorID: "kubepact/0.10.0 opa/" + version.Version, ReleaseID: "2.0.0", BaselineID: "1.0.0",
 		ProfileID: "site", ProfileRevision: "7", AsOf: asOf, PolicyID: "builtin",
 		Assumptions: []string{"admissionUnchanged:image", "tagsResolveToSuppliedDigests"},
 	}
@@ -113,7 +113,7 @@ func TestAssumptionsListAdmissionInOrder(t *testing.T) {
 }
 
 func TestEvaluatorID(t *testing.T) {
-	if want := "kubepact/0.9.0 opa/" + version.Version; EvaluatorID != want {
+	if want := "kubepact/0.10.0 opa/" + version.Version; EvaluatorID != want {
 		t.Errorf("evaluator ID %q, want %q", EvaluatorID, want)
 	}
 }

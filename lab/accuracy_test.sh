@@ -14,7 +14,12 @@ refused() {
 refused sh lab/accuracy/observe.sh wrong-host
 refused sh lab/accuracy.sh incidents "$tmp"
 sh lab/accuracy.sh incidents "$tmp/public" >/dev/null
-diff -ru "$public/predictions" "$tmp/public/predictions"
+for recorded in "$public"/predictions/*.json; do
+  name=$(basename "$recorded" .json)
+  sed 's|kubepact/0.9.0 opa/|kubepact/0.10.0 opa/|' "$recorded" > "$tmp/expected"
+  cmp "$tmp/expected" "$tmp/public/predictions/$name.json"
+  cmp "$public/predictions/$name.exit" "$tmp/public/predictions/$name.exit"
+done
 cmp "$public/results.tsv" "$tmp/public/results.tsv"
 
 go build -o "$tmp/score" ./lab/accuracy
