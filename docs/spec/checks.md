@@ -8,6 +8,7 @@ No assertion predicts the success of an entire rollout.
 | `storage.continuity` | Implemented in the [MVP](../mvp.md#storage-continuity) |
 | `service.transition`, `helm.dependency`, `deployment.selector`, `config.refresh`, `storage.data-path`, `image.rollback`, `placement.same-node`, `storage.writer-overlap` | Implemented for [rendered upgrades](#rendered-upgrades) |
 | `statefulset.update`, `storage.retention`, `storage.pvc-update` | Implemented for [stateful upgrades](#statefulset-updates) |
+| `data.upgrade` | Implemented for [forward data compatibility](#forward-data-compatibility) |
 | `storage.rollback`, `helm.rollback`, `config.rollback`, `data.rollback` | Implemented for [rollback prerequisites](#rollback-prerequisites) |
 | `linux.dac.read` | Not scheduled |
 
@@ -203,6 +204,20 @@ An ordinary baseline object or earlier pre-upgrade hook can provide the dependen
 `storage.data-path` checks continuing application containers with a PVC on either side. It selects image configs for the pool, resolves the deepest covering mount and compares declared volume paths and the image's [PGDATA default](https://www.postgresql.org/docs/current/runtime-config-file-locations.html). PGDATA overrides and environment imports leave its effective location unresolved. The reader accepts up to 64 volume declarations and literal absolute paths up to 256 characters. Unchanged declarations away from claims on both sides are ignored. A nested declaration below a PVC can indicate masking. Such warnings require runtime confirmation.
 
 `image.rollback` looks up each ordinary baseline container's original reference in both snapshots. A different digest fails the exact-image requirement. A match also needs a current platform selection and readable config. A missing reference can mean incomplete collection or denied access. The check cannot establish image retention, layer availability, a safe data downgrade or that an earlier release actually ran the supplied digest.
+
+### Forward data compatibility
+
+`data.upgrade` compares the baseline writer with the candidate reader under `--upgrade`. The requirement is the declared mount path. A [dataFormats](inputs.md#target-profile) entry applies when its application container appears in either ordinary release. Subjects absent from both releases and hooks are skipped.
+
+Require independent baseline image evidence and two unambiguous platform selections. Both index digests must match declarations. The target must attest unchanged images and volumes through admission. The declared path must identify the same PVC and resolved folder, with a writable baseline mount. A candidate reading a read-only mount can satisfy this requirement.
+
+| Evidence | Verdict | Reason |
+|---|---|---|
+| A prerequisite is unresolved or the folder differs | unknown | `UPGRADE_FORMAT_UNRESOLVED` |
+| The candidate reads the format the baseline writes | pass | `UPGRADE_FORMAT_READABLE` |
+| The candidate's complete reader list excludes that format | fail | `UPGRADE_FORMAT_INCOMPATIBLE` |
+
+This models opening existing data directly. It assumes the baseline actually wrote the declared format. It cannot verify volume contents or the success of a conversion job. The [reverse check](#persistent-data-formats) evaluates a different reader and writer. A failure in either direction blocks the default gate.
 
 ### Rollback prerequisites
 

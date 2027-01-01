@@ -44,6 +44,19 @@ Both releases work with their own Service. During the upgrade, the old Pods lack
 
 This example exits **0** with warnings. Both examples omit image metadata, so platform coverage remains unknown. The [operator guide](docs/guide.md) covers preparing your own inputs, interpreting findings and collecting optional image evidence.
 
+## Check whether a new database can read existing data
+
+This offline example reuses an initialized PostgreSQL 17.6 directory with PostgreSQL 18.1. The [profile](testdata/upgrade/postgres/profile.json) declares the physical formats for three pinned image indexes. Both snapshots are included.
+
+```sh
+pg=testdata/upgrade/postgres
+./kubepact check "$pg/new.yaml" --baseline "$pg/old.yaml" --upgrade \
+  --namespace major --profile "$pg/profile.json" \
+  --baseline-images "$pg/baseline" --images "$pg/current"
+```
+
+Expect exit **1**. `UPGRADE_FORMAT_INCOMPATIBLE` identifies the immediate startup risk. `ROLLBACK_FORMAT_INCOMPATIBLE` applies if the new server writes its own format and the previous version must read it. Test a [supported PostgreSQL upgrade path](https://www.postgresql.org/docs/18/upgrading.html) before switching. The snapshots omit image configs, so data path and image rollback warnings remain.
+
 ## Check rollback safety
 
 In the [rollback lab](docs/testing/lab.md#rollback-recovery), Helm restored the original image and the same PVC. The old reader could no longer read the upgraded data. KubePact predicted the incompatibility using [declared formats](docs/spec/inputs.md#target-profile) and independent image snapshots.

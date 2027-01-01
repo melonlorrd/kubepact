@@ -136,6 +136,14 @@ After changing the migration plan, render again and compare against the same hea
 
 For `SAME_NODE_GAP`, compare the node selectors of the waiting DaemonSet and its provider for each eligible label set. For `WRITER_OVERLAP`, review whether a `Recreate` update and its downtime are acceptable. Repeated unresolved ConfigMap references share a terminal block. Use `--format json` to inspect each consumer.
 
+### Check the new reader
+
+Use the [PostgreSQL example](../testdata/upgrade/postgres/profile.json) as a model for the trusted profile. Review both image index digests against the selected platform and the database owner's migration plan. The same `dataFormats` declarations now select the [forward check](spec/checks.md#forward-data-compatibility) as well as rollback.
+
+- For `UPGRADE_FORMAT_INCOMPATIBLE`, test a supported conversion on a separate copy before switching readers. A direct restart against the old directory conflicts with the declaration.
+- For `UPGRADE_FORMAT_UNRESOLVED`, check the original image snapshot, admission assumptions, the baseline writer and the mount and subpath on both sides. Withhold an image declaration if the actual written format or complete reader list is unknown.
+- For `UPGRADE_FORMAT_READABLE`, test schema migrations and application queries separately. A physical format declaration only covers access to that format.
+
 ### Review rollback safety
 
 Use the release that actually ran as the baseline, including its hooks. The checker assumes that Helm restores that revision after a completed upgrade. See the [recovery lab](testing/lab.md#rollback-recovery) for the differences between restoring a release, mounting the original volume and reading its contents.
