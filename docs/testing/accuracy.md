@@ -1,6 +1,6 @@
 # Upgrade accuracy study
 
-This study evaluates the default gate of evaluator 0.9.0 on plain release files with the ARM64 lab profile, without image snapshots or site declarations. Freeze the sample and fixtures before evaluating. Keep the evaluator unchanged. The [format evidence follow-up](#format-evidence-follow-up) is separate from this frozen study. The [original usefulness gate](../background/incidents.md#usefulness-gate) measures a different property.
+This study evaluates the default gate of evaluator 0.9.0 on plain release files with the ARM64 lab profile, without image snapshots or site declarations. Freeze the sample and fixtures before evaluating. Keep the evaluator unchanged. The [format](#format-evidence-follow-up) and [schema](#schema-evidence-follow-up) experiments are separate from this frozen study. The [original usefulness gate](../background/incidents.md#usefulness-gate) measures a different property.
 
 ## Public selection
 
@@ -128,3 +128,24 @@ The [fresh run](../../lab/results/20270101T035216Z-formats/results.tsv) on 2027-
 The default gate blocked two of three failed transitions and permitted all three controls. There was **one missed failure in three** and **zero incorrect blocks in three** after permission repair. The missed column rename illustrates the limit of physical formats. PostgreSQL could read the directory, but the old application query failed after rollback. The small, previously observed sample provides no independent estimate of production accuracy.
 
 `sh lab/accuracy_test.sh` rebuilds the CLI and replays the saved format predictions offline. `sh lab/accuracy.sh formats` repeats the [database experiment](lab.md#format-evidence-run) in a fresh guest.
+
+## Schema evidence follow-up
+
+Evaluator 0.11.0 adds [schema reader checks](../spec/checks.md#schema-readers) to the same known cases. The [reviewed migration declarations](../../testdata/upgrade/postgres/schema/profile.json) specify which features exist after each migration. Both candidates require `records.body`. Both previous readers require `records.payload`. These are declarations about the migration's intended result. The checker does not inspect SQL or verify the database contents.
+
+The same annotated rename pair passed both physical format checks and exited 0 when run without schema evidence. Adding schema evidence produced a single failure for the previous reader. This comparison isolates the contribution of the declarations. The experiment reuses known cases and cannot estimate how often real migration plans will be complete and accurate.
+
+### Observed results with schema evidence
+
+The [ARM64 run](../../lab/results/20270101T042918Z-schema/node.json) on 2027-01-01 UTC used harness revision `f517b20`. The [observations](../../lab/results/20270101T042918Z-schema/observations.tsv) matched the format experiment, including five candidate and six rollback startups that required [permission repair](#startup-on-remount). The harness verified the [sealed inputs and predictions](../../lab/results/20270101T042918Z-schema/predictions.sha256) and guest deletion.
+
+Only two of the six transitions had schema declarations. All four reader predictions matched the queries.
+
+| Migration | Candidate on 17.7 | Restored reader on 17.6 |
+|---|---|---|
+| Rename `payload` to `body` | Pass. The new query returned the original row. | `ROLLBACK_SCHEMA_MISSING`. The old query failed with SQLSTATE 42703 until the rename was reversed. |
+| Add `body` and keep `payload` | Pass. The new column was readable and had no non-null values. | Pass. The old query returned the original row without reversing the migration. |
+
+After permission repair the [default gate](../../lab/results/20270101T042918Z-schema/results.tsv) blocked **3 of 3 known failures** and **0 of 3 working controls**, with no tool errors. Physical formats identified the major upgrade, storage continuity identified the claim change and schema evidence identified the rollback query failure. The gate missed the separate remount issue.
+
+`sh lab/accuracy_test.sh` replays the saved predictions offline. `sh lab/accuracy.sh schema` repeats the [database experiment](lab.md#schema-evidence-run) in a fresh guest.

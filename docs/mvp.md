@@ -11,6 +11,7 @@ The MVP predicts published upgrade failures from release artifacts, before rollo
 | [Upgrade checks](#upgrade-checks) | Implemented. [Artifact trial](testing/upgrade-trial.md) and [27 synthetic ARM64 runtime cases](testing/lab.md#recorded-stateful-run) completed. |
 | [Rollback safety](#rollback-safety) | Implemented. [Eight ARM64 recovery cases](testing/lab.md#rollback-recovery) recorded. |
 | [Forward data compatibility](#forward-data-compatibility) | Implemented. [Six PostgreSQL transitions](testing/accuracy.md#observed-results-with-declarations) recorded with declared formats. |
+| [Database schema migrations](#database-schema-migrations) | Implemented. [PostgreSQL reader observations](testing/accuracy.md#schema-evidence-follow-up) recorded for a rename and an additive change. |
 | [Upgrade accuracy](testing/accuracy.md) | Evaluator 0.9.0 measured on 13 public incident reductions and six PostgreSQL transitions. |
 | Lab harness | Implemented. One [non-root run](testing/lab.md#recorded-run) and one [storage run](testing/lab.md#recorded-storage-run) recorded. |
 
@@ -759,7 +760,7 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 
 69. Done. Validate trusted migration evidence and bind it to the two image indexes, Pod template schema revisions and continuing PVC folder without retaining untrusted annotation contents or SQL.
 70. Done. Check both candidate and rollback reader requirements against the declared post-migration schema in Rego. Test independent failures, controls, missing evidence, redaction, report formats and enforcement with the built CLI.
-71. Planned. Repeat the six PostgreSQL transitions with explicit evidence for the two SQL changes. Seal predictions before boot, verify candidate and restored reads and guest deletion, and report limitations separately from the frozen study.
+71. Done. Repeat the six PostgreSQL transitions with explicit evidence for the two SQL changes. Seal predictions before boot, verify candidate and restored reads and guest deletion, and report limitations separately from the frozen study.
 
 ### Upgrade lab acceptance
 
@@ -830,7 +831,7 @@ Evaluator 0.11.0 adds two schema checks. Under `--upgrade`, an optional trusted 
 
 The [operational study](testing/use-cases.md) covers five additional public reports and 100 pinned major upgrades. Of the 80 pairs with verdicts, five had concrete failures and four more had mixed-version routing warnings. The [ARM64 observations](testing/use-cases.md#lab-observations) confirm specific decisions about Deployment replacement, claim reuse, configuration refresh and Service rollout order. The evidence supports advisory review of these transitions. The separate coverage criterion below remains unmet.
 
-The [accuracy study](testing/accuracy.md) identified one cause in 13 reduced public reports. The [PostgreSQL experiment](testing/accuracy.md#postgresql-results) found two missed failures among three broken cases and no incorrect blocks among three working controls after permission repair. A separate [repeat with declared physical formats](testing/accuracy.md#format-evidence-follow-up) identified the server incompatibility and still missed a broken query. These samples do not estimate production error rates. Keep enforcement advisory.
+The [accuracy study](testing/accuracy.md) identified one cause in 13 reduced public reports. The [PostgreSQL experiment](testing/accuracy.md#postgresql-results) found two missed failures among three broken cases and no incorrect blocks among three working controls after permission repair. A separate [repeat with declared physical formats](testing/accuracy.md#format-evidence-follow-up) identified the server incompatibility and still missed a broken query. With [reviewed schema declarations](testing/accuracy.md#schema-evidence-follow-up), the gate also caught the rollback query failure and allowed all three controls after permission repair. These samples do not estimate production error rates. Keep enforcement advisory.
 
 ## Exit criteria
 

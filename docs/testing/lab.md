@@ -291,3 +291,13 @@ The observer runs controlled Pod replacements. It bypasses the image entrypoint 
 `sh lab/accuracy.sh formats [new-output-directory]` uses the same PostgreSQL guest and six cases with [reviewed physical format declarations](accuracy.md#format-evidence-follow-up). The profile and independent index snapshots stay on the host. The harness checks the selected child manifests against the image lock and adds the snapshot bytes and generated profiles to the preboot hashes. It requires both directional results for each exact Pod, application container and mount. The scorer rejects reports from the plain-file study.
 
 The major case targets the failure to open the old database. An isolated rollback finding cannot satisfy this target. The claim switch still targets `storage.continuity`. Check the last two columns of `results.tsv` for the individual reader decisions. The gate classification uses the entire report.
+
+### Schema evidence run
+
+`sh lab/accuracy.sh schema [new-output-directory]` repeats the [format evidence run](#format-evidence-run). The host adds the [reviewed schema profile](../../testdata/upgrade/postgres/schema/profile.json). Only the rename and additive pairs receive Pod revision annotations. Both use the same baseline and candidate image indexes. The guest receives the annotated Pod manifests and runs the same SQL probes as before. Profile declarations and predictions stay on the host.
+
+- Both candidates must be able to read the new column after migration. The rename probe reads its value. The additive probe counts non-null values in the new column.
+- The restored reader queries the original column before any reverse migration. The rename must yield SQLSTATE 42703. The additive control must return the original row.
+- The scorer requires the exact reader, mount and feature results before boot. Only `ROLLBACK_SCHEMA_MISSING` for `rename/Pod/db/app/db` and `/data#records.payload` matches the rollback failure. Other causes cannot earn attribution.
+
+The lab models old and new clients with explicit queries in one database Pod. It does not exercise a separate application server or a migration framework.
