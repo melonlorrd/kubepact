@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>PostgreSQL upgrade rehearsal · KubePact</title>
+<style>
+* {box-sizing:border-box}
+:root {color:#142936;background:#f4f6f4;font:16px/1.5 system-ui,sans-serif;--muted:#526570;--line:#d6dfdd;--teal:#00685e}
+body {margin:0}
+header {background:#102933;color:white}
+nav,main {width:min(1120px,92%);margin:auto}
+nav,.brand,.line,.actions {display:flex;align-items:center;justify-content:space-between;gap:12px}
+nav {padding:17px 0;color:#c5dfdb;font-size:.86rem}
+.brand {color:white;font-weight:700;font-size:1.18rem;letter-spacing:-.03em}
+main {padding:clamp(25px,5vw,58px) 0}
+h1,h2,h3,p {margin:0}
+h1 {font-size:clamp(2rem,4.5vw,3.45rem);letter-spacing:-.055em;line-height:1.1;margin:9px 0 14px}
+h2 {font-size:1.2rem;letter-spacing:-.02em}
+h3 {font-size:1rem}
+p {color:var(--muted)}
+.eyebrow {color:var(--teal);text-transform:uppercase;letter-spacing:.12em;font-weight:750;font-size:.77rem}
+.grid {display:grid;grid-template-columns: .94fr 1.06fr;gap:22px;margin:29px 0 18px;align-items:start}
+section,details {background:white;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+form,.report {padding:clamp(16px,2.2vw,28px)}
+button,input,label,summary {cursor:pointer}
+button {border:none;color:var(--teal);font:inherit;font-size:.9rem;font-weight:650;background:none;padding:5px}
+button:hover,summary:hover {text-decoration:underline}
+fieldset {margin:24px 0 0;padding:0;border:0;min-width:0}
+legend {font-weight:650;padding:0;margin-bottom:9px}
+legend span {color:var(--teal);font:600 .85rem ui-monospace,monospace;margin-right:8px}
+.options {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.options label {border:1px solid var(--line);border-radius:9px;padding:12px;display:grid;gap:4px;font-size:.92rem;font-weight:620}
+.options label:has(:checked) {background:#e7f7f2;border-color:var(--teal);box-shadow:0 0 0 1px var(--teal);color:#005549}
+.options label:hover {border-color:var(--teal)}
+.options label:focus-within,button:focus-visible,summary:focus-visible {outline:3px solid #4185bb;outline-offset:3px}
+.options code {color:var(--muted);font-size:.82rem;overflow-wrap:anywhere}
+input {accent-color:var(--teal);margin:0 6px 0 0;vertical-align:-2px;width:16px;height:16px}
+.actions {border-top:1px solid var(--line);padding-top:17px;margin-top:25px;flex-wrap:wrap}
+#gate {padding:21px 26px;background:var(--wash);color:var(--ink);border-bottom:1px solid var(--line)}
+#gate p {color:inherit;font-size:.92rem;margin-top:5px}
+#gate code {font-weight:700;white-space:nowrap}
+[data-state=fail] {--ink:#9d3424;--wash:#fff0eb}
+[data-state=pass] {--ink:#006451;--wash:#e1f6ec}
+[data-state=unknown] {--ink:#80530b;--wash:#fff5d9}
+.report {padding-block:7px}
+article {padding:15px 0}
+article+article {border-top:1px solid var(--line)}
+article p {font-size:.92rem;margin-top:4px}
+.badge {background:var(--wash);color:var(--ink);text-transform:uppercase;letter-spacing:.065em;font-size:.7rem;font-weight:750;border-radius:5px;padding:3px 8px}
+details {margin-bottom:18px}
+summary {font-weight:650;padding:16px 22px}
+.rows {padding:0 22px 14px}
+.row {display:grid;grid-template-columns:1fr 90px 1.25fr;gap:9px;align-items:center;border-top:1px solid var(--line);padding:10px 0;font-size:.86rem;overflow-wrap:anywhere}
+.row span {justify-self:start}
+footer {max-width:100ch;font-size:.87rem}
+footer p+p {margin-top:10px}
+@media (max-width:800px) {
+  .grid {grid-template-columns:1fr;gap:14px;margin-top:20px}
+  .row {grid-template-columns:1fr auto}
+  .row code:last-child {grid-column:1/-1;color:var(--muted)}
+  .options label {padding:10px;font-size:.85rem}
+  #gate {padding:16px}
+}
+</style>
+</head>
+<body>
+<header>
+  <nav>
+    <div class="brand">
+      <svg width="31" height="34" viewBox="0 0 32 36" fill="none" stroke="#70e9c1" stroke-width="3" stroke-linejoin="round" aria-hidden="true">
+        <path d="M16 2 30 10v16l-14 8-14-8V10Z"/><path d="M10 10v16m12-16L11 18l11 8"/>
+      </svg>
+      KubePact
+    </div>
+    <span>Offline demo · v0.0.1</span>
+  </nav>
+</header>
+<main>
+  <p class="eyebrow">PostgreSQL &nbsp; 17.6 → 17.7 &nbsp; / &nbsp; Linux ARM64</p>
+  <h1>Can you roll back the upgrade?</h1>
+  <p>The old app reads <code>records.payload</code>. The new app reads <code>records.body</code>.</p>
+  <p>Choose how to upgrade the database Pod. Keep the data mounted and both readers working.</p>
+  <noscript>Enable JavaScript to explore the recorded results.</noscript>
+  <div class="grid">
+    <section aria-label="Upgrade choices">
+      <form id="plan">
+        <div class="line"><h2>Proposed release</h2><button type="reset">Reset</button></div>
+        <fieldset>
+          <legend><span>01</span>Volume mounted at /data</legend>
+          <div class="options">
+            <label><span><input type="radio" name="claim" value="0" checked>Keep claim</span><code>records</code></label>
+            <label><span><input type="radio" name="claim" value="1">Switch claim</span><code>replacement</code></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend><span>02</span>Column migration</legend>
+          <div class="options">
+            <label><span><input type="radio" name="schema" value="0">Add column</span><code>payload + body</code></label>
+            <label><span><input type="radio" name="schema" value="1" checked>Rename column</span><code>payload → body</code></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend><span>03</span>Database startup</legend>
+          <div class="options">
+            <label><span><input type="radio" name="startup" value="0">Use entrypoint</span><code>image default</code></label>
+            <label><span><input type="radio" name="startup" value="1" checked>Start directly</span><code>postgres</code></label>
+          </div>
+        </fieldset>
+        <div class="actions">
+          <label><input type="checkbox" name="strict"><code>--strict</code></label>
+          <button type="button" id="resolve">Show compatible choices</button>
+        </div>
+      </form>
+    </section>
+    <section aria-label="Recorded result" aria-live="polite" aria-atomic="true">
+      <div id="gate">
+        <div class="line"><h2 id="outcome">Review</h2><code id="exit"></code></div>
+        <p id="counts"></p>
+      </div>
+      <div class="report" id="findings"></div>
+    </section>
+  </div>
+  <details>
+    <summary>All eight checks and reason codes</summary>
+    <div class="rows" id="checks"></div>
+  </details>
+  <footer>
+    <p><strong>What this covers.</strong> The eight plans replay CLI results for synthetic manifests and a trusted operator profile. The profile assumes a completed migration and a fresh mount where kubelet applies <code>fsGroup</code>. The checks cover declared columns. Stored values still need verification.</p>
+    <p><strong>What stays unknown.</strong> The supplied image snapshots leave gaps in rollback and data path evidence. Strict mode blocks on those gaps even when the four checks above pass. This page runs entirely offline and starts no workloads.</p>
+  </footer>
+</main>
+<script type="application/json" id="reports">{"000":{"checks":{"image.rollback":["unknown","ROLLBACK_UNRESOLVED"],"kubelet.nonroot":["pass","NONROOT_UID"],"oci.platform":["pass","PLATFORM_MATCH"],"schema.rollback":["pass","SCHEMA_FEATURE_PRESENT"],"schema.upgrade":["pass","SCHEMA_FEATURE_PRESENT"],"storage.continuity":["pass","STORAGE_KEPT"],"storage.data-path":["unknown","DATA_PATH_UNRESOLVED"],"storage.permissions":["pass","VOLUME_MODE_RESTORED"]},"exit":0,"strict":2},"001":{"checks":{"image.rollback":["unknown","ROLLBACK_UNRESOLVED"],"kubelet.nonroot":["pass","NONROOT_UID"],"oci.platform":["pass","PLATFORM_MATCH"],"schema.rollback":["pass","SCHEMA_FEATURE_PRESENT"],"schema.upgrade":["pass","SCHEMA_FEATURE_PRESENT"],"storage.continuity":["pass","STORAGE_KEPT"],"storage.data-path":["unknown","DATA_PATH_UNRESOLVED"],"storage.permissions":["fail","VOLUME_MODE_CONFLICT"]},"exit":1,"strict":1},"010":{"checks":{"image.rollback":["unknown","ROLLBACK_UNRESOLVED"],"kubelet.nonroot":["pass","NONROOT_UID"],"oci.platform":["pass","PLATFORM_MATCH"],"schema.rollback":["fail","ROLLBACK_SCHEMA_MISSING"],"schema.upgrade":["pass","SCHEMA_FEATURE_PRESENT"],"storage.continuity":["pass","STORAGE_KEPT"],"storage.data-path":["unknown","DATA_PATH_UNRESOLVED"],"storage.permissions":["pass","VOLUME_MODE_RESTORED"]},"exit":1,"strict":1},"011":{"checks":{"image.rollback":["unknown","ROLLBACK_UNRESOLVED"],"kubelet.nonroot":["pass","NONROOT_UID"],"oci.platform":["pass","PLATFORM_MATCH"],"schema.rollback":["fail","ROLLBACK_SCHEMA_MISSING"],"schema.upgrade":["pass","SCHEMA_FEATURE_PRESENT"],"storage.continuity":["pass","STORAGE_KEPT"],"storage.data-path":["unknown","DATA_PATH_UNRESOLVED"],"storage.permissions":["fail","VOLUME_MODE_CONFLICT"]},"exit":1,"strict":1},"100":{"checks":{"image.rollback":["unknown","ROLLBACK_UNRESOLVED"],"kubelet.nonroot":["pass","NONROOT_UID"],"oci.platform":["pass","PLATFORM_MATCH"],"schema.rollback":["unknown","SCHEMA_UNRESOLVED"],"schema.upgrade":["unknown","SCHEMA_UNRESOLVED"],"storage.continuity":["fail","STORAGE_UNUSED"],"storage.data-path":["unknown","DATA_PATH_UNRESOLVED"],"storage.permissions":["unknown","VOLUME_MODE_UNRESOLVED"]},"exit":1,"strict":1},"101":{"checks":{"image.rollback":["unknown","ROLLBACK_UNRESOLVED"],"kubelet.nonroot":["pass","NONROOT_UID"],"oci.platform":["pass","PLATFORM_MATCH"],"schema.rollback":["unknown","SCHEMA_UNRESOLVED"],"schema.upgrade":["unknown","SCHEMA_UNRESOLVED"],"storage.continuity":["fail","STORAGE_UNUSED"],"storage.data-path":["unknown","DATA_PATH_UNRESOLVED"],"storage.permissions":["unknown","VOLUME_MODE_UNRESOLVED"]},"exit":1,"strict":1},"110":{"checks":{"image.rollback":["unknown","ROLLBACK_UNRESOLVED"],"kubelet.nonroot":["pass","NONROOT_UID"],"oci.platform":["pass","PLATFORM_MATCH"],"schema.rollback":["unknown","SCHEMA_UNRESOLVED"],"schema.upgrade":["unknown","SCHEMA_UNRESOLVED"],"storage.continuity":["fail","STORAGE_UNUSED"],"storage.data-path":["unknown","DATA_PATH_UNRESOLVED"],"storage.permissions":["unknown","VOLUME_MODE_UNRESOLVED"]},"exit":1,"strict":1},"111":{"checks":{"image.rollback":["unknown","ROLLBACK_UNRESOLVED"],"kubelet.nonroot":["pass","NONROOT_UID"],"oci.platform":["pass","PLATFORM_MATCH"],"schema.rollback":["unknown","SCHEMA_UNRESOLVED"],"schema.upgrade":["unknown","SCHEMA_UNRESOLVED"],"storage.continuity":["fail","STORAGE_UNUSED"],"storage.data-path":["unknown","DATA_PATH_UNRESOLVED"],"storage.permissions":["unknown","VOLUME_MODE_UNRESOLVED"]},"exit":1,"strict":1}}</script>
+<script>
+const reports = JSON.parse(document.querySelector('#reports').textContent);
+const form = document.querySelector('#plan');
+const titles = {
+  'storage.continuity': 'Data mount',
+  'storage.permissions': 'PostgreSQL startup',
+  'schema.upgrade': 'New reader',
+  'schema.rollback': 'Rollback reader'
+};
+const reasons = {
+  STORAGE_KEPT: 'The candidate keeps the records claim at /data.',
+  STORAGE_UNUSED: 'The old claim is no longer mounted. Keep it or verify the data migration separately.',
+  VOLUME_MODE_CONFLICT: 'Starting postgres directly skips the permission repair for /data/pg. Use the image entrypoint.',
+  VOLUME_MODE_RESTORED: 'The declared entrypoint restores the required permissions on /data/pg after remount.',
+  VOLUME_MODE_UNRESOLVED: 'The permission evidence applies only to the original claim.',
+  ROLLBACK_SCHEMA_MISSING: 'Renaming payload removes the column the old reader needs. Keep it through the rollback window.',
+  SCHEMA_UNRESOLVED: 'The supplied migration evidence cannot establish the schema on the replacement claim.'
+};
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+function render() {
+  const fields = form.elements;
+  const key = fields.claim.value + fields.schema.value + fields.startup.value;
+  const report = reports[key];
+  const code = fields.strict.checked ? report.strict : report.exit;
+  const checks = Object.entries(report.checks);
+  const count = verdict => checks.filter(([,result]) => result[0] === verdict).length;
+  document.querySelector('#gate').dataset.state = code === 1 ? 'fail' : 'unknown';
+  document.querySelector('#exit').textContent = 'exit ' + code;
+  document.querySelector('#outcome').textContent =
+    ['Allowed with gaps', 'Upgrade blocked', 'Strict mode blocked'][code];
+  document.querySelector('#counts').textContent =
+    count('fail') + ' failed · ' + count('pass') + ' passed · ' + count('unknown') + ' unknown';
+
+  const findings = document.querySelector('#findings');
+  const rows = document.querySelector('#checks');
+  findings.replaceChildren();
+  rows.replaceChildren();
+  for (const [name, [status, reason]] of checks) {
+    const badge = element('span', status, 'badge');
+    badge.dataset.state = status;
+    const row = element('div', '', 'row');
+    row.append(element('code', name), badge, element('code', reason));
+    rows.append(row);
+  }
+  for (const [name, title] of Object.entries(titles)) {
+    const [status, reason] = report.checks[name];
+    const item = element('article');
+    const line = element('div', '', 'line');
+    const badge = element('span', status, 'badge');
+    badge.dataset.state = status;
+    line.append(element('h3', title), badge);
+    const description = reason === 'SCHEMA_FEATURE_PRESENT'
+      ? 'The declared schema includes ' + (name === 'schema.rollback' ? 'records.payload.' : 'records.body.')
+      : reasons[reason];
+    item.append(line, element('p', description));
+    findings.append(item);
+  }
+}
+form.addEventListener('change', render);
+form.addEventListener('reset', () => queueMicrotask(render));
+document.querySelector('#resolve').addEventListener('click', () => {
+  for (const name of ['claim', 'schema', 'startup']) form.elements[name].value = '0';
+  render();
+});
+render();
+</script>
+</body>
+</html>
