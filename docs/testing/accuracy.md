@@ -171,3 +171,17 @@ K3s provisioned a `local` PV in the two dynamic cases. The two static volume plu
 The [kubelet's Linux implementation](https://github.com/kubernetes/kubernetes/blob/master/pkg/volume/volume_linux.go) adds group write permission during recursive changes to writable directories. [PostgreSQL 17](https://github.com/postgres/postgres/blob/REL_17_STABLE/src/backend/utils/init/miscinit.c) rejects a group-writable data directory. The [image entrypoint](https://github.com/docker-library/postgres/blob/master/docker-entrypoint.sh) attempts to restore its mode. A successful repair here does not establish that another image or UID can do so.
 
 [Kubernetes documents](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/#configure-volume-permission-and-ownership-change-policy-for-pods) that support varies by volume type and a CSI driver may handle the mount group itself. This experiment tested two in-tree plugins on one ARM64 node. It did not exercise CSI, concurrent mounts, network filesystems, AMD64 or a production controller.
+
+### Repeat with permission declarations
+
+The [second ARM64 guest](../../lab/results/20270101T101428Z-permissions/node.json) ran the same cases on 2027-01-01 UTC using harness revision `c05b3e5`. Evaluator 0.12.0 received the two image snapshots and [reviewed storage and startup declarations](lab.md#remount-predictions-with-declarations). The harness sealed the [predictions and inputs](../../lab/results/20270101T101428Z-permissions/predictions.sha256) before boot, confirmed deletion and verified the hashes. The [measurements](../../lab/results/20270101T101428Z-permissions/observations.tsv) were identical to the first run.
+
+| Predicted reason | Cases | Observed outcome |
+|---|---:|---|
+| `VOLUME_MODE_CONFLICT` | 3 | PostgreSQL stopped with the data directory permission error after remount at `2770`. |
+| `VOLUME_MODE_RESTORED` | 2 | The image entrypoint changed `2770` to `0700` before the successful query. |
+| `VOLUME_MODE_PRESERVED` | 4 | The mode stayed at `2700` or `0700` through the successful query. |
+
+The [scored results](../../lab/results/20270101T101428Z-permissions/results.tsv) matched all nine specific predictions. The default gate blocked **3 of 3 failed starts** and **0 of 6 working controls**, with no tool errors. All nine recoveries succeeded. Separate data path and image rollback warnings remained because these snapshots omit image configs.
+
+The offline replay removed only `postgresPermissions` from the profile and retained both image snapshots. All nine then exited 0 with identical results for every other assertion. The check depends on evidence supplied by the operator. Reusing these nine cases verifies the implementation on known transitions. It gives no independent estimate of production accuracy.

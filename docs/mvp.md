@@ -12,7 +12,7 @@ The MVP predicts published upgrade failures from release artifacts, before rollo
 | [Rollback safety](#rollback-safety) | Implemented. [Eight ARM64 recovery cases](testing/lab.md#rollback-recovery) recorded. |
 | [Forward data compatibility](#forward-data-compatibility) | Implemented. [Six PostgreSQL transitions](testing/accuracy.md#observed-results-with-declarations) recorded with declared formats. |
 | [Database schema migrations](#database-schema-migrations) | Implemented. [PostgreSQL reader observations](testing/accuracy.md#schema-evidence-follow-up) recorded for a rename and an additive change. |
-| [Volume permissions](#volume-permissions) | Implemented. [Nine replacements](testing/accuracy.md#postgresql-remount-experiment) observed. Repeat with declarations planned. |
+| [Volume permissions](#volume-permissions) | Implemented. [Nine remount predictions](testing/accuracy.md#repeat-with-permission-declarations) verified on ARM64. |
 | [Upgrade accuracy](testing/accuracy.md) | Evaluator 0.9.0 measured on 13 public incident reductions and six PostgreSQL transitions. |
 | Lab harness | Implemented. One [non-root run](testing/lab.md#recorded-run) and one [storage run](testing/lab.md#recorded-storage-run) recorded. |
 
@@ -765,7 +765,7 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 
 72. Done. Isolate the PostgreSQL remount failure in a disposable guest. Compare volume plugins, group settings and normal versus direct startup. Record predictions before boot, directory modes before and after startup, the actual failure or query result and recovery.
 73. Done. Use the comparison to bound an offline volume permission check. Require evidence for concrete decisions and leave uncertain outcomes unknown. Exercise the built CLI with failures, controls and missing evidence.
-74. Planned. Repeat the permission cases in a fresh guest with the new predictions sealed before boot. Score the specific check separately from the gate and document the remaining limits.
+74. Done. Repeat the permission cases in a fresh guest with the new predictions sealed before boot. Score the specific check separately from the gate and document the remaining limits.
 
 ### Upgrade lab acceptance
 
@@ -846,7 +846,7 @@ Under `--upgrade`, evaluator 0.12.0 adds [`storage.permissions`](spec/checks.md#
 
 The [operational study](testing/use-cases.md) covers five additional public reports and 100 pinned major upgrades. Of the 80 pairs with verdicts, five had concrete failures and four more had mixed-version routing warnings. The [ARM64 observations](testing/use-cases.md#lab-observations) confirm specific decisions about Deployment replacement, claim reuse, configuration refresh and Service rollout order. The evidence supports advisory review of these transitions. The separate coverage criterion below remains unmet.
 
-The [accuracy study](testing/accuracy.md) identified one cause in 13 reduced public reports. The [PostgreSQL experiment](testing/accuracy.md#postgresql-results) found two missed failures among three broken cases and no incorrect blocks among three working controls after permission repair. A separate [repeat with declared physical formats](testing/accuracy.md#format-evidence-follow-up) identified the server incompatibility and still missed a broken query. With [reviewed schema declarations](testing/accuracy.md#schema-evidence-follow-up), the gate also caught the rollback query failure and allowed all three controls after permission repair. These samples do not estimate production error rates. Keep enforcement advisory.
+The [accuracy study](testing/accuracy.md) identified one cause in 13 reduced public reports. The [PostgreSQL experiment](testing/accuracy.md#postgresql-results) found two missed failures among three broken cases and no incorrect blocks among three working controls after permission repair. A separate [repeat with declared physical formats](testing/accuracy.md#format-evidence-follow-up) identified the server incompatibility and still missed a broken query. With [reviewed schema declarations](testing/accuracy.md#schema-evidence-follow-up), the gate also caught the rollback query failure and allowed all three controls after permission repair. The [remount repeat](testing/accuracy.md#repeat-with-permission-declarations) blocked three PostgreSQL mode rejections and allowed six working controls with reviewed storage and entrypoint evidence. These samples do not estimate production error rates. Keep enforcement advisory.
 
 ## Exit criteria
 
