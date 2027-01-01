@@ -27,7 +27,7 @@ func TestIncidentScoring(t *testing.T) {
 
 func TestControlsAndAttribution(t *testing.T) {
 	var out bytes.Buffer
-	if err := score(&out, sample, []transition{{"keycloak", "visible"}, {"tempo", "visible"}}, "incidents"); err != nil {
+	if err := score(&out, sample, []transition{{name: "keycloak", outcome: "visible"}, {name: "tempo", outcome: "visible"}}, "incidents"); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(out.String(), "1\tFP\tmatched") || !strings.Contains(out.String(), "0\tTN\tno-check\t-\tINDEX_MISSING") {
@@ -68,7 +68,7 @@ func TestInvalidInputsAreNotGateDecisions(t *testing.T) {
 			}
 		}
 		var out bytes.Buffer
-		if err := score(&out, dir, []transition{{"keycloak", "reported"}}, "incidents"); err == nil || !strings.Contains(out.String(), "\terror\t") {
+		if err := score(&out, dir, []transition{{name: "keycloak", outcome: "reported"}}, "incidents"); err == nil || !strings.Contains(out.String(), "\terror\t") {
 			t.Fatal(out.String())
 		}
 	}

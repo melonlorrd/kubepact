@@ -62,6 +62,7 @@ server() {
   done
   [ -n "$outcome" ] || die "$ns: server did not settle"
   check_image "$2"
+  check_image "$2" initContainerStatuses
   [ "$(uid records)" = "$original" ] || die "$ns: claim changed"
   before=$(kc logs db -c inspect)
   after=-
@@ -94,8 +95,8 @@ while read -r ns storage group policy startup; do
   baseline=$(db stat -c %a:%u:%g /data/pg)
   remove
   server new 17.7
-  candidate="$before $after $outcome"
+  mounted=$before started=$after observed=$outcome
   server recovery 17.6
   [ "$outcome" = visible ] || die "$ns: failed recovery"
-  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$ns" "$plugin" "$root_mode" "$baseline" $candidate "$after"
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$ns" "$plugin" "$root_mode" "$baseline" "$mounted" "$started" "$observed" "$after"
 done < cases

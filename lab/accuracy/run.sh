@@ -6,7 +6,7 @@ pod() {
 cp "$suite/observe.sh" "$suite/claim.yaml" .
 cp "$suite/postgres.lock" .
 annotate=no
-if [ "$mode" = formats ] || [ "$mode" = schema ]; then
+if [ "$mode" = formats ] || [ "$mode" = schema ] || [ "$mode" = permissions ]; then
   evidence=$root/testdata/upgrade/postgres
   mkdir "$tmp/profiles"
   while read -r version digest; do
@@ -21,7 +21,7 @@ if [ "$mode" = formats ] || [ "$mode" = schema ]; then
     done
   done < postgres.lock
 fi
-if [ "$mode" = remount ]; then
+if [ "$mode" = remount ] || [ "$mode" = permissions ]; then
   cp "$suite/remount.sh" .
   head -n 2 "$suite/postgres.lock" > postgres.lock
   tail -n +2 "$suite/remount.tsv" > cases
@@ -32,7 +32,13 @@ if [ "$mode" = remount ]; then
     jq -e --arg startup entrypoint --arg group 70 --arg policy default -f "$suite/remount.jq" base > "$name/recovery.yaml"
     pod 17.7 records none > base
     jq -e --arg startup "$startup" --arg group "$group" --arg policy "$policy" -f "$suite/remount.jq" base > "$name/new.yaml"
-    predict "$name" "$name"
+    if [ "$mode" = permissions ]; then
+      profile=$tmp/profiles/$name.json
+      jq -e --arg name "$name" --arg storage "$storage" -f "$suite/permissions.jq" "$evidence/permissions/profile.json" > "$profile"
+      predict "$name" "$name" --baseline-images "$evidence/baseline" --images "$evidence/current"
+    else
+      predict "$name" "$name"
+    fi
   done < cases
 else
   tail -n +2 "$suite/postgres.tsv" | cut -f1-4 > cases

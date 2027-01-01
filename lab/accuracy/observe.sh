@@ -27,7 +27,7 @@ launch() {
   [ "$(db postgres --version)" = "postgres (PostgreSQL) $2" ] || die "$ns: binary version mismatch"
 }
 check_image() {
-  image=$(kc get pod db -o 'jsonpath={.status.containerStatuses[0].imageID}')
+  image=$(kc get pod db -o "jsonpath={.status.${2:-containerStatuses}[0].imageID}")
   manifest=$(awk -v v="$1" '$1==v {print $2}' postgres.lock)
   config=$(cat "$1.config")
   case "$image" in

@@ -19,7 +19,7 @@ import (
 var plan embed.FS
 
 type transition struct {
-	name, outcome string
+	name, outcome, permission string
 }
 
 type target struct {
@@ -52,7 +52,7 @@ func incidents() ([]transition, error) {
 	var cases []transition
 	for _, row := range table {
 		if row[2] == "pair" {
-			cases = append(cases, transition{row[3], "reported"})
+			cases = append(cases, transition{name: row[3], outcome: "reported"})
 		}
 	}
 	return cases, nil
@@ -81,7 +81,7 @@ func postgres(data []byte) ([]transition, error) {
 			o[4] != row[4] || o[5] != "visible" {
 			return nil, fmt.Errorf("%s: observation differs from plan, review before scoring", row[0])
 		}
-		cases = append(cases, transition{o[0], o[4]})
+		cases = append(cases, transition{name: o[0], outcome: o[4]})
 	}
 	return cases, nil
 }
@@ -117,6 +117,17 @@ func prediction(dir, name string, mode string) (model.Report, error) {
 		if (version != "kubepact/0.11.0" && version != "kubepact/0.12.0") || (name == "rename" || name == "additive") &&
 			(readerReason(r, name, "schema.upgrade", "/data#records.body") == "" || readerReason(r, name, "schema.rollback", "/data#records.payload") == "") {
 			return model.Report{}, errors.New("missing schema prediction")
+		}
+	}
+	if mode == "permissions" {
+		revision = "4"
+		if version != "kubepact/0.12.0" {
+			return model.Report{}, errors.New("unexpected permission evaluator")
+		}
+		switch readerReason(r, name, "storage.permissions", "/data/pg") {
+		case "VOLUME_MODE_PRESERVED", "VOLUME_MODE_RESTORED", "VOLUME_MODE_CONFLICT", "VOLUME_MODE_UNRESOLVED":
+		default:
+			return model.Report{}, errors.New("missing remount prediction")
 		}
 	}
 	if r.Run.ProfileRevision != revision {
@@ -188,6 +199,9 @@ func score(out io.Writer, dir string, cases []transition, mode string) error {
 		targets["rename"] = target{"schema.rollback", "rename/Pod/db/app/db", "/data#records.payload", "ROLLBACK_SCHEMA_MISSING"}
 		header += "\tschema.upgrade\tschema.rollback"
 	}
+	if mode == "permissions" {
+		header += "\tstorage.permissions\tobservedMode"
+	}
 	fmt.Fprintln(out, header)
 	seen := map[string]bool{}
 	toolErrors := 0
@@ -206,8 +220,18 @@ func score(out io.Writer, dir string, cases []transition, mode string) error {
 		if c.outcome == "visible" {
 			label = [2]string{"TN", "FP"}
 		}
+		attribution := attribute(r, targets[c.name])
+		if mode == "permissions" {
+			predicted := readerReason(r, c.name, "storage.permissions", "/data/pg")
+			attribution = "mismatch"
+			if predicted == "VOLUME_MODE_UNRESOLVED" {
+				attribution = "unknown"
+			} else if predicted == c.permission {
+				attribution = "matched"
+			}
+		}
 		fmt.Fprintf(out, "%s\t%s\t%d\t%s\t%s\t%s\t%s", c.name, c.outcome, r.Gate.ExitCode,
-			label[r.Gate.ExitCode], attribute(r, targets[c.name]), reasons(r, model.VerdictFail), reasons(r, model.VerdictUnknown))
+			label[r.Gate.ExitCode], attribution, reasons(r, model.VerdictFail), reasons(r, model.VerdictUnknown))
 		if mode == "formats" || mode == "schema" {
 			fmt.Fprintf(out, "\t%s\t%s", readerReason(r, c.name, "data.upgrade", "/data"), readerReason(r, c.name, "data.rollback", "/data"))
 		}
@@ -217,6 +241,9 @@ func score(out io.Writer, dir string, cases []transition, mode string) error {
 			} else {
 				fmt.Fprint(out, "\t-\t-")
 			}
+		}
+		if mode == "permissions" {
+			fmt.Fprintf(out, "\t%s\t%s", readerReason(r, c.name, "storage.permissions", "/data/pg"), c.permission)
 		}
 		fmt.Fprintln(out)
 	}
@@ -267,7 +294,13 @@ func remounts(data []byte) ([]transition, error) {
 		default:
 			return nil, fmt.Errorf("%s: unknown observation", row[0])
 		}
-		cases = append(cases, transition{o[0], o[6]})
+		permission := "VOLUME_MODE_PRESERVED"
+		if o[6] == "rejected" {
+			permission = "VOLUME_MODE_CONFLICT"
+		} else if changed {
+			permission = "VOLUME_MODE_RESTORED"
+		}
+		cases = append(cases, transition{o[0], o[6], permission})
 	}
 	return cases, nil
 }
@@ -275,7 +308,7 @@ func remounts(data []byte) ([]transition, error) {
 func verifyPostgres(dir string, mode string) error {
 	var table [][]string
 	var err error
-	if mode == "remount" {
+	if mode == "remount" || mode == "permissions" {
 		table, err = remountPlan()
 	} else {
 		table, err = planned("postgres.tsv", "case version claim migration transition")
@@ -292,11 +325,22 @@ func verifyPostgres(dir string, mode string) error {
 }
 
 func run(args []string) error {
-	if len(args) == 2 && (args[0] == "verify-postgres" || args[0] == "verify-formats" || args[0] == "verify-schema" || args[0] == "verify-remount") {
-		return verifyPostgres(args[1], strings.TrimPrefix(args[0], "verify-"))
+	usage := errors.New("expected incidents|postgres|formats|schema|remount|permissions RESULT_DIRECTORY")
+	if len(args) != 2 {
+		return usage
 	}
-	if len(args) != 2 || (args[0] != "incidents" && args[0] != "postgres" && args[0] != "formats" && args[0] != "schema" && args[0] != "remount") {
-		return errors.New("expected incidents|postgres|formats|schema|remount RESULT_DIRECTORY")
+	mode, verify := strings.CutPrefix(args[0], "verify-")
+	switch mode {
+	case "incidents":
+		if verify {
+			return usage
+		}
+	case "postgres", "formats", "schema", "remount", "permissions":
+		if verify {
+			return verifyPostgres(args[1], mode)
+		}
+	default:
+		return usage
 	}
 	var cases []transition
 	var err error
@@ -305,7 +349,7 @@ func run(args []string) error {
 		if readErr != nil {
 			return readErr
 		}
-		if args[0] == "remount" {
+		if mode == "remount" || mode == "permissions" {
 			cases, err = remounts(data)
 		} else {
 			cases, err = postgres(data)
