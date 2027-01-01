@@ -6,15 +6,55 @@ The checker reads rendered manifests, a target cluster profile and optional imag
 
 The [FAQ](docs/faq.md) covers setup, comparisons with existing tools, GitOps workflows and accuracy limits.
 
+## Install
+
+Download the [v0.0.1 preview](https://github.com/melonlorrd/kubepact/releases/tag/v0.0.1) for Linux AMD64, Linux ARM64 or macOS ARM64. The checker is a standalone binary. The optional `kubepact-images` command collects public image metadata.
+
+Run this in a POSIX shell with `curl` and either `sha256sum` or `shasum`. It selects the platform, verifies the checksum and installs the checker in `~/.local/bin`. To install the collector as well, repeat with `tool=kubepact-images`.
+
+```sh
+(
+  set -eu
+  tool=kubepact
+  case "$(uname -s)-$(uname -m)" in
+    Linux-x86_64) target=linux-amd64 ;;
+    Linux-aarch64|Linux-arm64) target=linux-arm64 ;;
+    Darwin-arm64) target=darwin-arm64 ;;
+    *) echo "Unsupported platform" >&2; exit 1 ;;
+  esac
+  base=https://github.com/melonlorrd/kubepact/releases/download/v0.0.1
+  file=$tool-$target
+  tmp=$(mktemp -d)
+  trap 'rm -rf "$tmp"' EXIT
+  cd "$tmp"
+  curl -fsSL "$base/$file" -o "$file"
+  curl -fsSL "$base/SHA256SUMS" -o SHA256SUMS
+  awk -v file="$file" '$2 == file { print $1 "  " file; n++ } END { exit n != 1 }' SHA256SUMS > check
+  if command -v sha256sum >/dev/null; then
+    sha256sum -c check
+  else
+    shasum -a 256 -c check
+  fi
+  mkdir -p "$HOME/.local/bin"
+  install -m 755 "$file" "$HOME/.local/bin/$tool"
+  "$HOME/.local/bin/$tool" --version
+)
+```
+
+Add `export PATH="$HOME/.local/bin:$PATH"` to your shell profile if needed. The checker prints `kubepact 0.0.1`. Reports identify the separate decision engine as evaluator 0.12.0. The macOS binary has no Apple notarization. To build from source, use the Go version in [go.mod](go.mod).
+
 ## Try an upgrade
 
 In the [ARM64 storage lab](docs/testing/lab.md#recorded-storage-run), Helm reported success and Pods became ready for both Nexus and pgAdmin. Only pgAdmin retained access to the test data. KubePact predicted the difference from the manifests.
 
-Run the Nexus example from the repository root with Go. The manifests and profile are included. Once Go dependencies are available, the example runs offline.
+The examples use the manifests and profile in the [v0.0.1 source tree](https://github.com/melonlorrd/kubepact/tree/v0.0.1). From its root, use the installed command or build a local copy with Go.
 
 ```sh
-go build -o ./kubepact ./cmd/kubepact
-./kubepact check testdata/storage/releases/nexus3-5.28.0/rendered.yaml \
+if ! command -v kubepact >/dev/null; then
+  go build -o ./kubepact ./cmd/kubepact
+  export PATH="$PWD:$PATH"
+fi
+kubepact check testdata/storage/releases/nexus3-5.28.0/rendered.yaml \
   --baseline testdata/storage/releases/nexus3-4.45.1/rendered.yaml \
   --upgrade --namespace apps --profile testdata/storage/profiles/arm64.json
 ```
@@ -38,7 +78,7 @@ The new Pod uses `data-app-nexus3-0`. Before rolling out, preserve the old claim
 ## Check the rollout order
 
 ```sh
-./kubepact check testdata/upgrade/new.yaml --baseline testdata/upgrade/old.yaml \
+kubepact check testdata/upgrade/new.yaml --baseline testdata/upgrade/old.yaml \
   --upgrade --namespace apps --profile testdata/storage/profiles/arm64.json
 ```
 
@@ -52,7 +92,7 @@ This offline example reuses an initialized PostgreSQL 17.6 directory with Postgr
 
 ```sh
 pg=testdata/upgrade/postgres
-./kubepact check "$pg/new.yaml" --baseline "$pg/old.yaml" --upgrade \
+kubepact check "$pg/new.yaml" --baseline "$pg/old.yaml" --upgrade \
   --namespace major --profile "$pg/profile.json" \
   --baseline-images "$pg/baseline" --images "$pg/current"
 ```
@@ -65,7 +105,7 @@ An old query needs `records.payload`. The new query reads `records.body`. Compar
 
 ```sh
 pg=testdata/upgrade/postgres
-./kubepact check "$pg/schema/rename.yaml" --baseline "$pg/schema/old.yaml" --upgrade \
+kubepact check "$pg/schema/rename.yaml" --baseline "$pg/schema/old.yaml" --upgrade \
   --namespace rename --profile "$pg/schema/profile.json" \
   --baseline-images "$pg/baseline" --images "$pg/current"
 ```
@@ -78,7 +118,7 @@ The example replaces PostgreSQL 17.6 with 17.7 on a PVC containing an initialize
 
 ```sh
 pg=testdata/upgrade/postgres
-./kubepact check "$pg/permissions/direct.yaml" --baseline "$pg/permissions/old.yaml" \
+kubepact check "$pg/permissions/direct.yaml" --baseline "$pg/permissions/old.yaml" \
   --upgrade --namespace apps --profile "$pg/permissions/profile.json" \
   --baseline-images "$pg/baseline" --images "$pg/current"
 ```
@@ -92,7 +132,7 @@ In the [rollback lab](docs/testing/lab.md#rollback-recovery), Helm restored the 
 The following example needs only the two renders and a profile. It changes a ConfigMap value and makes the object immutable.
 
 ```sh
-./kubepact check testdata/upgrade/recovery/new.yaml \
+kubepact check testdata/upgrade/recovery/new.yaml \
   --baseline testdata/upgrade/recovery/old.yaml --upgrade \
   --namespace apps --profile testdata/storage/profiles/arm64.json
 ```
