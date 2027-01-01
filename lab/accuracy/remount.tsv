@@ -1,0 +1,10 @@
+case	storage	group	policy	startup
+dynamic-direct	local-path	70	default	direct
+dynamic-entrypoint	local-path	70	default	entrypoint
+local-direct	local	70	Always	direct
+local-entrypoint	local	70	Always	entrypoint
+local-no-group	local	none	default	direct
+local-matching	local	70	OnRootMismatch	direct
+local-changed	local	71	OnRootMismatch	direct
+host-direct	hostPath	70	Always	direct
+host-entrypoint	hostPath	70	Always	entrypoint

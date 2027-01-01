@@ -3,8 +3,9 @@ pod() {
   jq -ne --arg version "$1" --arg claim "$2" --arg migration "$3" --arg schema "$annotate" -f "$suite/postgres.jq"
 }
 
-cp "$suite/observe.sh" "$suite/postgres.lock" "$suite/claim.yaml" .
-tail -n +2 "$suite/postgres.tsv" | cut -f1-4 > cases
+cp "$suite/observe.sh" "$suite/claim.yaml" .
+cp "$suite/postgres.lock" .
+annotate=no
 if [ "$mode" = formats ] || [ "$mode" = schema ]; then
   evidence=$root/testdata/upgrade/postgres
   mkdir "$tmp/profiles"
@@ -20,25 +21,41 @@ if [ "$mode" = formats ] || [ "$mode" = schema ]; then
     done
   done < postgres.lock
 fi
-while read -r name version claim migration; do
-  mkdir "$name"
-  annotate=no
-  if [ "$mode" = schema ] && [ "$migration" != none ]; then annotate=yes; fi
-  pod 17.6 records none > "$name/old.yaml"
-  pod "$version" "$claim" "$migration" > "$name/new.yaml"
-  if [ "$mode" = formats ] || [ "$mode" = schema ]; then
-    profile=$tmp/profiles/$name.json
-    if [ "$mode" = schema ]; then
-      jq --arg name "$name" --slurpfile site "$evidence/schema/profile.json" '
-        .dataFormats[0].subject=($name+"/Pod/db/app/db") | . + $site[0]' "$evidence/profile.json" > "$profile"
-    else
-      jq --arg name "$name" '.dataFormats[0].subject=($name+"/Pod/db/app/db")' "$evidence/profile.json" > "$profile"
-    fi
-    predict "$name" "$name" --baseline-images "$evidence/baseline" --images "$evidence/current"
-  else
+if [ "$mode" = remount ]; then
+  cp "$suite/remount.sh" .
+  head -n 2 "$suite/postgres.lock" > postgres.lock
+  tail -n +2 "$suite/remount.tsv" > cases
+  while read -r name storage group policy startup; do
+    mkdir "$name"
+    pod 17.6 records none > base
+    jq -e --arg startup seed --arg group 70 --arg policy default -f "$suite/remount.jq" base > "$name/old.yaml"
+    jq -e --arg startup entrypoint --arg group 70 --arg policy default -f "$suite/remount.jq" base > "$name/recovery.yaml"
+    pod 17.7 records none > base
+    jq -e --arg startup "$startup" --arg group "$group" --arg policy "$policy" -f "$suite/remount.jq" base > "$name/new.yaml"
     predict "$name" "$name"
-  fi
-done < cases
+  done < cases
+else
+  tail -n +2 "$suite/postgres.tsv" | cut -f1-4 > cases
+  while read -r name version claim migration; do
+    mkdir "$name"
+    annotate=no
+    if [ "$mode" = schema ] && [ "$migration" != none ]; then annotate=yes; fi
+    pod 17.6 records none > "$name/old.yaml"
+    pod "$version" "$claim" "$migration" > "$name/new.yaml"
+    if [ "$mode" = formats ] || [ "$mode" = schema ]; then
+      profile=$tmp/profiles/$name.json
+      if [ "$mode" = schema ]; then
+        jq --arg name "$name" --slurpfile site "$evidence/schema/profile.json" '
+          .dataFormats[0].subject=($name+"/Pod/db/app/db") | . + $site[0]' "$evidence/profile.json" > "$profile"
+      else
+        jq --arg name "$name" '.dataFormats[0].subject=($name+"/Pod/db/app/db")' "$evidence/profile.json" > "$profile"
+      fi
+      predict "$name" "$name" --baseline-images "$evidence/baseline" --images "$evidence/current"
+    else
+      predict "$name" "$name"
+    fi
+  done < cases
+fi
 "$tmp/score" "verify-$mode" "$out"
 export DOCKER_CONFIG=$tmp/docker REGISTRY_AUTH_FILE=$tmp/auth.json
 mkdir "$DOCKER_CONFIG"

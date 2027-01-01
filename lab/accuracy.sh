@@ -3,8 +3,8 @@ set -eu
 prog=accuracy
 die() { echo "$prog: $*" >&2; exit 3; }
 case "$#:${1:-}" in
-  1:incidents|2:incidents|1:postgres|2:postgres|1:formats|2:formats|1:schema|2:schema) mode=$1 ;;
-  *) die "expected incidents|postgres|formats|schema [new-output-directory]" ;;
+  1:remount|2:remount|1:incidents|2:incidents|1:postgres|2:postgres|1:formats|2:formats|1:schema|2:schema) mode=$1 ;;
+  *) die "expected incidents|postgres|formats|schema|remount [new-output-directory]" ;;
 esac
 umask 077
 root=$(cd "$(dirname "$0")/.." && pwd)

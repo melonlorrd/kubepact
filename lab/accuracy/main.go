@@ -14,7 +14,7 @@ import (
 	"github.com/melonlorrd/kubepact/internal/model"
 )
 
-//go:embed incidents.tsv postgres.tsv targets.tsv
+//go:embed incidents.tsv postgres.tsv targets.tsv remount.tsv
 var plan embed.FS
 
 type transition struct {
@@ -225,8 +225,58 @@ func score(out io.Writer, dir string, cases []transition, mode string) error {
 	return nil
 }
 
+func remountPlan() ([][]string, error) {
+	return planned("remount.tsv", "case storage group policy startup")
+}
+
+func remounts(data []byte) ([]transition, error) {
+	table, err := remountPlan()
+	if err != nil {
+		return nil, err
+	}
+	obs, err := rows(data, "case plugin root baseline remounted started outcome recovery")
+	if err != nil || len(obs) != len(table) {
+		return nil, errors.New("incomplete remount observations")
+	}
+	var cases []transition
+	for i, row := range table {
+		o := obs[i]
+		plugin := o[1]
+		if row[0] != o[0] || (plugin != "local" && plugin != "hostPath") || (row[1] != "local-path" && row[1] != plugin) {
+			return nil, fmt.Errorf("%s: wrong case or volume", row[0])
+		}
+		valid := func(mode string) bool {
+			return mode == "700:70:70" || mode == "2700:70:70"
+		}
+		if !valid(o[3]) || !valid(o[7]) || o[2] == "" {
+			return nil, fmt.Errorf("%s: unverified baseline or recovery", row[0])
+		}
+		changed := o[4] == "2770:70:"+row[2] && row[2] != "none"
+		switch o[6] {
+		case "rejected":
+			if !changed || o[5] != "-" {
+				return nil, fmt.Errorf("%s: unverified rejection", row[0])
+			}
+		case "visible":
+			if (!changed && o[4] != o[3]) || !valid(o[5]) {
+				return nil, fmt.Errorf("%s: unverified control", row[0])
+			}
+		default:
+			return nil, fmt.Errorf("%s: unknown observation", row[0])
+		}
+		cases = append(cases, transition{o[0], o[6]})
+	}
+	return cases, nil
+}
+
 func verifyPostgres(dir string, mode string) error {
-	table, err := planned("postgres.tsv", "case version claim migration transition")
+	var table [][]string
+	var err error
+	if mode == "remount" {
+		table, err = remountPlan()
+	} else {
+		table, err = planned("postgres.tsv", "case version claim migration transition")
+	}
 	if err != nil {
 		return err
 	}
@@ -239,11 +289,11 @@ func verifyPostgres(dir string, mode string) error {
 }
 
 func run(args []string) error {
-	if len(args) == 2 && (args[0] == "verify-postgres" || args[0] == "verify-formats" || args[0] == "verify-schema") {
+	if len(args) == 2 && (args[0] == "verify-postgres" || args[0] == "verify-formats" || args[0] == "verify-schema" || args[0] == "verify-remount") {
 		return verifyPostgres(args[1], strings.TrimPrefix(args[0], "verify-"))
 	}
-	if len(args) != 2 || (args[0] != "incidents" && args[0] != "postgres" && args[0] != "formats" && args[0] != "schema") {
-		return errors.New("expected incidents|postgres|formats|schema RESULT_DIRECTORY")
+	if len(args) != 2 || (args[0] != "incidents" && args[0] != "postgres" && args[0] != "formats" && args[0] != "schema" && args[0] != "remount") {
+		return errors.New("expected incidents|postgres|formats|schema|remount RESULT_DIRECTORY")
 	}
 	var cases []transition
 	var err error
@@ -252,7 +302,11 @@ func run(args []string) error {
 		if readErr != nil {
 			return readErr
 		}
-		cases, err = postgres(data)
+		if args[0] == "remount" {
+			cases, err = remounts(data)
+		} else {
+			cases, err = postgres(data)
+		}
 	} else {
 		cases, err = incidents()
 	}

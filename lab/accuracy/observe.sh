@@ -16,21 +16,24 @@ done < postgres.lock
 kc() {
   /usr/local/bin/k3s kubectl --kubeconfig=/etc/rancher/k3s/k3s.yaml --request-timeout=90s -n "$ns" "$@"
 }
-db() { kc exec db -- "$@"; }
+db() { kc exec db -c db -- "$@"; }
 sql() { db psql -XqAt -v ON_ERROR_STOP=1 -v VERBOSITY=verbose -U postgres -d postgres -c "$1"; }
 uid() { kc get pvc "$1" -o 'jsonpath={.metadata.uid}'; }
 
 launch() {
   kc create -f "$ns/$1.yaml" >/dev/null
   kc wait --for=condition=Ready --timeout=75s pod/db >/dev/null
+  check_image "$2"
+  [ "$(db postgres --version)" = "postgres (PostgreSQL) $2" ] || die "$ns: binary version mismatch"
+}
+check_image() {
   image=$(kc get pod db -o 'jsonpath={.status.containerStatuses[0].imageID}')
-  manifest=$(awk -v v="$2" '$1==v {print $2}' postgres.lock)
-  config=$(cat "$2.config")
+  manifest=$(awk -v v="$1" '$1==v {print $2}' postgres.lock)
+  config=$(cat "$1.config")
   case "$image" in
     "$manifest"|*@"$manifest"|"$config") ;;
     *) die "$ns: image identity mismatch" ;;
   esac
-  [ "$(db postgres --version)" = "postgres (PostgreSQL) $2" ] || die "$ns: binary version mismatch"
 }
 
 initialize() {
@@ -72,6 +75,11 @@ reject_query() {
   if sql 'SELECT payload FROM records' >/dev/null 2>query.err; then die "$ns: unexpected read"; fi
   grep -Eq "ERROR: +$1:" query.err || die "$ns: unexpected SQL error"
 }
+
+if [ -f remount.sh ]; then
+  . ./remount.sh
+  exit 0
+fi
 
 printf 'case\tbaseline\tcandidate\tclaim\ttransition\trecovery\tcandidateMode\trollbackMode\n'
 while read -r ns version claim migration; do
