@@ -757,7 +757,7 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 67. Done. Evaluate both directions independently in Rego, update report contracts and guidance, and exercise failures, healthy controls and missing evidence with the built CLI.
 68. Done. Recheck the frozen PostgreSQL transitions with digest-specific evidence in an offline disposable guest. Retain the original study, seal predictions before boot, score the forward assertion separately and record limitations.
 
-69. Planned. Validate trusted migration evidence and bind it to the two image indexes, Pod template schema revisions and continuing PVC folder without retaining untrusted annotation contents or SQL.
+69. Done. Validate trusted migration evidence and bind it to the two image indexes, Pod template schema revisions and continuing PVC folder without retaining untrusted annotation contents or SQL.
 70. Planned. Check both candidate and rollback reader requirements against the declared post-migration schema in Rego. Test independent failures, controls, missing evidence, redaction, report formats and enforcement with the built CLI.
 71. Planned. Repeat the six PostgreSQL transitions with explicit evidence for the two SQL changes. Seal predictions before boot, verify candidate and restored reads and guest deletion, and report limitations separately from the frozen study.
 

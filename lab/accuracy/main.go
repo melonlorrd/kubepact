@@ -99,12 +99,12 @@ func prediction(dir, name string, formats bool) (model.Report, error) {
 	if err != nil || len(r.Errors) != 0 || r.Gate.Strict || r.Gate.ExitCode > 1 ||
 		string(code) != fmt.Sprintln(r.Gate.ExitCode) || (r.Gate.ExitCode == 1) != (r.Coverage.Fail > 0) ||
 		r.Run.PolicyID != "builtin" ||
-		(!strings.HasPrefix(r.Run.EvaluatorID, "kubepact/0.9.0 opa/") && !strings.HasPrefix(r.Run.EvaluatorID, "kubepact/0.10.0 opa/")) ||
+		(!strings.HasPrefix(r.Run.EvaluatorID, "kubepact/0.9.0 opa/") && !strings.HasPrefix(r.Run.EvaluatorID, "kubepact/0.10.0 opa/") && !strings.HasPrefix(r.Run.EvaluatorID, "kubepact/0.11.0 opa/")) ||
 		r.Run.ProfileID != "lab-arm64" || r.Run.BaselineID != "old.yaml" || r.Run.ReleaseID != "new.yaml" {
 		return model.Report{}, errors.New("invalid prediction")
 	}
 	if formats {
-		if r.Run.ProfileRevision != "2" || !strings.HasPrefix(r.Run.EvaluatorID, "kubepact/0.10.0 opa/") ||
+		if r.Run.ProfileRevision != "2" || strings.HasPrefix(r.Run.EvaluatorID, "kubepact/0.9.0 opa/") ||
 			formatReason(r, name, "data.upgrade") == "" || formatReason(r, name, "data.rollback") == "" {
 			return model.Report{}, errors.New("missing format prediction")
 		}

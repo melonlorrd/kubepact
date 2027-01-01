@@ -16,7 +16,7 @@ refused sh lab/accuracy.sh incidents "$tmp"
 sh lab/accuracy.sh incidents "$tmp/public" >/dev/null
 for recorded in "$public"/predictions/*.json; do
   name=$(basename "$recorded" .json)
-  sed 's|kubepact/0.9.0 opa/|kubepact/0.10.0 opa/|' "$recorded" > "$tmp/expected"
+  sed 's|kubepact/0.9.0 opa/|kubepact/0.11.0 opa/|' "$recorded" > "$tmp/expected"
   cmp "$tmp/expected" "$tmp/public/predictions/$name.json"
   cmp "$public/predictions/$name.exit" "$tmp/public/predictions/$name.exit"
 done
@@ -49,6 +49,7 @@ while read -r name version claim migration _; do
     --profile "$tmp/$name.json" --baseline-images "$pg/baseline" --images "$pg/current" \
     --format json --as-of 2027-01-01T00:00:00Z > "$tmp/report" || code=$?
   [ "$code" = "$(cat "$formats/predictions/$name.exit")" ]
-  cmp "$formats/predictions/$name.json" "$tmp/report"
+  sed 's|kubepact/0.10.0 opa/|kubepact/0.11.0 opa/|' "$formats/predictions/$name.json" > "$tmp/expected"
+  cmp "$tmp/expected" "$tmp/report"
 done < "$tmp/cases"
 echo "Incident replay, PostgreSQL predictions, scoring and isolation guards passed"

@@ -168,6 +168,22 @@ else := ["fail", "ROLLBACK_CONFIG_FROZEN"] if f.changed
 else := ["fail", "ROLLBACK_CONFIG_FROZEN"] if f.baselineImmutable == "false"
 else := ["unknown", "ROLLBACK_CONFIG_UNRESOLVED"]
 
+schema_missing := "UPGRADE_SCHEMA_MISSING" if input.assertion == "schema.upgrade"
+else := "ROLLBACK_SCHEMA_MISSING" if input.assertion == "schema.rollback"
+
+schema_ready if {
+	f.admitted
+	f.imagesMatch
+	f.revisionsMatch
+	f.sameFolder
+	f.writable
+	f.complete
+}
+
+schema_reader := ["unknown", "SCHEMA_UNRESOLVED"] if not schema_ready
+else := ["pass", "SCHEMA_FEATURE_PRESENT"] if f.feature in f.provides
+else := ["fail", schema_missing]
+
 format_upgrade := ["unknown", "UPGRADE_FORMAT_UNRESOLVED"] if f.available == false
 else := ["unknown", "UPGRADE_FORMAT_UNRESOLVED"] if f.sameFolder == false
 else := ["unknown", "UPGRADE_FORMAT_UNRESOLVED"] if f.baselineWritable == false
@@ -183,6 +199,8 @@ else := ["fail", "ROLLBACK_FORMAT_INCOMPATIBLE"]
 outcome := claim_rollback if input.assertion == "storage.rollback"
 else := rollback_hook if input.assertion == "helm.rollback"
 else := config_rollback if input.assertion == "config.rollback"
+else := schema_reader if input.assertion == "schema.upgrade"
+else := schema_reader if input.assertion == "schema.rollback"
 else := format_upgrade if input.assertion == "data.upgrade"
 else := format_rollback if input.assertion == "data.rollback"
 else := stateful if input.assertion == "statefulset.update"

@@ -224,6 +224,18 @@ var guidance = map[model.ReasonCode]advice{
 		"Restoring the earlier configuration may require replacing an immutable resource.",
 		"Verify immutable field ownership and the old keys without exporting Secret values.",
 	},
+	model.ReasonUpgradeSchemaMissing: {
+		"The migrated schema lacks a feature required by the candidate reader.",
+		"Provide the feature before switching readers and test the candidate against the migrated database.",
+	},
+	model.ReasonRollbackSchemaMissing: {
+		"The migrated schema lacks a feature required by the previous reader.",
+		"Keep the old feature until the rollback window closes or verify a reverse migration before reverting.",
+	},
+	model.ReasonSchemaUnresolved: {
+		"Reader compatibility with the migrated schema is unverified.",
+		"Check the reviewed revisions, both image snapshots, admission settings, shared writable mount and complete feature inventory.",
+	},
 	model.ReasonUpgradeFormatIncompatible: {
 		"The candidate cannot read the data format written by the baseline.",
 		"Verify a supported conversion on a copy of the data before switching readers.",

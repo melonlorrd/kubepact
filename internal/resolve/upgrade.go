@@ -109,6 +109,8 @@ func (t *transition) add(subject model.Subject, assertion, requirement string, f
 	t.seen[c.Key] = true
 	origin := t.old.Manifests + " -> " + t.next.Manifests
 	switch assertion {
+	case SchemaUpgradeAssertion, SchemaRollbackAssertion:
+		origin += " + kubepact.dev/schema-revision + " + t.profileFile + "#schemaMigrations,admissionUnchanged + baseline and candidate image indexes"
 	case FormatUpgradeAssertion, FormatRollbackAssertion:
 		origin += " + " + t.profileFile + "#dataFormats,admissionUnchanged + baseline and candidate image indexes"
 	case ClaimRollbackAssertion:

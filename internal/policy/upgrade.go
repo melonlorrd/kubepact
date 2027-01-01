@@ -29,6 +29,16 @@ var upgradeRules = map[string][]outcome{
 		{model.VerdictFail, model.ReasonRollbackConfigFrozen},
 		{model.VerdictUnknown, model.ReasonRollbackConfigUnresolved},
 	},
+	resolve.SchemaUpgradeAssertion: {
+		{model.VerdictPass, model.ReasonSchemaFeaturePresent},
+		{model.VerdictFail, model.ReasonUpgradeSchemaMissing},
+		{model.VerdictUnknown, model.ReasonSchemaUnresolved},
+	},
+	resolve.SchemaRollbackAssertion: {
+		{model.VerdictPass, model.ReasonSchemaFeaturePresent},
+		{model.VerdictFail, model.ReasonRollbackSchemaMissing},
+		{model.VerdictUnknown, model.ReasonSchemaUnresolved},
+	},
 	resolve.FormatUpgradeAssertion: {
 		{model.VerdictPass, model.ReasonUpgradeFormatReadable},
 		{model.VerdictFail, model.ReasonUpgradeFormatIncompatible},
@@ -110,7 +120,15 @@ var hookEvidence = map[string]string{
 	"resourceWeight": model.TypeInteger, "nameOrder": model.TypeInteger, "hasKey": model.TypeBoolean,
 }
 
+var schemaEvidence = map[string]string{
+	"baselineIndex": model.TypeString, "candidateIndex": model.TypeString, "baselineRevision": model.TypeString, "candidateRevision": model.TypeString,
+	"claim": model.TypeString, "feature": model.TypeString, "provides": model.TypeStringList,
+	"revisionsMatch": model.TypeBoolean, "admitted": model.TypeBoolean, "imagesMatch": model.TypeBoolean, "sameFolder": model.TypeBoolean, "writable": model.TypeBoolean, "complete": model.TypeBoolean,
+}
+
 var upgradeFields = map[string]map[string]string{
+	resolve.SchemaUpgradeAssertion:  schemaEvidence,
+	resolve.SchemaRollbackAssertion: schemaEvidence,
 	resolve.ClaimRollbackAssertion:  {"admitted": model.TypeBoolean, "keep": model.TypeBoolean, "baseline": model.TypeBoolean, "candidate": model.TypeBoolean},
 	resolve.ConfigRollbackAssertion: {"baselineImmutable": model.TypeString, "candidateImmutable": model.TypeString, "changed": model.TypeBoolean, "keysOnly": model.TypeBoolean},
 	resolve.FormatUpgradeAssertion: {

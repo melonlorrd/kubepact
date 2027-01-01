@@ -323,6 +323,10 @@ var reasonOutcome = map[ReasonCode]Outcome{
 	ReasonUpgradeFormatReadable:      OutcomePass,
 	ReasonUpgradeFormatIncompatible:  OutcomeFail,
 	ReasonUpgradeFormatUnresolved:    OutcomeUnknown,
+	ReasonSchemaFeaturePresent:       OutcomePass,
+	ReasonUpgradeSchemaMissing:       OutcomeFail,
+	ReasonRollbackSchemaMissing:      OutcomeFail,
+	ReasonSchemaUnresolved:           OutcomeUnknown,
 }
 
 func (r Result) validate(ids map[string]bool) error {
