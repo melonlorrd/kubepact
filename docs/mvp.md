@@ -767,8 +767,8 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 73. Done. Use the comparison to bound an offline volume permission check. Require evidence for concrete decisions and leave uncertain outcomes unknown. Exercise the built CLI with failures, controls and missing evidence.
 74. Done. Repeat the permission cases in a fresh guest with the new predictions sealed before boot. Score the specific check separately from the gate and document the remaining limits.
 
-75. Planned. Prepare the [0.0.1 preview](#binary-preview) with an MIT license, a GitHub Actions check and downloadable binaries.
-76. Planned. Provide an interactive offline demonstration of upgrade decisions and verify it in a disposable guest.
+75. Done. Prepare the [0.0.1 preview](#binary-preview) with an MIT license, a GitHub Actions check and downloadable binaries.
+76. Done. Provide an [interactive offline demonstration](demo.html) of upgrade decisions and verify it in a disposable guest.
 77. Done. Freeze the evaluator and select previously unused public chart pairs. Compare update predictions with an independent Kubernetes API observation in the isolated lab.
 78. Planned. Verify the release assets, installation instructions and checksums for the preview.
 
@@ -778,7 +778,7 @@ Publish version `0.0.1` as an advisory preview. This distribution milestone leav
 
 - Build standalone `kubepact` and optional `kubepact-images` binaries for Linux AMD64, Linux ARM64 and macOS ARM64. Verify the version with `--version`. Distribute SHA-256 checksums.
 - Run tests on GitHub Actions before publication. Tagged releases must match the source version. Keep pull request review advisory.
-- The demo uses fixed synthetic or public evidence. It requires no cluster credentials or remote terminal access.
+- The demo uses fixed synthetic or public evidence. It requires no cluster credentials or remote terminal access. The Linux job compares all eight plans with the built CLI in both modes using `python3 lab/demo.py PATH_TO_BINARY`, then exercises the controls in Chrome with `python3 lab/demo_browser_test.py`.
 
 ### Upgrade lab acceptance
 

@@ -39,7 +39,7 @@ The [upgrade accuracy study](accuracy.md) fixes the public selection rule, incid
 
 ## Release criteria
 
-These criteria apply to a public release. The [MVP exit criteria](../mvp.md#exit-criteria) come first.
+These criteria apply to a public production release. The [MVP exit criteria](../mvp.md#exit-criteria) come first. The [0.0.1 advisory preview](../mvp.md#binary-preview) leaves both gates open.
 
 - Require a healthy, broken and missing-evidence case for every supported check.
 - Require zero incorrect passes and zero incorrect failures on the labeled supported suite, no unexplained unknowns on complete controls and no skipped required cases.

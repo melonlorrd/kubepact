@@ -18,6 +18,7 @@ for target in linux-amd64 linux-arm64 darwin-arm64; do
 done
 
 cp LICENSE "$out"
+cp docs/demo.html "$out/kubepact-demo.html"
 {
   printf 'Go %s\n\n' "$(go env GOVERSION)"
   cat "$(go env GOROOT)/LICENSE"
