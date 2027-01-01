@@ -3,8 +3,8 @@ set -eu
 prog=accuracy
 die() { echo "$prog: $*" >&2; exit 3; }
 case "$#:${1:-}" in
-  1:incidents|2:incidents|1:postgres|2:postgres|1:formats|2:formats) mode=$1 ;;
-  *) die "expected incidents|postgres|formats [new-output-directory]" ;;
+  1:incidents|2:incidents|1:postgres|2:postgres|1:formats|2:formats|1:schema|2:schema) mode=$1 ;;
+  *) die "expected incidents|postgres|formats|schema [new-output-directory]" ;;
 esac
 umask 077
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -41,7 +41,7 @@ predict() {
 hashes() {
   (cd "$root" && for f in lab/accuracy.sh lab/accuracy/* lab/common.sh lab/vm.sh lab/isolate.sh lab/vf.nix \
     testdata/storage/profiles/arm64.json; do echo "$(sha "$f")  $f"; done)
-  if [ "$mode" = formats ]; then
+  if [ "$mode" = formats ] || [ "$mode" = schema ]; then
     (cd "$root" && for f in testdata/upgrade/postgres/*.json testdata/upgrade/postgres/*/*.json; do
       echo "$(sha "$f")  $f"
     done)

@@ -85,7 +85,7 @@ func postgres(data []byte) ([]transition, error) {
 	return cases, nil
 }
 
-func prediction(dir, name string, formats bool) (model.Report, error) {
+func prediction(dir, name string, mode string) (model.Report, error) {
 	path := filepath.Join(dir, "predictions", name)
 	code, err := os.ReadFile(path + ".exit")
 	if err != nil {
@@ -96,28 +96,38 @@ func prediction(dir, name string, formats bool) (model.Report, error) {
 		return model.Report{}, err
 	}
 	r, err := model.Decode(data)
+	version, _, _ := strings.Cut(r.Run.EvaluatorID, " opa/")
 	if err != nil || len(r.Errors) != 0 || r.Gate.Strict || r.Gate.ExitCode > 1 ||
 		string(code) != fmt.Sprintln(r.Gate.ExitCode) || (r.Gate.ExitCode == 1) != (r.Coverage.Fail > 0) ||
 		r.Run.PolicyID != "builtin" ||
-		(!strings.HasPrefix(r.Run.EvaluatorID, "kubepact/0.9.0 opa/") && !strings.HasPrefix(r.Run.EvaluatorID, "kubepact/0.10.0 opa/") && !strings.HasPrefix(r.Run.EvaluatorID, "kubepact/0.11.0 opa/")) ||
+		(version != "kubepact/0.9.0" && version != "kubepact/0.10.0" && version != "kubepact/0.11.0") ||
 		r.Run.ProfileID != "lab-arm64" || r.Run.BaselineID != "old.yaml" || r.Run.ReleaseID != "new.yaml" {
 		return model.Report{}, errors.New("invalid prediction")
 	}
-	if formats {
-		if r.Run.ProfileRevision != "2" || strings.HasPrefix(r.Run.EvaluatorID, "kubepact/0.9.0 opa/") ||
-			formatReason(r, name, "data.upgrade") == "" || formatReason(r, name, "data.rollback") == "" {
+	revision := "1"
+	if mode == "formats" || mode == "schema" {
+		revision = "2"
+		if version == "kubepact/0.9.0" || readerReason(r, name, "data.upgrade", "/data") == "" || readerReason(r, name, "data.rollback", "/data") == "" {
 			return model.Report{}, errors.New("missing format prediction")
 		}
-	} else if r.Run.ProfileRevision != "1" {
+	}
+	if mode == "schema" {
+		revision = "3"
+		if version != "kubepact/0.11.0" || (name == "rename" || name == "additive") &&
+			(readerReason(r, name, "schema.upgrade", "/data#records.body") == "" || readerReason(r, name, "schema.rollback", "/data#records.payload") == "") {
+			return model.Report{}, errors.New("missing schema prediction")
+		}
+	}
+	if r.Run.ProfileRevision != revision {
 		return model.Report{}, errors.New("unexpected profile revision")
 	}
 	return r, nil
 }
 
-func formatReason(r model.Report, name, assertion string) string {
+func readerReason(r model.Report, name, assertion, req string) string {
 	for _, result := range r.Results {
 		k := result.Key
-		if k.Assertion == assertion && k.Subject.String() == name+"/Pod/db/app/db" && k.Requirement == "/data" && k.Pool == "_" && result.Disposition == model.DispositionEvaluated {
+		if k.Assertion == assertion && k.Subject.String() == name+"/Pod/db/app/db" && k.Requirement == req && k.Pool == "_" && result.Disposition == model.DispositionEvaluated {
 			return result.ReasonCode.String()
 		}
 	}
@@ -159,7 +169,7 @@ func reasons(r model.Report, verdict model.Verdict) string {
 	return strings.Join(list, ",")
 }
 
-func score(out io.Writer, dir string, cases []transition, formats bool) error {
+func score(out io.Writer, dir string, cases []transition, mode string) error {
 	table, err := planned("targets.tsv", "case assertion subject requirement reason")
 	if err != nil {
 		return err
@@ -169,9 +179,13 @@ func score(out io.Writer, dir string, cases []transition, formats bool) error {
 		targets[row[0]] = target{row[1], row[2], row[3], row[4]}
 	}
 	header := "case\tobserved\texit\tgate\ttarget\tfailures\twarnings"
-	if formats {
+	if mode == "formats" || mode == "schema" {
 		targets["major"] = target{"data.upgrade", "major/Pod/db/app/db", "/data", "UPGRADE_FORMAT_INCOMPATIBLE"}
 		header += "\tdata.upgrade\tdata.rollback"
+	}
+	if mode == "schema" {
+		targets["rename"] = target{"schema.rollback", "rename/Pod/db/app/db", "/data#records.payload", "ROLLBACK_SCHEMA_MISSING"}
+		header += "\tschema.upgrade\tschema.rollback"
 	}
 	fmt.Fprintln(out, header)
 	seen := map[string]bool{}
@@ -181,7 +195,7 @@ func score(out io.Writer, dir string, cases []transition, formats bool) error {
 			return fmt.Errorf("duplicate case %s", c.name)
 		}
 		seen[c.name] = true
-		r, err := prediction(dir, c.name, formats)
+		r, err := prediction(dir, c.name, mode)
 		if err != nil {
 			toolErrors++
 			fmt.Fprintf(out, "%s\t%s\t-\terror%s\n", c.name, c.outcome, strings.Repeat("\t-", strings.Count(header, "\t")-3))
@@ -193,8 +207,15 @@ func score(out io.Writer, dir string, cases []transition, formats bool) error {
 		}
 		fmt.Fprintf(out, "%s\t%s\t%d\t%s\t%s\t%s\t%s", c.name, c.outcome, r.Gate.ExitCode,
 			label[r.Gate.ExitCode], attribute(r, targets[c.name]), reasons(r, model.VerdictFail), reasons(r, model.VerdictUnknown))
-		if formats {
-			fmt.Fprintf(out, "\t%s\t%s", formatReason(r, c.name, "data.upgrade"), formatReason(r, c.name, "data.rollback"))
+		if mode == "formats" || mode == "schema" {
+			fmt.Fprintf(out, "\t%s\t%s", readerReason(r, c.name, "data.upgrade", "/data"), readerReason(r, c.name, "data.rollback", "/data"))
+		}
+		if mode == "schema" {
+			if c.name == "rename" || c.name == "additive" {
+				fmt.Fprintf(out, "\t%s\t%s", readerReason(r, c.name, "schema.upgrade", "/data#records.body"), readerReason(r, c.name, "schema.rollback", "/data#records.payload"))
+			} else {
+				fmt.Fprint(out, "\t-\t-")
+			}
 		}
 		fmt.Fprintln(out)
 	}
@@ -204,13 +225,13 @@ func score(out io.Writer, dir string, cases []transition, formats bool) error {
 	return nil
 }
 
-func verifyPostgres(dir string, formats bool) error {
+func verifyPostgres(dir string, mode string) error {
 	table, err := planned("postgres.tsv", "case version claim migration transition")
 	if err != nil {
 		return err
 	}
 	for _, row := range table {
-		if _, err := prediction(dir, row[0], formats); err != nil {
+		if _, err := prediction(dir, row[0], mode); err != nil {
 			return fmt.Errorf("%s: %w", row[0], err)
 		}
 	}
@@ -218,11 +239,11 @@ func verifyPostgres(dir string, formats bool) error {
 }
 
 func run(args []string) error {
-	if len(args) == 2 && (args[0] == "verify-postgres" || args[0] == "verify-formats") {
-		return verifyPostgres(args[1], args[0] == "verify-formats")
+	if len(args) == 2 && (args[0] == "verify-postgres" || args[0] == "verify-formats" || args[0] == "verify-schema") {
+		return verifyPostgres(args[1], strings.TrimPrefix(args[0], "verify-"))
 	}
-	if len(args) != 2 || (args[0] != "incidents" && args[0] != "postgres" && args[0] != "formats") {
-		return errors.New("expected incidents|postgres|formats RESULT_DIRECTORY")
+	if len(args) != 2 || (args[0] != "incidents" && args[0] != "postgres" && args[0] != "formats" && args[0] != "schema") {
+		return errors.New("expected incidents|postgres|formats|schema RESULT_DIRECTORY")
 	}
 	var cases []transition
 	var err error
@@ -238,7 +259,7 @@ func run(args []string) error {
 	if err != nil {
 		return err
 	}
-	return score(os.Stdout, args[1], cases, args[0] == "formats")
+	return score(os.Stdout, args[1], cases, args[0])
 }
 
 func main() {

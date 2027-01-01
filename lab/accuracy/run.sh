@@ -1,11 +1,11 @@
 # Sourced by accuracy.sh in a private bundle directory.
 pod() {
-  jq -ne --arg version "$1" --arg claim "$2" --arg migration "$3" -f "$suite/postgres.jq"
+  jq -ne --arg version "$1" --arg claim "$2" --arg migration "$3" --arg schema "$annotate" -f "$suite/postgres.jq"
 }
 
 cp "$suite/observe.sh" "$suite/postgres.lock" "$suite/claim.yaml" .
 tail -n +2 "$suite/postgres.tsv" | cut -f1-4 > cases
-if [ "$mode" = formats ]; then
+if [ "$mode" = formats ] || [ "$mode" = schema ]; then
   evidence=$root/testdata/upgrade/postgres
   mkdir "$tmp/profiles"
   while read -r version digest; do
@@ -22,11 +22,18 @@ if [ "$mode" = formats ]; then
 fi
 while read -r name version claim migration; do
   mkdir "$name"
+  annotate=no
+  if [ "$mode" = schema ] && [ "$migration" != none ]; then annotate=yes; fi
   pod 17.6 records none > "$name/old.yaml"
   pod "$version" "$claim" "$migration" > "$name/new.yaml"
-  if [ "$mode" = formats ]; then
+  if [ "$mode" = formats ] || [ "$mode" = schema ]; then
     profile=$tmp/profiles/$name.json
-    jq --arg name "$name" '.dataFormats[0].subject=($name+"/Pod/db/app/db")' "$evidence/profile.json" > "$profile"
+    if [ "$mode" = schema ]; then
+      jq --arg name "$name" --slurpfile site "$evidence/schema/profile.json" '
+        .dataFormats[0].subject=($name+"/Pod/db/app/db") | . + $site[0]' "$evidence/profile.json" > "$profile"
+    else
+      jq --arg name "$name" '.dataFormats[0].subject=($name+"/Pod/db/app/db")' "$evidence/profile.json" > "$profile"
+    fi
     predict "$name" "$name" --baseline-images "$evidence/baseline" --images "$evidence/current"
   else
     predict "$name" "$name"
