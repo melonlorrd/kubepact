@@ -1,0 +1,10 @@
+case	plugin	root	baseline	remounted	started	outcome	recovery
+dynamic-direct	local	2777:0:70	2700:70:70	2770:70:70	-	rejected	700:70:70
+dynamic-entrypoint	local	2777:0:70	2700:70:70	2770:70:70	700:70:70	visible	700:70:70
+local-direct	local	2770:70:70	2700:70:70	2770:70:70	-	rejected	700:70:70
+local-entrypoint	local	2770:70:70	2700:70:70	2770:70:70	700:70:70	visible	700:70:70
+local-no-group	local	2770:70:70	2700:70:70	2700:70:70	2700:70:70	visible	700:70:70
+local-matching	local	2770:70:70	2700:70:70	2700:70:70	2700:70:70	visible	700:70:70
+local-changed	local	2770:70:70	2700:70:70	2770:70:71	-	rejected	700:70:70
+host-direct	hostPath	770:70:70	700:70:70	700:70:70	700:70:70	visible	700:70:70
+host-entrypoint	hostPath	770:70:70	700:70:70	700:70:70	700:70:70	visible	700:70:70

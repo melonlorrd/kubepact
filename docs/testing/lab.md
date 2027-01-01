@@ -318,3 +318,13 @@ The lab models old and new clients with explicit queries in one database Pod. It
 4. Delete the candidate and start 17.6 through its normal image entrypoint. Require the original PVC UID, server version and row. Record the recovery mode. A missing measurement or unrelated failure stops scoring.
 
 Modes in `observations.tsv` use octal permissions followed by decimal UID and GID. A dash means the server failed before a post-start measurement was possible. The static `hostPath` PV is a single-node test control confined to this disposable guest.
+
+### Remount predictions with declarations
+
+`sh lab/accuracy.sh permissions [new-output-directory]` repeats the nine cases with evaluator 0.12.0. It verifies the ARM64 indexes against the image lock. Only the host receives the [profile](../../testdata/upgrade/postgres/permissions/profile.json) and the resulting predictions. The [profile generator](../../lab/accuracy/permissions.jq) uses the planned storage setup, with no access to observations.
+
+- Both local volume configurations use kubelet-managed permission changes. The static local root starts with owner and group 70 and mode `0770`. The declaration uses group 70 and mode `2770` after the baseline group mount. The static `hostPath` control declares unchanged permissions.
+- Every candidate uses the same PostgreSQL index. The reviewed entrypoint restores a compatible mode. The renderer selects the command and group settings independently of the profile.
+- Before boot the scorer requires a `storage.permissions` result for the exact case namespace, Pod, application container and directory. After deletion it compares the default gate and that specific prediction separately. The pre-start measurement distinguishes a successful repair from a preserved mode. An unresolved prediction gets no credit for either outcome.
+
+`sh lab/accuracy_test.sh` rebuilds the checker, replays the predictions and rejects reports for the wrong case or evidence mode.

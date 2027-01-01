@@ -1,0 +1,608 @@
+{
+  "apiVersion": "kubepact.dev/v1alpha1",
+  "run": {
+    "evaluatorID": "kubepact/0.12.0 opa/1.23.3",
+    "releaseID": "new.yaml",
+    "baselineID": "old.yaml",
+    "profileID": "lab-arm64",
+    "profileRevision": "4",
+    "asOf": "2027-01-01T00:00:00Z",
+    "policyID": "builtin",
+    "assumptions": [
+      "admissionUnchanged:image",
+      "admissionUnchanged:securityContext",
+      "admissionUnchanged:volumes",
+      "tagsResolveToSuppliedDigests",
+      "independentBaselineImageEvidence",
+      "renderedHelmUpgrade"
+    ]
+  },
+  "facts": [
+    {
+      "id": "baseline/host-direct/Pod/db/app/db#image.platforms",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "linux/386",
+        "linux/amd64",
+        "linux/arm/v6",
+        "linux/arm/v7",
+        "linux/arm64",
+        "linux/ppc64le",
+        "linux/riscv64",
+        "linux/s390x"
+      ],
+      "origin": "sha256:ef257d85f76e48da1c64832459b59fcaba1a4dac97bf5d7450c77753542eee94"
+    },
+    {
+      "id": "baseline/host-direct/Pod/db/app/db#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml#host-direct/Pod/db"
+    },
+    {
+      "id": "baseline/host-direct/Pod/db/app/db#securityContext.runAsUser",
+      "type": "integer",
+      "state": "known",
+      "value": 70,
+      "origin": "old.yaml#host-direct/Pod/db"
+    },
+    {
+      "id": "baseline/host-direct/Pod/db/app/db#storage[/data].claim",
+      "type": "string",
+      "state": "known",
+      "value": "records",
+      "origin": "old.yaml#host-direct/Pod/db"
+    },
+    {
+      "id": "baseline/host-direct/Pod/db/app/db#storage[/data].folder",
+      "type": "string",
+      "state": "known",
+      "value": "/",
+      "origin": "old.yaml#host-direct/Pod/db"
+    },
+    {
+      "id": "candidate/host-direct/Pod/db/app/db#image.platforms",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "linux/386",
+        "linux/amd64",
+        "linux/arm/v6",
+        "linux/arm/v7",
+        "linux/arm64",
+        "linux/ppc64le",
+        "linux/riscv64",
+        "linux/s390x"
+      ],
+      "origin": "sha256:bb377b7239d2774ac8cc76f481596ce96c5a6b5e9d141f6d0a0ee371a6e7c0f2"
+    },
+    {
+      "id": "candidate/host-direct/Pod/db/app/db#present",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "new.yaml"
+    },
+    {
+      "id": "candidate/host-direct/Pod/db/app/db#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "new.yaml#host-direct/Pod/db"
+    },
+    {
+      "id": "candidate/host-direct/Pod/db/app/db#securityContext.runAsUser",
+      "type": "integer",
+      "state": "known",
+      "value": 70,
+      "origin": "new.yaml#host-direct/Pod/db"
+    },
+    {
+      "id": "candidate/host-direct/Pod/db/init/inspect#image.platforms",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "linux/386",
+        "linux/amd64",
+        "linux/arm/v6",
+        "linux/arm/v7",
+        "linux/arm64",
+        "linux/ppc64le",
+        "linux/riscv64",
+        "linux/s390x"
+      ],
+      "origin": "sha256:bb377b7239d2774ac8cc76f481596ce96c5a6b5e9d141f6d0a0ee371a6e7c0f2"
+    },
+    {
+      "id": "candidate/host-direct/Pod/db/init/inspect#securityContext.runAsNonRoot",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "new.yaml#host-direct/Pod/db"
+    },
+    {
+      "id": "candidate/host-direct/Pod/db/init/inspect#securityContext.runAsUser",
+      "type": "integer",
+      "state": "known",
+      "value": 70,
+      "origin": "new.yaml#host-direct/Pod/db"
+    },
+    {
+      "id": "candidate/host-direct/records#found[/data]",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "host-direct/Pod/db/app/db /data /"
+      ],
+      "origin": "new.yaml"
+    },
+    {
+      "id": "candidate/host-direct/records#mounts",
+      "type": "string list",
+      "state": "known",
+      "value": [
+        "host-direct/Pod/db/app/db /data /"
+      ],
+      "origin": "new.yaml"
+    },
+    {
+      "id": "pool/general#platform",
+      "type": "string",
+      "state": "known",
+      "value": "linux/arm64",
+      "origin": "host-direct.json#pools[0].platform"
+    },
+    {
+      "id": "transition/host-direct/Pod/db/app/db#image.rollback[docker.io/library/postgres:17.6-alpine].current",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:ef257d85f76e48da1c64832459b59fcaba1a4dac97bf5d7450c77753542eee94",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/host-direct/Pod/db/app/db#image.rollback[docker.io/library/postgres:17.6-alpine].historical",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:ef257d85f76e48da1c64832459b59fcaba1a4dac97bf5d7450c77753542eee94",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/host-direct/Pod/db/app/db#image.rollback[docker.io/library/postgres:17.6-alpine].platform",
+      "type": "string",
+      "state": "known",
+      "value": "linux/arm64",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/host-direct/Pod/db/app/db#image.rollback[docker.io/library/postgres:17.6-alpine].platformConfig",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/host-direct/Pod/db/app/db#storage.data-path[image metadata].available",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/host-direct/Pod/db/app/db#storage.data-path[image metadata].changed",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/host-direct/Pod/db/app/db#storage.data-path[image metadata].claim",
+      "type": "string",
+      "state": "known",
+      "value": "none",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/host-direct/Pod/db/app/db#storage.data-path[image metadata].covered",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/host-direct/Pod/db/app/db#storage.data-path[image metadata].directory",
+      "type": "string",
+      "state": "known",
+      "value": "unresolved",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/host-direct/Pod/db/app/db#storage.data-path[image metadata].nestedVolume",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/host-direct/Pod/db/app/db#storage.data-path[image metadata].newIndex",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:bb377b7239d2774ac8cc76f481596ce96c5a6b5e9d141f6d0a0ee371a6e7c0f2",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/host-direct/Pod/db/app/db#storage.data-path[image metadata].oldIndex",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:ef257d85f76e48da1c64832459b59fcaba1a4dac97bf5d7450c77753542eee94",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/host-direct/Pod/db/app/db#storage.data-path[image metadata].previous",
+      "type": "string",
+      "state": "known",
+      "value": "absent",
+      "origin": "old.yaml -> new.yaml"
+    },
+    {
+      "id": "transition/host-direct/Pod/db/app/db#storage.permissions[/data/pg].admitted",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + host-direct.json#postgresPermissions,admissionUnchanged,pools + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/host-direct/Pod/db/app/db#storage.permissions[/data/pg].baselineIndex",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:ef257d85f76e48da1c64832459b59fcaba1a4dac97bf5d7450c77753542eee94",
+      "origin": "old.yaml -> new.yaml + host-direct.json#postgresPermissions,admissionUnchanged,pools + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/host-direct/Pod/db/app/db#storage.permissions[/data/pg].candidateIndex",
+      "type": "string",
+      "state": "known",
+      "value": "sha256:bb377b7239d2774ac8cc76f481596ce96c5a6b5e9d141f6d0a0ee371a6e7c0f2",
+      "origin": "old.yaml -> new.yaml + host-direct.json#postgresPermissions,admissionUnchanged,pools + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/host-direct/Pod/db/app/db#storage.permissions[/data/pg].claim",
+      "type": "string",
+      "state": "known",
+      "value": "records",
+      "origin": "old.yaml -> new.yaml + host-direct.json#postgresPermissions,admissionUnchanged,pools + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/host-direct/Pod/db/app/db#storage.permissions[/data/pg].directoryMatches",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + host-direct.json#postgresPermissions,admissionUnchanged,pools + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/host-direct/Pod/db/app/db#storage.permissions[/data/pg].entrypointRestores",
+      "type": "string",
+      "state": "known",
+      "value": "true",
+      "origin": "old.yaml -> new.yaml + host-direct.json#postgresPermissions,admissionUnchanged,pools + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/host-direct/Pod/db/app/db#storage.permissions[/data/pg].exclusive",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + host-direct.json#postgresPermissions,admissionUnchanged,pools + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/host-direct/Pod/db/app/db#storage.permissions[/data/pg].fsGroup",
+      "type": "string",
+      "state": "known",
+      "value": "70",
+      "origin": "old.yaml -> new.yaml + host-direct.json#postgresPermissions,admissionUnchanged,pools + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/host-direct/Pod/db/app/db#storage.permissions[/data/pg].handling",
+      "type": "string",
+      "state": "known",
+      "value": "unchanged",
+      "origin": "old.yaml -> new.yaml + host-direct.json#postgresPermissions,admissionUnchanged,pools + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/host-direct/Pod/db/app/db#storage.permissions[/data/pg].imagesMatch",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + host-direct.json#postgresPermissions,admissionUnchanged,pools + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/host-direct/Pod/db/app/db#storage.permissions[/data/pg].mount",
+      "type": "string",
+      "state": "known",
+      "value": "/data",
+      "origin": "old.yaml -> new.yaml + host-direct.json#postgresPermissions,admissionUnchanged,pools + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/host-direct/Pod/db/app/db#storage.permissions[/data/pg].policy",
+      "type": "string",
+      "state": "known",
+      "value": "Always",
+      "origin": "old.yaml -> new.yaml + host-direct.json#postgresPermissions,admissionUnchanged,pools + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/host-direct/Pod/db/app/db#storage.permissions[/data/pg].rootGroup",
+      "type": "string",
+      "state": "known",
+      "value": "missing",
+      "origin": "old.yaml -> new.yaml + host-direct.json#postgresPermissions,admissionUnchanged,pools + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/host-direct/Pod/db/app/db#storage.permissions[/data/pg].rootGroupBits",
+      "type": "integer",
+      "state": "known",
+      "value": 0,
+      "origin": "old.yaml -> new.yaml + host-direct.json#postgresPermissions,admissionUnchanged,pools + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/host-direct/Pod/db/app/db#storage.permissions[/data/pg].rootMode",
+      "type": "string",
+      "state": "known",
+      "value": "missing",
+      "origin": "old.yaml -> new.yaml + host-direct.json#postgresPermissions,admissionUnchanged,pools + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/host-direct/Pod/db/app/db#storage.permissions[/data/pg].rootOwnerBits",
+      "type": "integer",
+      "state": "known",
+      "value": 0,
+      "origin": "old.yaml -> new.yaml + host-direct.json#postgresPermissions,admissionUnchanged,pools + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/host-direct/Pod/db/app/db#storage.permissions[/data/pg].rootSetgid",
+      "type": "boolean",
+      "state": "known",
+      "value": false,
+      "origin": "old.yaml -> new.yaml + host-direct.json#postgresPermissions,admissionUnchanged,pools + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/host-direct/Pod/db/app/db#storage.permissions[/data/pg].sameFolder",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + host-direct.json#postgresPermissions,admissionUnchanged,pools + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/host-direct/Pod/db/app/db#storage.permissions[/data/pg].sameUser",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + host-direct.json#postgresPermissions,admissionUnchanged,pools + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/host-direct/Pod/db/app/db#storage.permissions[/data/pg].startup",
+      "type": "string",
+      "state": "known",
+      "value": "direct",
+      "origin": "old.yaml -> new.yaml + host-direct.json#postgresPermissions,admissionUnchanged,pools + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/host-direct/Pod/db/app/db#storage.permissions[/data/pg].supported",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + host-direct.json#postgresPermissions,admissionUnchanged,pools + baseline and candidate image indexes"
+    },
+    {
+      "id": "transition/host-direct/Pod/db/app/db#storage.permissions[/data/pg].writable",
+      "type": "boolean",
+      "state": "known",
+      "value": true,
+      "origin": "old.yaml -> new.yaml + host-direct.json#postgresPermissions,admissionUnchanged,pools + baseline and candidate image indexes"
+    }
+  ],
+  "results": [
+    {
+      "key": {
+        "subject": "host-direct/Pod/db/app/db",
+        "pool": "_",
+        "assertion": "image.rollback",
+        "requirement": "docker.io/library/postgres:17.6-alpine"
+      },
+      "disposition": "evaluated",
+      "verdict": "unknown",
+      "reasonCode": "ROLLBACK_UNRESOLVED",
+      "evidenceRefs": [
+        "transition/host-direct/Pod/db/app/db#image.rollback[docker.io/library/postgres:17.6-alpine].current",
+        "transition/host-direct/Pod/db/app/db#image.rollback[docker.io/library/postgres:17.6-alpine].historical",
+        "transition/host-direct/Pod/db/app/db#image.rollback[docker.io/library/postgres:17.6-alpine].platform",
+        "transition/host-direct/Pod/db/app/db#image.rollback[docker.io/library/postgres:17.6-alpine].platformConfig"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "host-direct/Pod/db/app/db",
+        "pool": "_",
+        "assertion": "storage.continuity",
+        "requirement": "/data"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "STORAGE_KEPT",
+      "evidenceRefs": [
+        "baseline/host-direct/Pod/db/app/db#storage[/data].claim",
+        "baseline/host-direct/Pod/db/app/db#storage[/data].folder",
+        "candidate/host-direct/Pod/db/app/db#present",
+        "candidate/host-direct/records#found[/data]",
+        "candidate/host-direct/records#mounts"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "host-direct/Pod/db/app/db",
+        "pool": "_",
+        "assertion": "storage.data-path",
+        "requirement": "image metadata"
+      },
+      "disposition": "evaluated",
+      "verdict": "unknown",
+      "reasonCode": "DATA_PATH_UNRESOLVED",
+      "evidenceRefs": [
+        "transition/host-direct/Pod/db/app/db#storage.data-path[image metadata].available",
+        "transition/host-direct/Pod/db/app/db#storage.data-path[image metadata].changed",
+        "transition/host-direct/Pod/db/app/db#storage.data-path[image metadata].claim",
+        "transition/host-direct/Pod/db/app/db#storage.data-path[image metadata].covered",
+        "transition/host-direct/Pod/db/app/db#storage.data-path[image metadata].directory",
+        "transition/host-direct/Pod/db/app/db#storage.data-path[image metadata].nestedVolume",
+        "transition/host-direct/Pod/db/app/db#storage.data-path[image metadata].newIndex",
+        "transition/host-direct/Pod/db/app/db#storage.data-path[image metadata].oldIndex",
+        "transition/host-direct/Pod/db/app/db#storage.data-path[image metadata].previous"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "host-direct/Pod/db/app/db",
+        "pool": "_",
+        "assertion": "storage.permissions",
+        "requirement": "/data/pg"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "VOLUME_MODE_PRESERVED",
+      "evidenceRefs": [
+        "transition/host-direct/Pod/db/app/db#storage.permissions[/data/pg].admitted",
+        "transition/host-direct/Pod/db/app/db#storage.permissions[/data/pg].baselineIndex",
+        "transition/host-direct/Pod/db/app/db#storage.permissions[/data/pg].candidateIndex",
+        "transition/host-direct/Pod/db/app/db#storage.permissions[/data/pg].claim",
+        "transition/host-direct/Pod/db/app/db#storage.permissions[/data/pg].directoryMatches",
+        "transition/host-direct/Pod/db/app/db#storage.permissions[/data/pg].entrypointRestores",
+        "transition/host-direct/Pod/db/app/db#storage.permissions[/data/pg].exclusive",
+        "transition/host-direct/Pod/db/app/db#storage.permissions[/data/pg].fsGroup",
+        "transition/host-direct/Pod/db/app/db#storage.permissions[/data/pg].handling",
+        "transition/host-direct/Pod/db/app/db#storage.permissions[/data/pg].imagesMatch",
+        "transition/host-direct/Pod/db/app/db#storage.permissions[/data/pg].mount",
+        "transition/host-direct/Pod/db/app/db#storage.permissions[/data/pg].policy",
+        "transition/host-direct/Pod/db/app/db#storage.permissions[/data/pg].rootGroup",
+        "transition/host-direct/Pod/db/app/db#storage.permissions[/data/pg].rootGroupBits",
+        "transition/host-direct/Pod/db/app/db#storage.permissions[/data/pg].rootMode",
+        "transition/host-direct/Pod/db/app/db#storage.permissions[/data/pg].rootOwnerBits",
+        "transition/host-direct/Pod/db/app/db#storage.permissions[/data/pg].rootSetgid",
+        "transition/host-direct/Pod/db/app/db#storage.permissions[/data/pg].sameFolder",
+        "transition/host-direct/Pod/db/app/db#storage.permissions[/data/pg].sameUser",
+        "transition/host-direct/Pod/db/app/db#storage.permissions[/data/pg].startup",
+        "transition/host-direct/Pod/db/app/db#storage.permissions[/data/pg].supported",
+        "transition/host-direct/Pod/db/app/db#storage.permissions[/data/pg].writable"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "host-direct/Pod/db/app/db",
+        "pool": "general",
+        "assertion": "kubelet.nonroot",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "NONROOT_UID",
+      "evidenceRefs": [
+        "candidate/host-direct/Pod/db/app/db#securityContext.runAsNonRoot",
+        "candidate/host-direct/Pod/db/app/db#securityContext.runAsUser"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "host-direct/Pod/db/app/db",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "PLATFORM_MATCH",
+      "evidenceRefs": [
+        "candidate/host-direct/Pod/db/app/db#image.platforms",
+        "pool/general#platform"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "host-direct/Pod/db/init/inspect",
+        "pool": "general",
+        "assertion": "kubelet.nonroot",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "NONROOT_UID",
+      "evidenceRefs": [
+        "candidate/host-direct/Pod/db/init/inspect#securityContext.runAsNonRoot",
+        "candidate/host-direct/Pod/db/init/inspect#securityContext.runAsUser"
+      ],
+      "blockingPrerequisites": []
+    },
+    {
+      "key": {
+        "subject": "host-direct/Pod/db/init/inspect",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "disposition": "evaluated",
+      "verdict": "pass",
+      "reasonCode": "PLATFORM_MATCH",
+      "evidenceRefs": [
+        "candidate/host-direct/Pod/db/init/inspect#image.platforms",
+        "pool/general#platform"
+      ],
+      "blockingPrerequisites": []
+    }
+  ],
+  "changes": [
+    {
+      "key": {
+        "subject": "host-direct/Pod/db/init/inspect",
+        "pool": "general",
+        "assertion": "kubelet.nonroot",
+        "requirement": "_"
+      },
+      "from": "absent",
+      "to": "pass",
+      "evidenceRefs": [
+        "candidate/host-direct/Pod/db/init/inspect#securityContext.runAsNonRoot",
+        "candidate/host-direct/Pod/db/init/inspect#securityContext.runAsUser"
+      ]
+    },
+    {
+      "key": {
+        "subject": "host-direct/Pod/db/init/inspect",
+        "pool": "general",
+        "assertion": "oci.platform",
+        "requirement": "_"
+      },
+      "from": "absent",
+      "to": "pass",
+      "evidenceRefs": [
+        "candidate/host-direct/Pod/db/init/inspect#image.platforms",
+        "pool/general#platform"
+      ]
+    }
+  ],
+  "coverage": {
+    "pass": 6,
+    "fail": 0,
+    "unknown": 2,
+    "blocked": 0,
+    "inapplicable": 0,
+    "unassessed": []
+  },
+  "gate": {
+    "strict": false,
+    "exitCode": 0
+  },
+  "errors": []
+}
