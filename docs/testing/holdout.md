@@ -13,3 +13,22 @@ Use release name `app`, namespace `apps`, default values and Kubernetes 1.37.0. 
 Seal predictions before starting the offline guest. Create each reduced baseline in isolation. Submit the matching candidate as a server-side dry-run update in that guest. Count an accepted update or an immutable selector rejection as conclusive. Treat every other result separately. Record the exact decision for `deployment.selector`, unknowns, tool errors, missed rejections and incorrect blocks. Verify guest deletion and the sealed inputs before scoring.
 
 This study excludes new or removed workloads, application health, rollout order, storage behavior and other API fields. It cannot establish accuracy for a complete Helm upgrade.
+
+## Results
+
+On 2027-01-01 the [isolated ARM64 guest](../../lab/results/20270101T105545Z-holdout/node.json) ran K3s v1.37.0+k3s1. The [selection](../../lab/holdout/charts.lock) includes six pairs each from Traefik, Grafana and Prometheus Community and the one eligible Jetstack pair. Both chart versions had to be absent from the previous locks for that chart. All 38 archives matched their recorded digests and rendered with Helm 4.3.3. The [pair register](../../lab/results/20270101T105545Z-holdout/pairs.tsv) retains Grafana 2.3.5 to 3.0.0 with no comparable Deployment.
+
+| Kubernetes API result | Predicted immutable | Predicted stable | Unknown |
+|---|---:|---:|---:|
+| Immutable selector rejection | 1 | 0 | 0 |
+| Update accepted | 0 | 37 | 0 |
+
+Grafana 4.6.3 to 5.0.0 changed the selector from `app` and `release` to `app.kubernetes.io/name` and `app.kubernetes.io/instance`. The [old](../../lab/results/20270101T105545Z-holdout/bundle/pair11-01/old.yaml) and [new](../../lab/results/20270101T105545Z-holdout/bundle/pair11-01/new.yaml) selectors each match their own Pod template. The API rejected the change on the existing Deployment.
+
+There were no incorrect blocks, missed selector rejections or tool errors in the [38 comparisons](../../lab/results/20270101T105545Z-holdout/results.tsv). Every report also had an unrelated missing image index. Only one update failed. Multiple chart versions share templates and dependencies. This narrow sample cannot establish broad upgrade accuracy or satisfy the original [usefulness gate](../mvp.md#exit-criteria).
+
+## Reproduction
+
+- `sh lab/holdout_test.sh` builds the CLI and replays the saved inputs and scores offline.
+- `sh lab/holdout/run.sh` downloads the locked charts, verifies their digests and performs a fresh [isolated lab run](lab.md#guest-safeguards). It requires the lab host, Bash, Go, Helm, curl, shasum and jq. To use local archives, set `KUBEPACT_ARCHIVES` to a directory whose file names are the archive SHA-256 values without a prefix.
+- Run revision `f0ff896` recorded [hashes](../../lab/results/20270101T105545Z-holdout/predictions.sha256) before boot and checked them after VM deletion. The evaluator implementation was unchanged from the frozen revision. The guest received the reduced deployments and observer only.

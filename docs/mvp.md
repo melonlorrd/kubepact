@@ -769,7 +769,7 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 
 75. Planned. Prepare the [0.0.1 preview](#binary-preview) with an MIT license, a GitHub Actions check and downloadable binaries.
 76. Planned. Provide an interactive offline demonstration of upgrade decisions and verify it in a disposable guest.
-77. Planned. Freeze the evaluator and select previously unused public chart pairs. Compare update predictions with an independent Kubernetes API observation in the isolated lab.
+77. Done. Freeze the evaluator and select previously unused public chart pairs. Compare update predictions with an independent Kubernetes API observation in the isolated lab.
 78. Planned. Verify the release assets, installation instructions and checksums for the preview.
 
 ### Binary preview
@@ -856,6 +856,8 @@ Under `--upgrade`, evaluator 0.12.0 adds [`storage.permissions`](spec/checks.md#
 - Fail if a recursive change adds group write permission and startup leaves it in place. Pass for preserved or restored permissions. Keep unsupported or missing evidence unknown. Never discover volumes or execute commands in the checker.
 
 ## Demonstrated usefulness
+
+The [independent API comparison](testing/holdout.md) found one selector rejection and 37 accepted updates across 19 previously unused chart pairs. All 38 predictions matched. One pair lacked a comparable Deployment.
 
 The [operational study](testing/use-cases.md) covers five additional public reports and 100 pinned major upgrades. Of the 80 pairs with verdicts, five had concrete failures and four more had mixed-version routing warnings. The [ARM64 observations](testing/use-cases.md#lab-observations) confirm specific decisions about Deployment replacement, claim reuse, configuration refresh and Service rollout order. The evidence supports advisory review of these transitions. The separate coverage criterion below remains unmet.
 

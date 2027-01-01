@@ -1,0 +1,1 @@
+{"apiVersion":"apps/v1","kind":"Deployment","metadata":{"name":"sample"},"spec":{"replicas":0,"selector":{"matchLabels":{"app":"grafana","component":"core"}},"template":{"metadata":{"labels":{"app":"grafana","component":"core"}},"spec":{"automountServiceAccountToken":false,"containers":[{"image":"example.invalid/holdout:1","imagePullPolicy":"Never","name":"app"}]}}}}

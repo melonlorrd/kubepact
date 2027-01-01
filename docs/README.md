@@ -29,6 +29,7 @@ These pages cover the full v1alpha1 design, including features outside the MVP.
 |---|---|
 | [Lab](testing/lab.md) | VM environment, procedures, recorded runs and expected observations |
 | [Operational use cases](testing/use-cases.md) | Public reports, 100 major chart upgrades, operator decisions and controlled ARM64 observations |
+| [Unseen chart upgrades](testing/holdout.md) | Independent Kubernetes API observations of Deployment updates |
 | [Upgrade accuracy](testing/accuracy.md) | Incident selection, gate misses, false positives and PostgreSQL controls |
 | [Validation](testing/validation.md) | Test matrix, support claims and release criteria |
 | [Performance](testing/performance.md) | Resource limits, benchmarks and budgets |
