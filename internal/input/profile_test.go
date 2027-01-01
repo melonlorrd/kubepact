@@ -89,3 +89,67 @@ func TestSchemaMigrations(t *testing.T) {
 		}
 	}
 }
+
+func TestPostgresPermissions(t *testing.T) {
+	raw, err := os.ReadFile(armProfile())
+	if err != nil {
+		t.Fatal(err)
+	}
+	digest := "sha256:" + strings.Repeat("a", 64)
+	entry := `{"subject":"apps/Pod/db/app/db","mountPath":"/data","claim":"records","dataDirectory":"/data/pg","baselineDigest":"` + digest + `","candidateDigest":"` + digest + `"}`
+	full := strings.TrimSuffix(entry, "}") + `,"fsGroupHandling":"kubelet","rootMode":"2770","rootGroup":0,"entrypointRestoresMode":false}`
+	parse := func(body string) (Profile, error) {
+		return parseProfile([]byte(strings.Replace(string(raw), "{", `{"postgresPermissions":[`+body+`],`, 1)))
+	}
+	for _, valid := range []string{entry, full, strings.Replace(full, "kubelet", "unchanged", 1)} {
+		p, err := parse(valid)
+		if err != nil || len(p.PostgresPermissions) != 1 {
+			t.Fatal(err)
+		}
+	}
+	for _, bad := range []string{"", entry + "," + entry, strings.Repeat(entry+",", 64) + entry,
+		strings.Replace(entry, "/app/", "/init/", 1),
+		strings.Replace(entry, "/data/pg", "/data", 1),
+		strings.Replace(entry, "/data/pg", "/data-old/pg", 1),
+		strings.Replace(entry, "/data/pg", "/data/../pg", 1),
+		strings.Replace(entry, "records", "a/b", 1),
+		strings.Replace(entry, digest, "invalid", 1),
+		strings.Replace(full, "2770", "0870", 1),
+		strings.Replace(full, "2770", "770", 1),
+		strings.Replace(full, `"rootGroup":0`, `"rootGroup":-1`, 1),
+		strings.Replace(full, `"rootGroup":0`, `"rootGroup":2147483648`, 1),
+		strings.Replace(full, `"rootGroup":0,`, "", 1),
+		strings.Replace(full, `"rootMode":"2770",`, "", 1),
+		strings.Replace(full, "kubelet", "PRIVATE_VALUE", 1),
+		strings.Replace(full, "false", "null", 1)} {
+		if _, err := parse(bad); err == nil || strings.Contains(err.Error(), "PRIVATE_VALUE") {
+			t.Fatal("invalid or unsafe permission evidence accepted")
+		}
+	}
+}
+
+func TestPostgresStartup(t *testing.T) {
+	for _, tc := range []struct {
+		command, args []any
+		want          string
+	}{
+		{nil, nil, "entrypoint"},
+		{nil, []any{"postgres", "-p", "5432"}, "entrypoint"},
+		{[]any{"postgres"}, nil, "direct"},
+		{[]any{"postgres"}, []any{"-c", "listen_addresses=", "-k", "/tmp"}, "direct"},
+		{[]any{"sh", "-c", "PRIVATE_VALUE"}, nil, "unresolved"},
+		{[]any{"postgres"}, []any{"-D", "/elsewhere"}, "unresolved"},
+		{nil, []any{"postgres", "-c", "data_directory=/elsewhere"}, "unresolved"},
+		{nil, []any{"postgres", "-c"}, "unresolved"},
+		{[]any{"postgres"}, []any{"-k", "$(DIR)"}, "unresolved"},
+		{nil, []any{"bash"}, "unresolved"},
+	} {
+		c := map[string]any{"args": tc.args}
+		if tc.command != nil {
+			c["command"] = tc.command
+		}
+		if got := postgresStartup(c); got != tc.want {
+			t.Errorf("got %s, want %s", got, tc.want)
+		}
+	}
+}

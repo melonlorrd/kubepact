@@ -84,6 +84,10 @@ func ReadWithOptions(candidatePath, baselinePath, profilePath string, opts Optio
 		if baseline == nil {
 			return Inputs{}, errors.New("--upgrade requires --baseline")
 		}
+		for _, m := range profile.PostgresPermissions {
+			baseline.Inventory.bindPostgres(m)
+			candidate.Inventory.bindPostgres(m)
+		}
 		for _, m := range profile.SchemaMigrations {
 			baseline.Inventory.bindSchema(m.WorkloadID(), m.Baseline.Revision)
 			candidate.Inventory.bindSchema(m.WorkloadID(), m.Candidate.Revision)

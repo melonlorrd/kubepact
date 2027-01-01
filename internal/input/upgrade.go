@@ -13,6 +13,7 @@ import (
 )
 
 type Inventory struct {
+	Postgres     map[model.Subject]PostgresSetup
 	Claims       map[string]Claim
 	Services     map[string]Service
 	Objects      map[string]Dependency
@@ -68,6 +69,7 @@ func newInventory(enabled bool) *Inventory {
 		return nil
 	}
 	return &Inventory{
+		Postgres: map[model.Subject]PostgresSetup{},
 		Claims:   map[string]Claim{},
 		Services: map[string]Service{}, Objects: map[string]Dependency{}, Templates: map[string]*Template{},
 		rawTemplates: map[string]any{}, rawMaps: map[string]map[string]any{},

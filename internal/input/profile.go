@@ -12,6 +12,7 @@ import (
 )
 
 type Profile struct {
+	PostgresPermissions   []PostgresPermission
 	SchemaMigrations      []SchemaMigration
 	DataFormats           []DataFormat
 	StorageClassExpansion map[string]bool
@@ -32,6 +33,7 @@ type Pool struct {
 }
 
 type profileFile struct {
+	PostgresPermissions   []PostgresPermission `json:"postgresPermissions,omitempty"`
 	SchemaMigrations      []SchemaMigration    `json:"schemaMigrations,omitempty"`
 	DataFormats           []DataFormat         `json:"dataFormats,omitempty"`
 	StorageClassExpansion map[string]*bool     `json:"storageClassExpansion,omitempty"`
@@ -138,6 +140,9 @@ func parseProfile(data []byte) (Profile, error) {
 		}
 		expansion[name] = *allowed
 	}
+	if err := validatePermissions(f.PostgresPermissions); err != nil {
+		return Profile{}, err
+	}
 	if err := validateMigrations(f.SchemaMigrations); err != nil {
 		return Profile{}, err
 	}
@@ -145,6 +150,7 @@ func parseProfile(data []byte) (Profile, error) {
 		return Profile{}, err
 	}
 	return Profile{
+		PostgresPermissions:   f.PostgresPermissions,
 		SchemaMigrations:      f.SchemaMigrations,
 		DataFormats:           f.DataFormats,
 		StorageClassExpansion: expansion,

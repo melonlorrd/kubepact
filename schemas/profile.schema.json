@@ -25,6 +25,26 @@
       "type": "array",
       "items": {"type": "string", "minLength": 1}
     },
+    "postgresPermissions": {
+      "type": "array", "minItems": 1, "maxItems": 64,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["subject", "mountPath", "claim", "dataDirectory", "baselineDigest", "candidateDigest"],
+        "dependentRequired": {"rootGroup": ["rootMode"], "rootMode": ["rootGroup"]},
+        "properties": {
+          "subject": {"type": "string", "maxLength": 1024, "pattern": "^[^/ ]+/(Pod|Deployment|StatefulSet|DaemonSet|Job|CronJob)/[^/ ]+/app/[^/ ]+$"},
+          "mountPath": {"type": "string", "maxLength": 512, "pattern": "^/"},
+          "claim": {"type": "string", "maxLength": 253, "pattern": "^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$"},
+          "dataDirectory": {"type": "string", "maxLength": 512, "pattern": "^/"},
+          "baselineDigest": {"type": "string", "pattern": "^sha256:[a-f0-9]{64}$"},
+          "candidateDigest": {"type": "string", "pattern": "^sha256:[a-f0-9]{64}$"},
+          "fsGroupHandling": {"enum": ["kubelet", "unchanged"]},
+          "rootGroup": {"type": "integer", "minimum": 0, "maximum": 2147483647},
+          "rootMode": {"type": "string", "pattern": "^[0-7]{4}$"},
+          "entrypointRestoresMode": {"type": "boolean"}
+        }
+      }
+    },
     "schemaMigrations": {
       "type": "array", "minItems": 1, "maxItems": 64,
       "items": {
