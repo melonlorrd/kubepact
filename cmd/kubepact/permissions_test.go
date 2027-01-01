@@ -1,7 +1,10 @@
 package main
 
 import (
+	"encoding/json"
 	"os"
+	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -94,6 +97,54 @@ func TestRemountPermissions(t *testing.T) {
 				if strict != 2 {
 					t.Fatal(strict)
 				}
+			}
+		})
+	}
+}
+
+func TestPermissionEnforcement(t *testing.T) {
+	const image = `{"config":{"User":"70"}}`
+	past := imageSnapshot(t, map[string]string{"old": image})
+	current := imageSnapshot(t, map[string]string{"old": image})
+	read := func(path string) string {
+		t.Helper()
+		data, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(data)
+	}
+	var index struct{ Images []struct{ Digest string } }
+	if err := json.Unmarshal([]byte(read(filepath.Join(current, "images.json"))), &index); err != nil {
+		t.Fatal(err)
+	}
+	profile := read(storageRoot + "profiles/arm64.json")
+	digest := index.Images[0].Digest
+	extra := `"postgresPermissions":[{"subject":"apps/Pod/db/app/db","mountPath":"/data","claim":"records","dataDirectory":"/data/pg","baselineDigest":"` + digest + `","candidateDigest":"` + digest + `","fsGroupHandling":"kubelet","entrypointRestoresMode":true}],`
+	profile = strings.Replace(strings.Replace(profile, `"image"`, `"startup","image"`, 1), "{", "{"+extra, 1)
+	path := exampleFile(t, t.TempDir(), "profile.json", profile)
+	before := strings.Replace(readExample(t, "postgres/permissions/old"), "docker.io/library/postgres:17.6-alpine", "example.invalid/db:old", 1)
+	flags := []string{"--images", current, "--baseline-images", past}
+	for _, tc := range []struct {
+		name, command       string
+		defaultCode, strict int
+	}{
+		{"entrypoint", "", 0, 0}, {"direct", "    command: [postgres]\n", 1, 1}, {"ambiguous", "    command: [PRIVATE_VALUE]\n", 0, 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			next := strings.Replace(before, "    env:", tc.command+"    env:", 1)
+			code, plain := exampleProfileCheck(t, path, before, next, flags...)
+			strict, enforced := exampleProfileCheck(t, path, before, next, append(flags, "--strict")...)
+			a, err := model.Decode([]byte(plain))
+			if err != nil {
+				t.Fatal(err)
+			}
+			b, err := model.Decode([]byte(enforced))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if code != tc.defaultCode || strict != tc.strict || !reflect.DeepEqual(a.Results, b.Results) || !reflect.DeepEqual(a.Facts, b.Facts) {
+				t.Fatalf("default %d strict %d, expected %d and %d with identical findings", code, strict, tc.defaultCode, tc.strict)
 			}
 		})
 	}

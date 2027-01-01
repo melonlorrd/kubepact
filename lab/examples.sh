@@ -219,3 +219,40 @@ schema_case schema-additive additive "$schema/additive.yaml" 0 SCHEMA_FEATURE_PR
 sed 's/records-rename/PRIVATE_VALUE/' "$schema/rename.yaml" > "$tmp/stale.yaml"
 schema_case schema-stale rename "$tmp/stale.yaml" 0 SCHEMA_UNRESOLVED
 schema_case schema-strict rename "$tmp/stale.yaml" 2 SCHEMA_UNRESOLVED --strict
+
+perm=$postgres/permissions
+permission_case() {
+  label=$1 candidate=$2 expected=$3 reason=$4
+  shift 4
+  status=0
+  "$tmp/kubepact" check "$candidate" --baseline "$perm/old.yaml" --upgrade --namespace apps \
+    --profile "$perm/profile.json" --baseline-images "$postgres/baseline" --images "$postgres/current" \
+    --format json "$@" > "$tmp/mode.json" || status=$?
+  [ "$status" = "$expected" ]
+  jq -e --arg reason "$reason" --argjson code "$expected" '
+    .gate.exitCode==$code and
+    ([.results[] | select(.key.assertion=="storage.permissions" and .key.requirement=="/data/pg") | .reasonCode]==[$reason])' "$tmp/mode.json" >/dev/null
+  if grep -q PRIVATE_VALUE "$tmp/mode.json"; then exit 1; fi
+  printf '%-24s %s  %s\n' "$label" "$status" "$reason"
+}
+permission_case mode-direct "$perm/direct.yaml" 1 VOLUME_MODE_CONFLICT
+jq -e '.coverage.fail==1' "$tmp/mode.json" >/dev/null
+for style in terminal markdown; do
+  status=0
+  "$tmp/kubepact" check "$perm/direct.yaml" --baseline "$perm/old.yaml" --upgrade --namespace apps \
+    --profile "$perm/profile.json" --baseline-images "$postgres/baseline" --images "$postgres/current" \
+    --format "$style" > "$tmp/$style" || status=$?
+  [ "$status" = 1 ]
+  grep -q VOLUME_MODE_CONFLICT "$tmp/$style"
+  grep -q '/data/pg' "$tmp/$style"
+  grep -q 'image entrypoint' "$tmp/$style"
+done
+permission_case mode-entrypoint "$perm/entrypoint.yaml" 0 VOLUME_MODE_RESTORED
+sed '/fsGroup: 70/d' "$perm/direct.yaml" > "$tmp/no-group.yaml"
+permission_case mode-preserved "$tmp/no-group.yaml" 0 VOLUME_MODE_PRESERVED
+sed '/fsGroup: 70/a\
+    fsGroupChangePolicy: OnRootMismatch
+' "$perm/direct.yaml" > "$tmp/unknown-root.yaml"
+permission_case mode-unknown-root "$tmp/unknown-root.yaml" 0 VOLUME_MODE_UNRESOLVED
+sed 's/command: .*/command: ["PRIVATE_VALUE"]/' "$perm/direct.yaml" > "$tmp/command.yaml"
+permission_case mode-unknown-command "$tmp/command.yaml" 2 VOLUME_MODE_UNRESOLVED --strict
