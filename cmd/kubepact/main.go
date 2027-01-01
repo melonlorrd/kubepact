@@ -16,6 +16,7 @@ import (
 	"github.com/melonlorrd/kubepact/internal/input"
 	"github.com/melonlorrd/kubepact/internal/model"
 	"github.com/melonlorrd/kubepact/internal/policy"
+	"github.com/melonlorrd/kubepact/internal/release"
 	"github.com/melonlorrd/kubepact/internal/report"
 	"github.com/melonlorrd/kubepact/internal/resolve"
 )
@@ -40,6 +41,12 @@ func main() {
 }
 
 func run(args []string, stdout, stderr io.Writer, now func() time.Time) (code int) {
+	if len(args) == 1 && args[0] == "--version" {
+		if _, err := io.WriteString(stdout, "kubepact "+release.Version+"\n"); err != nil {
+			return 3
+		}
+		return 0
+	}
 	defer func() {
 		if recover() != nil {
 			fail(stderr, "internal error", false)

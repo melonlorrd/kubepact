@@ -21,6 +21,7 @@ import (
 	"github.com/melonlorrd/kubepact/internal/input"
 	"github.com/melonlorrd/kubepact/internal/model"
 	"github.com/melonlorrd/kubepact/internal/registry"
+	"github.com/melonlorrd/kubepact/internal/release"
 )
 
 const (
@@ -66,6 +67,12 @@ func execute(args []string, stdout, stderr io.Writer, transport http.RoundTrippe
 }
 
 func run(ctx context.Context, args []string, stdout, stderr io.Writer, client registry.Client) (code int) {
+	if len(args) == 1 && args[0] == "--version" {
+		if _, err := io.WriteString(stdout, "kubepact-images "+release.Version+"\n"); err != nil {
+			return 3
+		}
+		return 0
+	}
 	defer func() {
 		if recover() != nil {
 			fail(stderr, "internal error", false)
