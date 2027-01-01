@@ -62,7 +62,7 @@ func postgres(data []byte) ([]transition, error) {
 	if err != nil {
 		return nil, err
 	}
-	observed, err := rows(data, "case baseline candidate claim transition recovery")
+	observed, err := rows(data, "case baseline candidate claim transition recovery candidateMode rollbackMode")
 	if err != nil || len(observed) != len(table) {
 		return nil, errors.New("incomplete PostgreSQL observations")
 	}
@@ -72,6 +72,9 @@ func postgres(data []byte) ([]transition, error) {
 		identity := "same"
 		if row[2] != "records" {
 			identity = "different"
+		}
+		if (o[6] != "unchanged" && o[6] != "rejected-2770") || (o[7] != "unchanged" && o[7] != "rejected-2770") {
+			return nil, fmt.Errorf("%s: unverified mount permissions", row[0])
 		}
 		if o[0] != row[0] || o[1] != "17.6" || o[2] != row[1] || o[3] != identity ||
 			o[4] != row[4] || o[5] != "visible" {

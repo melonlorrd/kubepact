@@ -73,3 +73,25 @@ func TestInvalidInputsAreNotGateDecisions(t *testing.T) {
 		}
 	}
 }
+
+func TestIncompleteOrUnrelatedObservations(t *testing.T) {
+	const valid = "case\tbaseline\tcandidate\tclaim\ttransition\trecovery\tcandidateMode\trollbackMode\n" +
+		"major\t17.6\t18.1\tsame\tincompatible\tvisible\trejected-2770\trejected-2770\n" +
+		"minor\t17.6\t17.7\tsame\tvisible\tvisible\trejected-2770\trejected-2770\n" +
+		"claim-change\t17.6\t17.6\tdifferent\tempty\tvisible\tunchanged\trejected-2770\n" +
+		"claim-reuse\t17.6\t17.6\tsame\tvisible\tvisible\trejected-2770\trejected-2770\n" +
+		"rename\t17.6\t17.7\tsame\tundefined-column\tvisible\trejected-2770\trejected-2770\n" +
+		"additive\t17.6\t17.7\tsame\tvisible\tvisible\trejected-2770\trejected-2770\n"
+	if cases, err := postgres([]byte(valid)); err != nil || len(cases) != 6 {
+		t.Fatal(cases, err)
+	}
+	for _, bad := range []string{
+		strings.Split(valid, "additive")[0], strings.Replace(valid, "major", "minor", 1),
+		strings.Replace(valid, "different", "same", 1), strings.Replace(valid, "incompatible", "timeout", 1),
+		strings.Replace(valid, "visible", "unverified", 1), strings.Replace(valid, "rejected-2770", "unknown", 1),
+	} {
+		if _, err := postgres([]byte(bad)); err == nil {
+			t.Fatal("scored invalid observations")
+		}
+	}
+}

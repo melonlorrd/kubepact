@@ -36,21 +36,23 @@ launch() {
 initialize() {
   db initdb -U postgres -A trust --no-locale >/dev/null
 }
+boot() {
+  db pg_ctl -w -t 30 -l /tmp/server.log -o "-c listen_addresses= -k /tmp" start >/dev/null 2>start.err
+}
 start() {
-  db sh -ec '
-    boot() {
-      pg_ctl -w -t 30 -l /tmp/server.log -o "-c listen_addresses= -k /tmp" start >/dev/null 2>/tmp/start.err
-    }
-    if boot; then exit 0; fi
-    if grep -q "has invalid permissions" /tmp/server.log; then
-      printf "Remounted PGDATA mode %s rejected, restoring 0700\n" "$(stat -c %a "$PGDATA")" >&2
-      chmod 0700 "$PGDATA"
-      : > /tmp/server.log
-      if boot; then exit 0; fi
-    fi
-    if grep -q "database files are incompatible with server" /tmp/server.log; then exit 1; fi
-    grep -E "FATAL:|pg_ctl:" /tmp/server.log /tmp/start.err | head -3 >&2
-    exit 2'
+  first=unchanged
+  if boot; then
+    return 0
+  fi
+  if db grep -q 'has invalid permissions' /tmp/server.log 2>/dev/null; then
+    mode=$(db stat -c %a /data/pg) || die "$ns: cannot read data mode"
+    [ "$mode" = 2770 ] || die "$ns: unexpected directory mode"
+    first=rejected-2770
+    db sh -ec 'chmod 0700 "$PGDATA" && : > /tmp/server.log' || die "$ns: unable to normalize permissions"
+    boot
+  else
+    return 1
+  fi
 }
 stop() {
   db pg_ctl -w -t 30 -m fast stop >/dev/null
@@ -71,7 +73,7 @@ reject_query() {
   grep -Eq "ERROR: +$1:" query.err || die "$ns: unexpected SQL error"
 }
 
-printf 'case\tbaseline\tcandidate\tclaim\ttransition\trecovery\n'
+printf 'case\tbaseline\tcandidate\tclaim\ttransition\trecovery\tcandidateMode\trollbackMode\n'
 while read -r ns version claim migration; do
   echo "Observing $ns" >&2
   kc create namespace "$ns" >/dev/null
@@ -84,6 +86,7 @@ while read -r ns version claim migration; do
   [ -n "$original" ] || die "$ns: missing baseline claim"
   initialize
   start
+  [ "$first" = unchanged ] || die "$ns: initial permissions rejected"
   verify_server 17.6
   sql "CREATE TABLE records(payload text); INSERT INTO records VALUES ('marker')" >/dev/null
   read_marker payload
@@ -94,7 +97,7 @@ while read -r ns version claim migration; do
   current=$(uid "$claim")
   [ -n "$current" ] || die "$ns: missing candidate claim"
   if [ "$current" = "$original" ]; then identity=same; else identity=different; fi
-  if db test -f /data/pg/PG_VERSION; then
+  if db test -f /data/pg/PG_VERSION 2>/dev/null; then
     [ "$(db cat /data/pg/PG_VERSION)" = 17 ] || die "$ns: unexpected on-disk version"
     if start; then
       verify_server "$version"
@@ -122,6 +125,7 @@ while read -r ns version claim migration; do
     stop
     outcome=empty
   fi
+  candidate_mode=$first
   remove
 
   launch old 17.6
@@ -137,5 +141,5 @@ while read -r ns version claim migration; do
   read_marker payload
   stop
   remove
-  printf '%s\t17.6\t%s\t%s\t%s\tvisible\n' "$ns" "$version" "$identity" "$outcome"
+  printf '%s\t17.6\t%s\t%s\t%s\tvisible\t%s\t%s\n' "$ns" "$version" "$identity" "$outcome" "$candidate_mode" "$first"
 done < cases
