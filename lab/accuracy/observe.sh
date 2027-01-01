@@ -37,7 +37,20 @@ initialize() {
   db initdb -U postgres -A trust --no-locale >/dev/null
 }
 start() {
-  db pg_ctl -w -t 30 -l /tmp/server.log -o "-c listen_addresses='' -k /tmp" start >/dev/null
+  db sh -ec '
+    boot() {
+      pg_ctl -w -t 30 -l /tmp/server.log -o "-c listen_addresses= -k /tmp" start >/dev/null 2>/tmp/start.err
+    }
+    if boot; then exit 0; fi
+    if grep -q "has invalid permissions" /tmp/server.log; then
+      printf "Remounted PGDATA mode %s rejected, restoring 0700\n" "$(stat -c %a "$PGDATA")" >&2
+      chmod 0700 "$PGDATA"
+      : > /tmp/server.log
+      if boot; then exit 0; fi
+    fi
+    if grep -q "database files are incompatible with server" /tmp/server.log; then exit 1; fi
+    grep -E "FATAL:|pg_ctl:" /tmp/server.log /tmp/start.err | head -3 >&2
+    exit 2'
 }
 stop() {
   db pg_ctl -w -t 30 -m fast stop >/dev/null
@@ -46,7 +59,8 @@ remove() {
   kc delete pod db --timeout=75s --wait=true >/dev/null
 }
 verify_server() {
-  [ "$(sql 'SHOW server_version')" = "$1" ] && [ -z "$(sql 'SHOW listen_addresses')" ] ||
+  listeners=$(sql 'SHOW listen_addresses')
+  [ "$(sql 'SHOW server_version')" = "$1" ] && [ -z "$listeners" ] ||
     die "$ns: unexpected server configuration"
 }
 read_marker() {
@@ -82,7 +96,7 @@ while read -r ns version claim migration; do
   if [ "$current" = "$original" ]; then identity=same; else identity=different; fi
   if db test -f /data/pg/PG_VERSION; then
     [ "$(db cat /data/pg/PG_VERSION)" = 17 ] || die "$ns: unexpected on-disk version"
-    if start 2>start.err; then
+    if start; then
       verify_server "$version"
       read_marker payload
       db sh -ec 'if [ -n "$MIGRATION" ]; then psql -Xq -v ON_ERROR_STOP=1 -U postgres -d postgres -c "$MIGRATION"; fi'

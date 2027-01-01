@@ -1,0 +1,7 @@
+case	baseline	candidate	claim	transition	recovery
+major	17.6	18.1	same	incompatible	visible
+minor	17.6	17.7	same	visible	visible
+claim-change	17.6	17.6	different	empty	visible
+claim-reuse	17.6	17.6	same	visible	visible
+rename	17.6	17.7	same	undefined-column	visible
+additive	17.6	17.7	same	visible	visible
