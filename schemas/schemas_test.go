@@ -60,12 +60,14 @@ var fixtureSets = []string{"nonroot", "storage"}
 func TestFixturesValidate(t *testing.T) {
 	profile := compile(t, "profile.schema.json")
 	release := compile(t, "release.schema.json")
-	site, err := os.ReadFile("../testdata/upgrade/profile.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := validate(t, profile, site); err != nil {
-		t.Fatal(err)
+	for _, file := range []string{"../testdata/upgrade/profile.json", "../testdata/upgrade/postgres/profile.json", "../testdata/upgrade/postgres/schema/profile.json"} {
+		site, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := validate(t, profile, site); err != nil {
+			t.Errorf("%s: %v", file, err)
+		}
 	}
 	for _, set := range fixtureSets {
 		for _, f := range glob(t, "../testdata/"+set+"/profiles/*.json") {

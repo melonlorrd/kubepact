@@ -1,0 +1,65 @@
+{
+  "apiVersion": "kubepact.dev/v1alpha1",
+  "site": "lab-arm64",
+  "revision": "3",
+  "inventory": "complete",
+  "admissionUnchanged": [
+    "image",
+    "securityContext",
+    "volumes"
+  ],
+  "pools": [
+    {
+      "id": "general",
+      "platform": "linux/arm64",
+      "necessity": "required",
+      "kubelet": "1.37.0",
+      "runtime": "containerd"
+    }
+  ],
+  "schemaMigrations": [
+    {
+      "subject": "rename/Pod/db/app/db",
+      "mountPath": "/data",
+      "baseline": {
+        "revision": "records-v1",
+        "digest": "sha256:ef257d85f76e48da1c64832459b59fcaba1a4dac97bf5d7450c77753542eee94",
+        "requires": [
+          "records.payload"
+        ]
+      },
+      "candidate": {
+        "revision": "records-rename",
+        "digest": "sha256:bb377b7239d2774ac8cc76f481596ce96c5a6b5e9d141f6d0a0ee371a6e7c0f2",
+        "requires": [
+          "records.body"
+        ]
+      },
+      "provides": [
+        "records.body"
+      ]
+    },
+    {
+      "subject": "additive/Pod/db/app/db",
+      "mountPath": "/data",
+      "baseline": {
+        "revision": "records-v1",
+        "digest": "sha256:ef257d85f76e48da1c64832459b59fcaba1a4dac97bf5d7450c77753542eee94",
+        "requires": [
+          "records.payload"
+        ]
+      },
+      "candidate": {
+        "revision": "records-expand",
+        "digest": "sha256:bb377b7239d2774ac8cc76f481596ce96c5a6b5e9d141f6d0a0ee371a6e7c0f2",
+        "requires": [
+          "records.body"
+        ]
+      },
+      "provides": [
+        "records.body",
+        "records.payload"
+      ]
+    }
+  ]
+}

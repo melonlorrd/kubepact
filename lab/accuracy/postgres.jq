@@ -12,3 +12,9 @@ def change:
     volumeMounts:[{name:"records",mountPath:"/data"}],
     env:[{name:"PGDATA",value:"/data/pg"},{name:"PGHOST",value:"/tmp"},{name:"MIGRATION",value:change}]}],
   volumes:[{name:"records",persistentVolumeClaim:{claimName:$claim}}]}}
+| if $ARGS.named.schema=="yes" then
+    .metadata.annotations["kubepact.dev/schema-revision"] = (
+      if $migration=="none" then "records-v1"
+      elif $migration=="rename" then "records-rename"
+      else "records-expand" end)
+  else . end

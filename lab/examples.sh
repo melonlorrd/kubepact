@@ -185,3 +185,37 @@ collection_case --format json --strict > "$tmp/limited.json" || code=$?
 jq -e '.gate.exitCode==2 and .coverage.unknown==2 and
   any(.coverage.collectionFailures[]; .attempt.reason=="rate limited" and .candidate==["apps/Pod/demo/app/database"])' "$tmp/limited.json" >/dev/null
 printf '%-24s %s  %s\n' limited-collection "$code" 'rate limited'
+
+postgres=$root/testdata/upgrade/postgres
+schema=$postgres/schema
+schema_case() {
+  label=$1 ns=$2 candidate=$3 expected=$4 reason=$5
+  shift 5
+  status=0
+  "$tmp/kubepact" check "$candidate" --baseline "$schema/old.yaml" --upgrade --namespace "$ns" \
+    --profile "$schema/profile.json" --baseline-images "$postgres/baseline" --images "$postgres/current" \
+    --format json "$@" > "$tmp/schema.json" || status=$?
+  [ "$status" = "$expected" ]
+  jq -e --arg reason "$reason" --argjson code "$expected" '
+    .gate.exitCode==$code and
+    any(.results[]; .key.assertion=="schema.rollback" and .key.requirement=="/data#records.payload" and .reasonCode==$reason)' "$tmp/schema.json" >/dev/null
+  if grep -Eq 'ALTER TABLE|PRIVATE_VALUE' "$tmp/schema.json"; then exit 1; fi
+  printf '%-24s %s  %s\n' "$label" "$status" "$reason"
+}
+schema_case schema-rename rename "$schema/rename.yaml" 1 ROLLBACK_SCHEMA_MISSING
+jq -e '.coverage.fail==1 and any(.results[]; .key.assertion=="schema.upgrade" and .verdict=="pass")' "$tmp/schema.json" >/dev/null
+for style in terminal markdown; do
+  status=0
+  "$tmp/kubepact" check "$schema/rename.yaml" --baseline "$schema/old.yaml" --upgrade --namespace rename \
+    --profile "$schema/profile.json" --baseline-images "$postgres/baseline" --images "$postgres/current" \
+    --format "$style" > "$tmp/$style" || status=$?
+  [ "$status" = 1 ]
+  grep -q 'ROLLBACK_SCHEMA_MISSING' "$tmp/$style"
+  grep -q 'records.payload' "$tmp/$style"
+  grep -q 'reverse migration' "$tmp/$style"
+  if grep -q 'ALTER TABLE' "$tmp/$style"; then exit 1; fi
+done
+schema_case schema-additive additive "$schema/additive.yaml" 0 SCHEMA_FEATURE_PRESENT
+sed 's/records-rename/PRIVATE_VALUE/' "$schema/rename.yaml" > "$tmp/stale.yaml"
+schema_case schema-stale rename "$tmp/stale.yaml" 0 SCHEMA_UNRESOLVED
+schema_case schema-strict rename "$tmp/stale.yaml" 2 SCHEMA_UNRESOLVED --strict

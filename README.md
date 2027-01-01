@@ -97,6 +97,6 @@ In the [accuracy study](docs/testing/accuracy.md), the default gate caught one o
 - [Upgrade checks](docs/mvp.md#upgrade-checks) also cover Helm hook dependencies, stale configuration, image data paths, rollback evidence, same-node dependencies and exclusive writers.
 - [Image checks](docs/mvp.md#reference-incident) cover platform availability and kubelet non-root enforcement. The non-root predictions matched a [real Dex upgrade](docs/testing/lab.md#recorded-run). Platform predictions remain unconfirmed on a cluster.
 - `kubepact-images` is a separate registry collector. Pass partial results to `kubepact check --images` to see which [image lookups failed](testdata/collection/report.json).
-- `sh lab/examples.sh` builds both commands and runs 33 offline cases with local evidence. It requires Go, a POSIX shell and jq.
+- `sh lab/examples.sh` builds both commands and runs 37 offline cases with local evidence. It requires Go, a POSIX shell and jq.
 
 Use the report for advisory review. A successful check cannot establish application readiness, data integrity or uninterrupted service. The [MVP](docs/mvp.md) defines supported inputs and acceptance criteria. The [documentation index](docs/README.md) covers the specification, testing and design decisions.
