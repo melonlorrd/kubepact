@@ -27,7 +27,11 @@ cp docs/demo.html "$out/kubepact-demo.html"
     [ -n "$module" ] || continue
     printf '\n\n%s\n\n' "$module"
     found=no
-    for file in "$dir"/LICENSE* "$dir"/License.txt "$dir"/NOTICE*; do
+    for file in "$dir"/*; do
+      case ${file##*/} in
+        LICENSE*|License.txt|NOTICE*) ;;
+        *) continue ;;
+      esac
       [ -f "$file" ] || continue
       cat "$file"
       found=yes
