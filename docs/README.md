@@ -4,7 +4,7 @@ KubePact v1alpha1 is a design. The [MVP](mvp.md) subset is implemented. The `kub
 
 | Page | Contents |
 |---|---|
-| [PostgreSQL demo](demo.html) | Open the downloaded file in a browser to compare upgrade and rollback findings offline |
+| [PostgreSQL results](testing/postgresql.md) | Eight upgrade plans, rollback findings, reason codes and exit codes |
 | [KubePact FAQ](faq.md) | Tool comparisons, setup, evidence, accuracy, GitOps integration and access requirements |
 | [Check a Helm upgrade](guide.md) | Steps for checking an installed release |
 | [Advisory upgrade reviews](ci.md) | GitHub Actions example, inputs and exit handling |

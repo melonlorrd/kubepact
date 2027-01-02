@@ -4,7 +4,7 @@ KubePact is an **offline Kubernetes upgrade safety checker**. It compares the la
 
 The checker reads rendered manifests, a target cluster profile and optional image evidence. It never connects to a cluster or registry. Each finding includes its evidence. Missing evidence stays `unknown`.
 
-[Download the interactive PostgreSQL demo](https://github.com/melonlorrd/kubepact/releases/download/v0.0.1/kubepact-demo.html) and open the HTML file in a browser. Try changing a volume, renaming a column or bypassing the image entrypoint. The demo replays eight recorded plans offline and needs no installation.
+The [recorded PostgreSQL results](docs/testing/postgresql.md) compare eight upgrade plans. Renaming a column can leave the new reader working while breaking rollback to the previous release.
 
 The [FAQ](docs/faq.md) covers setup, comparisons with existing tools, GitOps workflows and accuracy limits.
 

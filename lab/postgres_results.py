@@ -7,9 +7,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PG = ROOT / "testdata/upgrade/postgres"
-PAGE = ROOT / "docs/demo.html"
-START = '<script type="application/json" id="reports">'
-END = '</script>'
+PAGE = ROOT / "docs/testing/postgresql.md"
+COLUMNS = {
+    "storage.continuity": "Mount",
+    "storage.permissions": "Mode",
+    "schema.upgrade": "New reader",
+    "schema.rollback": "Old reader",
+}
 
 
 def read(path):
@@ -49,11 +53,44 @@ def evaluate(binary, work, switch, rename, direct):
         if code not in (0, 1, 2) or report["gate"]["exitCode"] != code or report["errors"]:
             raise ValueError("CLI did not produce a valid review")
         checks = {r["key"]["assertion"]: [r["verdict"], r["reasonCode"]] for r in report["results"]}
+        if len(checks) != len(report["results"]) or len(checks) != 8:
+            raise ValueError("expected eight distinct checks for the database Pod")
         if strict and checks != summary["checks"]:
             raise ValueError("strict mode changed the findings")
         summary["strict" if strict else "exit"] = code
         summary["checks"] = checks
     return summary
+
+
+def row(values):
+    return "| " + " | ".join(map(str, values)) + " |"
+
+
+def tables(binary, work):
+    headings = ["Claim", "Column", "Startup", *COLUMNS.values(), "Exit", "Strict"]
+    lines = [row(headings), row(["---"] * len(headings))]
+    reasons = set()
+    common = None
+    for switch, rename, direct in itertools.product((False, True), repeat=3):
+        result = evaluate(binary, work, switch, rename, direct)
+        checks = result["checks"]
+        other = {k: v for k, v in checks.items() if k not in COLUMNS}
+        if common is not None and common != other:
+            raise ValueError("shared findings changed between upgrade plans")
+        common = other
+        lines.append(row([
+            "replacement" if switch else "records",
+            "Rename" if rename else "Add",
+            "Direct" if direct else "Entrypoint",
+            *(checks[key][0] for key in COLUMNS),
+            result["exit"], result["strict"],
+        ]))
+        for key, (verdict, reason) in checks.items():
+            reasons.add((key, verdict, reason))
+    lines.extend(["", "### Reason codes", "", "| Assertion | Verdict | Recorded reason |", "|---|---|---|"])
+    for key, verdict, reason in sorted(reasons):
+        lines.append(row([f"`{key}`", verdict, f"`{reason}`"]))
+    return "\n".join(lines)
 
 
 def main():
@@ -62,15 +99,15 @@ def main():
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as temp:
-        reports = {"".join(map(str, bits)): evaluate(args.binary.resolve(), Path(temp), *bits)
-                   for bits in itertools.product((0, 1), repeat=3)}
-    before, rest = PAGE.read_text().split(START, 1)
-    saved, after = rest.split(END, 1)
+        actual = tables(args.binary.resolve(), Path(temp))
+    start = "## Recorded checks\n\n"
+    end = "\n\n## Interpretation"
+    before, rest = PAGE.read_text().split(start, 1)
+    saved, after = rest.split(end, 1)
     if args.write:
-        content = json.dumps(reports, sort_keys=True, separators=(",", ":")).replace("<", "\\u003c")
-        PAGE.write_text(before + START + content + END + after)
-    elif reports != json.loads(saved):
-        raise ValueError("demo findings differ from the built checker")
+        PAGE.write_text(before + start + actual + end + after)
+    elif saved != actual:
+        raise ValueError("recorded PostgreSQL results differ from the built checker")
     print("Verified eight PostgreSQL transitions in default and strict mode")
 
 

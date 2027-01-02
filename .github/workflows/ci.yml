@@ -42,12 +42,11 @@ jobs:
           sh lab/examples.sh
           sh lab/accuracy_test.sh
           sh lab/upgrade_test.sh
-      - name: Replay Kubernetes observations and test the interactive demo
+      - name: Replay Kubernetes observations and PostgreSQL results
         if: matrix.runner == 'ubuntu-24.04'
         run: |
           sh lab/holdout_test.sh
-          python3 lab/demo.py "$RUNNER_TEMP/kubepact"
-          python3 lab/demo_browser_test.py
+          python3 lab/postgres_results.py "$RUNNER_TEMP/kubepact"
       - name: Exercise VM harness with local stubs
         if: runner.os == 'macOS'
         run: |
