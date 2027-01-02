@@ -770,7 +770,7 @@ The boundary tests block networking with `sandbox-exec` on macOS and with user a
 75. Done. Prepare the [0.0.1 preview](#binary-preview) with an MIT license, a GitHub Actions check and downloadable binaries.
 76. Done. Record [eight PostgreSQL upgrade decisions](testing/postgresql.md) in Markdown and verify the results in a disposable guest.
 77. Done. Freeze the evaluator and select previously unused public chart pairs. Compare update predictions with an independent Kubernetes API observation in the isolated lab.
-78. Planned. Verify the release assets, installation instructions and checksums for the preview.
+78. Done. Verify the [release assets, installation instructions and checksums](testing/validation.md#binary-verification) for the preview.
 
 ### Binary preview
 

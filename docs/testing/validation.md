@@ -37,6 +37,16 @@ The [upgrade accuracy study](accuracy.md) fixes the public selection rule, incid
 | Trust | Deny network, supply a sentinel kubeconfig, check for writes to input paths and trace synthetic secret markers through error paths. |
 | Replay | Freeze the evaluation instant, shuffle inputs and worker order, and compare normalized decision data. |
 
+## Binary verification
+
+The [0.0.1 release workflow](https://github.com/melonlorrd/kubepact/actions/runs/53130390061) ran native builds and tests on Linux AMD64, Linux ARM64 and macOS ARM64. An independent build from the tag with the official Go 1.27.5 toolchain reproduced all six published executables byte for byte.
+
+- The macOS ARM64 installation used the [README commands](../../README.md#install) against the public downloads with a temporary home directory.
+- An offline Linux ARM64 guest used staged downloads and the same checksum and install steps. The guest ran both binaries, the README examples and the [PostgreSQL replay](postgresql.md) before deletion.
+- The Linux AMD64 release job verified the checksums and ran both version commands. The download and install steps were not repeated on a separate AMD64 machine.
+
+These tests cover the CLI and the specified inputs. They establish no Kubernetes compatibility guarantee.
+
 ## Release criteria
 
 These criteria apply to a public production release. The [MVP exit criteria](../mvp.md#exit-criteria) come first. The [0.0.1 advisory preview](../mvp.md#binary-preview) leaves both gates open.
